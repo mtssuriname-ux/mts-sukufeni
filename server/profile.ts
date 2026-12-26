@@ -1,3 +1,4 @@
+import { nameError, personName } from './names.js';
 import { businessError, readBusiness, saveBusiness } from './business-profiles.js';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { districts } from '../src/catalog.js';
@@ -10,8 +11,7 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 
 function ownProfile(sql: Sql, owner: string) {
   return sql`SELECT u.id AS owner_id, u.name, n.username, coalesce(p.district,'') AS district,
-    (u."emailVerified" AND NOT coalesce(u.banned,false)
-      AND EXISTS (SELECT 1 FROM public.market_admins a WHERE a.user_id=u.id)) AS admin,
+    public.market_management_role(u.id) IS NOT NULL AS admin,
     CASE WHEN b.user_id IS NOT NULL THEN json_build_object('business_name', b.business_name,
       'phone', b.phone, 'facebook', b.facebook, 'website', b.website, 'whatsapp_enabled', b.whatsapp_enabled) END AS business
     FROM neon_auth."user" u LEFT JOIN public.market_public_names n ON n.owner_id=u.id::text
@@ -35,6 +35,11 @@ export async function profile(request: Request, sql: Sql) {
   const handle = body.username === undefined ? '' : username(body.username);
   const [current] = await ownProfile(sql,user.id);
   if (!current) return json({message:'Log opnieuw in.'},401);
+  const name = body.name === undefined || body.name === current.name ? current.name : personName(body.name);
+  if (!name) return json({message:nameError},400);
+  const updateName = name === current.name ? [] : [sql`
+    UPDATE neon_auth."user" SET name=${name}, "updatedAt"=now() WHERE id=${user.id}::uuid
+  `];
   if (body.username !== undefined && !handle && body.username !== current.username)
     return json({message:usernameError},400);
 
@@ -43,8 +48,8 @@ export async function profile(request: Request, sql: Sql) {
   const updateBusiness = body.business === undefined ? [] : [saveBusiness(sql, user.id, business)];
 
   const updateDistrict = sql`
-    INSERT INTO public.market_profiles(owner_id,name,district) VALUES(${user.id},${current.name},${district})
-    ON CONFLICT(owner_id) DO UPDATE SET district=EXCLUDED.district,updated_at=now()
+    INSERT INTO public.market_profiles(owner_id,name,district) VALUES(${user.id},${name},${district})
+    ON CONFLICT(owner_id) DO UPDATE SET name=EXCLUDED.name,district=EXCLUDED.district,updated_at=now()
   `;
   try {
     if (handle && handle !== current.username) {
@@ -52,9 +57,9 @@ export async function profile(request: Request, sql: Sql) {
         sql`DELETE FROM public.market_usernames WHERE username=${handle} AND user_id IS NULL AND reserved_until<=now()`,
         sql`INSERT INTO public.market_usernames(username,user_id) VALUES(${handle},${user.id}::uuid)
              ON CONFLICT(user_id) DO UPDATE SET username=EXCLUDED.username`,
-        updateDistrict, ...updateBusiness,
+        updateDistrict, ...updateName, ...updateBusiness,
       ]);
-    } else if (updateBusiness.length) await sql.transaction([updateDistrict, ...updateBusiness]);
+    } else if (updateBusiness.length || updateName.length) await sql.transaction([updateDistrict, ...updateName, ...updateBusiness]);
     else await updateDistrict;
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === '23505') return json({message:usernameTaken},409);

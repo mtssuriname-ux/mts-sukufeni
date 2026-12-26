@@ -40,7 +40,7 @@ export async function accounts(request:Request,action:string,sql:Sql) {
     if (!user) return reply('Log eerst in.',401);
     if (input?.confirm!=='VERWIJDEREN' || typeof password!=='string' || !password || password.length>128)
       return reply('Controleer je wachtwoord en bevestiging.',400);
-    const [account]=await sql`SELECT u.email,a.user_id IS NOT NULL AS admin FROM neon_auth."user" u
+    const [account]=await sql`SELECT u.email,(a.user_id IS NOT NULL OR EXISTS (SELECT FROM public.market_support_admins s WHERE s.user_id=u.id)) AS admin FROM neon_auth."user" u
       LEFT JOIN public.market_admins a ON a.user_id=u.id WHERE u.id=${user.id}`;
     if (!account) return reply('Log opnieuw in.',401);
     if (account.admin) return reply('Beheerders moeten eerst hun rol overdragen.',409);

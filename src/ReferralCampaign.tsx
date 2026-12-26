@@ -37,7 +37,8 @@ function Standings({ data }: { data: Campaign }) {
   </ol>;
 }
 
-export function ReferralPanel({ username, email, emailVerified }: { username?: string; email: string; emailVerified: boolean }) {
+export function ReferralPanel({ username, email, emailVerified, initiallyOpen = false }: { initiallyOpen?: boolean; username?: string; email: string; emailVerified: boolean }) {
+  const [expanded, setExpanded] = useState(initiallyOpen);
   const [data,setData]=useState<Campaign>();
   const [status,setStatus]=useState('');
   const [manual,setManual]=useState(false);
@@ -64,7 +65,8 @@ export function ReferralPanel({ username, email, emailVerified }: { username?: s
     }
   }
 
-  return <details className="referral-panel" data-guide="referrals">
+  return <details className="referral-panel" data-guide="referrals" open={expanded}
+    onToggle={event => setExpanded(event.currentTarget.open)}>
     <summary><span className="referral-icon"><Trophy size={21} aria-hidden /></span>
       <span><strong>SukuFeni Uitnodigingsactie</strong><small>{schedule(data)}</small></span>
       <ChevronDown size={18} aria-hidden />

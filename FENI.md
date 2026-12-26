@@ -252,18 +252,19 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 4. Kies Gebruikers om op naam of e-mailadres te zoeken. Gebruik Accountstatus of kies bij Sorteren op bijvoorbeeld Naam A–Z. Tik op een gebruiker om de gegevens, cijfers en advertenties te bekijken.
 5. Kies Moduleaanvragen. Gebruik Markeer als bekeken, Goedkeuren of Afwijzen. Een melding over een nieuwe moduleaanvraag opent dit onderdeel.
 6. Kies op de website Websitebezoek en selecteer de laatste 7 of 30 dagen. Kies Bekijk per dag voor de cijfers per Surinaamse kalenderdag.
-7. Kies Instellingen voor de CME-koers en het beheer van de uitnodigingsactie.
+7. Kies Bekijk advertentiemeldingen om meldingen te beoordelen. In Werkoverzicht zie je geregistreerde activiteiten. De superbeheerder ziet hier het werk van alle beheerders.
+8. Als superbeheerder open je Instellingen voor de CME-koers en het beheer van de uitnodigingsactie.
 
 ## Nieuwe registraties <!-- admin-registrations -->
 1. Tik op een melding over een nieuwe aanmelding of kies in het Beheerdashboard voor Nieuwe registraties.
-2. Bekijk de datum, e-mailstatus en eventuele herinnering. Kies de naam om het account te openen. Kies Herinnering sturen als je een onbevestigd account wilt herinneren.
+2. Bekijk de datum, e-mailstatus en eventuele herinnering. Kies de naam om het account te openen. Kies Herinnering sturen om voor een gebruiker een e-mail klaar te zetten.
 3. Kies Markeer getoonde meldingen als gelezen als je ze hebt bekeken. Voor webpush open je Profiel → Pushmeldingen, vink je Nieuwe aanmeldingen aan en kies je Voorkeuren opslaan.
 
 ## Beheerdashboard · Account beheren <!-- admin-user -->
 1. Bekijk de status van de gebruiker, hoe vaak advertenties zijn bekeken en het bezoek aan diens openbare profiel of winkel.
-2. Vul bij Extra advertentieplaatsen het gewenste totale aantal extra plaatsen in en kies Plaatsen opslaan.
-3. Kies Blokkeren om het account af te sluiten of Deblokkeren om weer toegang te geven.
-4. Kies Account verwijderen, typ VERWIJDEREN en bevestig alleen als het account en de bijbehorende gegevens definitief weg mogen.
+2. Als superbeheerder vul je bij Extra advertentieplaatsen het gewenste totale aantal extra plaatsen in en kies Plaatsen opslaan.
+3. Als superbeheerder kies je Blokkeren om het account af te sluiten of Deblokkeren om weer toegang te geven.
+4. Als superbeheerder kies je Account verwijderen. Typ VERWIJDEREN en bevestig alleen als het account en de bijbehorende gegevens definitief weg mogen.
 5. Open Meldingsstatus voor de e-mailherinnering en recente pushmeldingen van dit account.
 6. Tik bij Advertenties op de titel om de foto en gegevens te bekijken.
 
@@ -272,9 +273,20 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 2. Kies bij een actieve advertentie Bekijk openbare advertentie om de openbare pagina in een nieuw tabblad te openen. Kies Advertentie sluiten om terug te gaan naar het account.
 
 ## E-mailherinnering sturen <!-- admin-reminder -->
-1. Kies Herinnering sturen naast een gebruiker met een onbevestigd e-mailadres. Controleer Aan, Onderwerp en de tekst van het bericht.
-2. Kies Verstuur herinnering om de welkomstmail en de link naar e-mailbevestiging te sturen. Tijdens een open uitnodigingsactie staan ook de spelregels in het bericht voor accounts die mogen meedoen.
-3. Na acceptatie door de maildienst zie je het tijdstip in Suriname. Met Herinnering bekijken kun je de status tijdens de wachttijd bekijken. Na 24 uur kun je opnieuw herinneren als het e-mailadres nog onbevestigd is. Sluit het venster en open het opnieuw als de gegevens intussen zijn gewijzigd.
+1. Kies Herinnering sturen bij een gebruiker. Kies bij Soort herinnering voor E-mail bevestigen, Profielfoto toevoegen, Meedoen aan de actie of Alles in één.
+2. Bekijk Aan, Onderwerp en het bericht. Alles in één neemt de nog ontbrekende profielstappen en de uitnodiging mee. De actieopties werken bij een open actie voor accounts die mogen meedoen.
+3. Kies Verstuur herinnering. Via Herinnering bekijken zie je de status en wanneer je opnieuw kunt sturen. Er is een wachttijd van 24 uur per gebruiker.
+4. De mail vraagt de gebruiker om de echte naam voor het account in te vullen om in aanmerking te komen voor regelmatige groepsprijzen. De openbare gebruikersnaam blijft apart.
+
+## Beheerdersrol <!-- admin-role -->
+1. Log in als superbeheerder. Open Beheer → Gebruikers en kies een bevestigd, actief account.
+2. Kies Maak beheerder en daarna Bevestig rolwijziging. Deze beheerder kan herinneringen sturen, advertentiemeldingen en moduleaanvragen afhandelen en werk vastleggen.
+3. Open hetzelfde account om Beheerdersrol intrekken te kiezen en te bevestigen. Eerder werk blijft in het werkoverzicht.
+
+## Werkoverzicht <!-- admin-work -->
+1. Open Beheer → Werkoverzicht. Kies voor handmatig werk een Categorie en vul Resultaat en Bestede minuten in. Kies Werk opslaan.
+2. Kies een Periode voor Totaal per beheerder en Activiteiten. Herinneringen die de maildienst accepteert en afgehandelde meldingen en moduleaanvragen verschijnen automatisch. Registreer de bestede tijd zelf als die moet meetellen.
+3. Als superbeheerder zie je de werkzaamheden en geregistreerde tijd van alle beheerders voor je uitbetalingsberekening.
 
 ## Meldingsstatus per gebruiker <!-- admin-notification-status -->
 1. Open een gebruiker in het Beheerdashboard en klap Meldingsstatus uit. Kies Status vernieuwen om de gegevens opnieuw op te halen.
@@ -282,7 +294,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Bij Recente pushmeldingen zie je de reden voor de melding en de verzendstatus per apparaat in de wachtrijgeschiedenis van de afgelopen 14 dagen. Een leesstatus verschijnt als SukuFeni die voor dit type melding bijhoudt. De pushdienst kan een melding accepteren zonder dat het toestel de ontvangst bevestigt.
 
 ## Profiel bewerken <!-- profile-edit -->
-1. Kies een openbare gebruikersnaam die je echte naam niet verraadt. Je officiële naam en e-mailadres blijven privé.
+1. Kies een openbare gebruikersnaam die je echte naam niet verraadt. Vul bij Officiële naam je echte naam in om voor groepsprijzen in aanmerking te komen. Gebruik Profiel opslaan om de wijziging vast te leggen.
 2. Kies eventueel je district. Kies Ondernemer / professional om openbare bedrijfsgegevens toe te voegen of te bewerken.
 3. Vink Toon WhatsApp voor dit zakelijke nummer aan als klanten je daar kunnen bereiken.
 4. Kies Particulier om je bedrijfsgegevens uit je openbare profiel en Bedrijven te halen. Tik op Profiel opslaan om je wijzigingen door te voeren.

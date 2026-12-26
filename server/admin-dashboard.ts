@@ -4,11 +4,13 @@ import { handleModuleRequest, pendingSellerModules } from './seller-modules.js';
 import { waitUntil } from '@vercel/functions';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { currentUser } from './auth.js';
-import { isRegistrationAdmin, markRegistrationsRead, registrationPage } from './admin-registrations.js';
+import { markRegistrationsRead, registrationPage } from './admin-registrations.js';
 import { siteTraffic, storeTraffic } from './site-traffic.js';
 import { manualCmeRate, saveCmeRate } from './exchange-rate.js';
 import { cleanPhotos } from './accounts.js';
 import { accountNotificationStatus } from './admin-notification-status.js';
+import { addAdminWork, adminWork, managementRole, setSupportRole } from './admin-work.js';
+import { isReminderKind } from '../src/adminReminders.js';
 import { verificationReminder } from './verification-reminders.js';
 
 type Sql = NeonQueryFunction<false, false>;
@@ -35,17 +37,16 @@ export async function profileDashboard(request: Request, sql: Sql) {
     sql`SELECT id, title, status, price, currency, price_mode, view_count FROM public.listings
          WHERE owner_id=${user.id} AND status<>'removed' AND NOT is_example
          ORDER BY created_at DESC, id DESC LIMIT 4`,
-    sql`SELECT 1 FROM public.market_admins a JOIN neon_auth."user" u ON u.id=a.user_id
-        WHERE a.user_id=${user.id}::uuid AND u."emailVerified" AND NOT coalesce(u.banned,false)`,
+    managementRole(sql, user.id),
   ]);
-  return respond({ metrics, listings, admin: roles.length > 0 });
+  return respond({ metrics, listings, admin: !!roles });
 }
 
 export async function adminDashboard(request: Request, url: URL, sql: Sql) {
   const user = await currentUser(request);
   if (!user) return fail('Log eerst in.', 401);
-  const role = await isRegistrationAdmin(sql, user.id);
-  if (request.method === 'GET' && url.searchParams.get('access') === '1') return respond({ allowed: !!role });
+  const role = await managementRole(sql, user.id);
+  if (request.method === 'GET' && url.searchParams.get('access') === '1') return respond({ allowed: !!role, role });
   if (!role) return fail('Je hebt geen toegang tot het beheerdashboard.', 403);
 
   if (request.method === 'POST') {
@@ -54,9 +55,28 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
       if (typeof input.id !== 'string' || !uuid.test(input.id) ||
           typeof input.contentKey !== 'string' || !/^[a-f0-9]{64}$/.test(input.contentKey))
         return fail('Open eerst het voorbeeld van de herinnering.', 400);
-      return verificationReminder(sql, input.id, input.contentKey);
+      const kind = input.kind ?? 'verification';
+      if (!isReminderKind(kind)) return fail('Kies een herinnering.', 400);
+      return verificationReminder(sql, input.id, user.id, kind, input.contentKey);
+    }
+    if (input?.action === 'save-work') {
+      const summary = typeof input.summary === 'string' ? input.summary.trim() : '';
+      if (!['website', 'issue', 'customer'].includes(input.kind) || !summary || summary.length > 500 ||
+          !Number.isInteger(input.minutes) || input.minutes < 1 || input.minutes > 720 ||
+          typeof input.id !== 'string' || !uuid.test(input.id))
+        return fail('Kies een categorie en geef het resultaat en het aantal minuten op.', 400);
+      return await addAdminWork(sql, user.id, input.kind, summary, input.minutes, input.id)
+        ? respond({ ok: true }) : fail('Werkregistratie opslaan is niet gelukt.', 409);
+    }
+    if (input?.action === 'set-support-role') {
+      if (role !== 'owner') return fail('Alleen de superbeheerder kan rollen wijzigen.', 403);
+      if (typeof input.id !== 'string' || !uuid.test(input.id) || typeof input.grant !== 'boolean')
+        return fail('Kies een gebruiker en rol.', 400);
+      return await setSupportRole(sql, user.id, input.id, input.grant)
+        ? respond({ ok: true }) : fail('Kies een bevestigd account dat niet geblokkeerd is.', 409);
     }
     if (input?.action === 'save-cme-rate') {
+      if (role !== 'owner') return fail('Alleen de superbeheerder kan de koers aanpassen.', 403);
       const rate = manualCmeRate(input.usd, input.eur, input.observed);
       if (!rate) return fail('Controleer beide verkoopkoersen en het tijdstip van CME.', 400);
       if (!await saveCmeRate(sql, rate)) return fail('Er staat al een nieuwere CME-koers online.', 409);
@@ -78,6 +98,7 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
       await markRegistrationsRead(sql, user.id, ids);
       return respond({ ok: true });
     }
+    if (role !== 'owner') return fail('Alleen de superbeheerder kan deze accountactie uitvoeren.', 403);
     if (typeof input?.id !== 'string' || !uuid.test(input.id) ||
       !['block','unblock','set-extra','delete'].includes(input.action) ||
       (input.action === 'delete' && input.confirm !== 'VERWIJDEREN') ||
@@ -107,8 +128,16 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
   }
   const id = url.searchParams.get('id');
   const page = Math.min(100000, Math.max(0, Number.parseInt(url.searchParams.get('page') ?? '',10) || 0));
-  if (url.searchParams.get('section') === 'verification-reminder')
-    return id && uuid.test(id) ? verificationReminder(sql, id) : fail('Account niet gevonden.', 404);
+  if (url.searchParams.get('section') === 'verification-reminder') {
+    const kind = url.searchParams.get('kind') ?? 'verification';
+    if (!isReminderKind(kind)) return fail('Kies een herinnering.', 400);
+    return id && uuid.test(id) ? verificationReminder(sql, id, user.id, kind) : fail('Account niet gevonden.', 404);
+  }
+  if (url.searchParams.get('section') === 'work') {
+    const interval = url.searchParams.get('days');
+    const days = interval === '7' ? 7 : interval === '90' ? 90 : 30;
+    return respond(await adminWork(sql, user.id, role !== 'owner', days, page));
+  }
   if (url.searchParams.get('section') === 'seller-modules') return respond(await pendingSellerModules(sql));
   if (url.searchParams.get('section') === 'registrations') return respond(await registrationPage(sql, user.id, page));
   if (url.searchParams.get('section') === 'notification-status') {
@@ -120,9 +149,11 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
     if (!uuid.test(id)) return fail('Account niet gevonden.', 404);
     const [account] = await sql`
       SELECT u.id, u.name, u.email, u."emailVerified" AS verified, coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires">now()),false) AS blocked,
-        u."createdAt" AS registered, a.user_id IS NOT NULL AS admin, coalesce(c.extra,0) AS extra, s.capacity, r.reminder,
+        u."createdAt" AS registered, (a.user_id IS NOT NULL OR staff.user_id IS NOT NULL) AS admin,
+        staff.user_id IS NOT NULL AS "supportAdmin", a.user_id IS NOT NULL AS "superAdmin", coalesce(c.extra,0) AS extra, s.capacity, r.reminder,
         EXISTS (SELECT 1 FROM public.market_business_profiles b WHERE b.user_id=u.id) AS business
       FROM neon_auth."user" u LEFT JOIN public.market_admins a ON a.user_id=u.id
+      LEFT JOIN public.market_support_admins staff ON staff.user_id=u.id
       LEFT JOIN public.seller_capacity c ON c.owner_id=u.id::text
       LEFT JOIN public.market_verification_reminder_status r ON r.user_id=u.id
       CROSS JOIN LATERAL public.seller_slots(u.id::text) s WHERE u.id=${id}::uuid
@@ -150,17 +181,18 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
       (SELECT coalesce(sum(view_count),0)::float8 FROM public.listings WHERE status<>'removed' AND NOT is_example) AS views`,
     sql`SELECT u.id,u.name,u.email,u."emailVerified" AS verified,
       coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires">now()),false) AS blocked,
-      a.user_id IS NOT NULL AS admin, r.reminder
+      (a.user_id IS NOT NULL OR staff.user_id IS NOT NULL) AS admin, r.reminder
       FROM neon_auth."user" u LEFT JOIN public.market_admins a ON a.user_id=u.id
+      LEFT JOIN public.market_support_admins staff ON staff.user_id=u.id
       LEFT JOIN public.market_verification_reminder_status r ON r.user_id=u.id
       WHERE (strpos(lower(concat_ws(' ',u.name,u.email)),lower(${query}))>0 OR ${query}='')
         AND CASE ${filter}::text
           WHEN 'blocked' THEN u.banned AND (u."banExpires" IS NULL OR u."banExpires">now())
           WHEN 'verified' THEN u."emailVerified"
           WHEN 'unverified' THEN NOT u."emailVerified"
-          WHEN 'admin' THEN a.user_id IS NOT NULL
+          WHEN 'admin' THEN (a.user_id IS NOT NULL OR staff.user_id IS NOT NULL)
           ELSE true END
-      ORDER BY CASE WHEN ${sort}::text='default' THEN a.user_id IS NOT NULL END DESC,
+      ORDER BY CASE WHEN ${sort}::text='default' THEN (a.user_id IS NOT NULL OR staff.user_id IS NOT NULL) END DESC,
         CASE WHEN ${sort}::text='name' THEN lower(u.name) END,
         CASE WHEN ${sort}::text='old' THEN u."createdAt" END,
         u."createdAt" DESC,u.id LIMIT 21 OFFSET ${page*20}`,

@@ -1,3 +1,4 @@
+import { AdminWork } from './AdminWork';
 import type { ExchangeRate } from './currency';
 import { ViewedCount, VisitorCounts, type TrafficTotals } from './VisitorCounts';
 import { sellerModules, type SellerModule } from './sellerModules';
@@ -22,7 +23,7 @@ type AccountList = { accounts: Account[]; stats: AdminStats; more: boolean };
 type MemberListing = Item & {
   description: string; district: string; is_example: boolean; category: string; condition: string; payment: string; seller_note: string;
 };
-type AccountDetail = { account: Account & { registered: string; extra: number; capacity: number; business: boolean }; metrics: Metrics; traffic?: TrafficTotals | null;
+type AccountDetail = { account: Account & { registered: string; supportAdmin?: boolean; superAdmin?: boolean; extra: number; capacity: number; business: boolean }; metrics: Metrics; traffic?: TrafficTotals | null;
   listings: MemberListing[]; more: boolean };
 
 const number = new Intl.NumberFormat('nl-SR');
@@ -169,7 +170,7 @@ function AdminRegistrations({ unreadCount, revision, onUpdate, openAccount, high
             <small><time dateTime={item.created_at}>{date.format(new Date(item.created_at))}</time> · Totaal bij melding: {number.format(item.total_users)} accounts</small>
           </div>
           <ReminderSummary reminder={item.reminder} verified={item.verified} />
-          {item.verified === false && !item.blocked && <VerificationReminderButton id={item.id} name={item.name} reminder={item.reminder} onUpdate={onUpdate} />}
+          {!item.blocked && <VerificationReminderButton id={item.id} name={item.name} verified={item.verified} reminder={item.reminder} onUpdate={onUpdate} />}
         </li>)}
       </ul>
       {!!unread.length && <button className="secondary admin-registration-read" type="button" onClick={() => void markRead()} disabled={busy}>Markeer getoonde meldingen als gelezen</button>}
@@ -262,14 +263,17 @@ const adminSections = [
   { id: 'users', label: 'Gebruikers', Icon: Users },
   { id: 'modules', label: 'Moduleaanvragen', Icon: Boxes },
   { id: 'traffic', label: 'Websitebezoek', Icon: BarChart3 },
+  { id: 'work', label: 'Werkoverzicht', Icon: Tag },
   { id: 'settings', label: 'Instellingen', Icon: Settings },
 ] as const;
 export type AdminSection = typeof adminSections[number]['id'];
 
-export function AdminDashboard({ unreadRegistrations, initialSection, registrationId, openProfile, campaign }: {
-  unreadRegistrations: number; initialSection: AdminSection; registrationId?: string; openProfile: () => void; campaign?: ReactNode;
+export function AdminDashboard({ unreadRegistrations, initialSection, registrationId, openProfile, openModeration, campaign }: {
+  unreadRegistrations: number; initialSection: AdminSection; registrationId?: string; openProfile: () => void; openModeration: () => void; campaign?: ReactNode;
 }) {
   const rate = useExchangeRate();
+  const [role, setRole] = useState<'owner' | 'support'>();
+  const [accessError, setAccessError] = useState('');
   const [section, setSection] = useState(initialSection);
   const sectionHeading = useRef<HTMLHeadingElement>(null);
   const focusSection = useRef(initialSection !== 'overview');
@@ -290,6 +294,18 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
   const [confirming,setConfirming] = useState(false);
   const [confirmation,setConfirmation] = useState('');
   const [confirmBlock,setConfirmBlock] = useState(false);
+  const [confirmRole, setConfirmRole] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    call<{ allowed: boolean; role?: 'owner' | 'support' }>('admin-dashboard', { signal: controller.signal }, { access: '1' })
+      .then(result => {
+        if (controller.signal.aborted) return;
+        if (result.allowed && result.role) setRole(result.role);
+        else setAccessError('Je hebt geen toegang tot het beheerdashboard.');
+      }).catch(reason => { if (!controller.signal.aborted) setAccessError(errorText(reason)); });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (!focusSection.current || selected) return;
@@ -325,6 +341,7 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
     setDetail(undefined);
     setConfirming(false);
     setConfirmBlock(false);
+    setConfirmRole(false);
     setConfirmation('');
     setStatus('');
     window.scrollTo(0,0);
@@ -363,22 +380,51 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
     finally { setBusy(false); }
   }
 
+  async function changeRole(grant: boolean) {
+    if (!selected || busy) return;
+    setBusy(true);
+    setError('');
+    setStatus('');
+    try {
+      await call('admin-dashboard', post({ action: 'set-support-role', id: selected, grant }));
+      setConfirmRole(false);
+      setDetail(undefined);
+      refreshAccounts();
+      setStatus(grant ? 'Beheerdersrol toegekend.' : 'Beheerdersrol ingetrokken.');
+    } catch (reason) { setError(errorText(reason)); }
+    finally { setBusy(false); }
+  }
+
   const notice = <>{error && <p className="error" role="alert">{error}</p>}{status && <p className="success" role="status">{status}</p>}</>;
   const { account, metrics } = detail ?? {};
   const refreshAccounts = () => setVersion(value => value + 1);
   const sectionInfo = adminSections.find(item => item.id === section)!;
   const SectionIcon = sectionInfo.Icon;
+  if (!role) return accessError ? <p role="alert">{accessError}</p> : <p role="status">Toegang controleren…</p>;
+  const owner = role === 'owner';
   return selected ? <section className="admin-dashboard" data-guide="admin-user">
     <button type="button" className="text-button back" onClick={() => select()} disabled={busy}><ArrowLeft size={19} aria-hidden /> {sectionInfo.label}</button>
     {notice}
     {detail && account && metrics ? <>
       <h1>{account.name}</h1>
-      <p className="dashboard-account-info">{account.email}<br />Sinds {date.format(new Date(account.registered))} · {account.verified ? 'E-mail geverifieerd' : 'E-mail nog niet geverifieerd'}{account.admin && ' · Beheerder'}</p>
-      {!account.verified && !account.blocked && <VerificationReminderButton id={account.id} name={account.name} reminder={account.reminder} onUpdate={refreshAccounts} />}
+      <p className="dashboard-account-info">{account.email}<br />Sinds {date.format(new Date(account.registered))} · {account.verified ? 'E-mail geverifieerd' : 'E-mail nog niet geverifieerd'}{account.superAdmin ? ' · Superbeheerder' : account.admin ? ' · Beheerder' : ''}</p>
+      {!account.blocked && <VerificationReminderButton id={account.id} name={account.name} verified={account.verified} reminder={account.reminder} onUpdate={refreshAccounts} />}
       <AdminNotificationStatus key={account.id} id={account.id} />
       <Figures rows={[[ 'Actieve advertenties',metrics.active ],[ 'Verkocht',metrics.sold ],[ 'Advertenties totaal',metrics.total ],[ 'Advertenties bekeken',metrics.views ]]} />
       {detail.traffic && <VisitorCounts scope={account.business ? "Winkel" : "Openbaar profiel"} traffic={detail.traffic} />}
-      <section className="dashboard-panel">
+      {owner && !account.superAdmin && (account.supportAdmin || (account.verified && !account.blocked)) && <section className="dashboard-panel" data-guide="admin-role">
+        <h2>Beheerdersrol</h2>
+        <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmRole(value => !value)}>
+          {account.supportAdmin ? 'Beheerdersrol intrekken' : 'Maak beheerder'}
+        </button>
+        {confirmRole && <form className="admin-confirm" onSubmit={event => { event.preventDefault(); void changeRole(!account.supportAdmin); }}>
+          <p>{account.supportAdmin ? 'Trek toegang tot het beheerdashboard en de beheertaken in.'
+            : 'Deze persoon kan herinneringen sturen, meldingen over advertenties afhandelen, moduleaanvragen verwerken en werk registreren.'}</p>
+          <button type="submit" className="primary" disabled={busy}>Bevestig rolwijziging</button>
+          <button type="button" className="text-button" disabled={busy} onClick={() => setConfirmRole(false)}>Annuleren</button>
+        </form>}
+      </section>}
+      {owner && <section className="dashboard-panel">
         <h2>Account beheren</h2>
         <form key={account.id+':'+account.extra} onSubmit={(event:FormEvent<HTMLFormElement>) => {
           event.preventDefault();
@@ -409,7 +455,7 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
           <label>Bevestiging<input value={confirmation} onChange={event => setConfirmation(event.target.value)} autoComplete="off" /></label>
           <button type="submit" className="delete-confirm" disabled={busy || confirmation !== 'VERWIJDEREN'}>Definitief verwijderen</button>
         </form>}
-      </section>
+      </section>}
       <h2>Advertenties van {account.name}</h2>
       {detail.listings.length ? <ul className="account-rows admin-listings">
         {detail.listings.map(item => <li key={item.id}>
@@ -429,7 +475,7 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
       <button className="secondary admin-back-profile" type="button" onClick={openProfile}><UserRound size={17} aria-hidden /> Mijn profiel</button>
     </header>
     <nav className="admin-sections" aria-label="Beheeronderdelen">
-      {adminSections.filter(item => item.id !== 'traffic' || !android).map(({ id, label, Icon }) =>
+      {adminSections.filter(item => (item.id !== 'traffic' || !android) && (item.id !== 'settings' || owner)).map(({ id, label, Icon }) =>
         <button key={id} type="button" data-admin-section={id} aria-current={section === id ? 'page' : undefined} onClick={() => openSection(id)}>
           <Icon size={19} aria-hidden /><span>{label}</span>
           {id === 'registrations' && unreadRegistrations > 0 && <b className="admin-section-count"
@@ -466,6 +512,7 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
         </div>
         <div className="admin-overview-actions">
           <button className="secondary" type="button" onClick={() => openSection('registrations')}>Bekijk nieuwe registraties <ChevronRight size={17} aria-hidden /></button>
+          <button className="secondary" type="button" onClick={openModeration}>Bekijk advertentiemeldingen <ChevronRight size={17} aria-hidden /></button>
           <button className="secondary" type="button" onClick={() => filterUsers('unverified')}>Bekijk onbevestigde accounts <ChevronRight size={17} aria-hidden /></button>
         </div>
       </> : !error && <p role="status">Overzicht laden…</p>)}
@@ -473,7 +520,8 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
         openAccount={select} highlight={registrationId} />}
       {section === 'traffic' && !android && <SiteVisitors />}
       {section === 'modules' && <div className="admin-seller-modules"><SellerModuleQueue /></div>}
-      {section === 'settings' && <div className="admin-settings-grid">
+      {section === 'work' && <AdminWork />}
+      {section === 'settings' && owner && <div className="admin-settings-grid">
         <section className="admin-metric-group">
           <h3>CME-koers</h3>
           <div className="admin-rate">
@@ -509,7 +557,7 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
             <span><strong>{person.name}</strong><small>{person.email} · {person.verified ? 'E-mail bevestigd' : 'E-mail nog niet bevestigd'}{person.blocked && ' · Geblokkeerd'}</small></span>
             <ChevronRight size={18} aria-hidden />
           </button>
-            {!person.verified && !person.blocked && <VerificationReminderButton id={person.id} name={person.name} reminder={person.reminder} onUpdate={refreshAccounts} />}
+            {!person.blocked && <VerificationReminderButton id={person.id} name={person.name} verified={person.verified} reminder={person.reminder} onUpdate={refreshAccounts} />}
             <ReminderSummary reminder={person.reminder} verified={person.verified} />
           </li>)}
         </ul> : <p>Geen gebruikers gevonden.</p>) : !error && <p role="status">Gebruikers laden…</p>}

@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { marketplaceUrl } from '../src/listingLink.js';
-import { referralCampaign } from '../src/referrals.js';
+import { reminderLabels, type ReminderKind } from '../src/adminReminders.js';
+import { referralCampaign, referralPrizes } from '../src/referrals.js';
 import { sendSukuFeniMail, sukufeniMailConfigured } from './sukufeni-mail.js';
 
 type Sql = NeonQueryFunction<false, false>;
@@ -10,22 +11,43 @@ const fail = (message: string, status: number) => reply({ message }, status);
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!);
 const verifyUrl = marketplaceUrl + '?view=bevestig-email';
+const photoUrl = marketplaceUrl + '?view=profielfoto';
+const campaignUrl = marketplaceUrl + '?view=uitnodigingsactie';
+const subjects = {
+  verification: 'Welkom bij SukuFeni! Bevestig je e-mailadres',
+  photo: 'Maak je SukuFeni-profiel herkenbaar met een foto',
+  campaign: 'Doe mee aan de SukuFeni Uitnodigingsactie',
+  combined: 'Maak je SukuFeni-profiel klaar en doe mee aan de actie',
+} as const;
 
-function reminderMessage(name: string, closesAt: string | null) {
+function reminderMessage(name: string, kind: ReminderKind, verified: boolean, hasPhoto: boolean, closesAt: string | null) {
   const firstName = name.trim().split(/\s+/)[0];
-  const subject = 'Welkom bij SukuFeni! Bevestig je e-mailadres';
+  const subject = subjects[kind];
   const greeting = firstName ? 'Hoi ' + firstName + '!' : 'Hoi!';
-  const welcome = 'Leuk dat je erbij bent! Bevestig nog even je e-mailadres. Daarmee krijg je 25 extra advertentieplaatsen en kun je je profiel of winkel delen.';
-  const instructions = 'Log in met je SukuFeni-account, kies Stuur code per e-mail en vul de code in. Kijk ook bij spam als je de code niet ziet.';
-  const closing = 'Veel plezier met zoeken, kopen en verkopen op SukuFeni!\nGroetjes,\nTeam SukuFeni';
-  const deadline = closesAt && new Intl.DateTimeFormat('nl-SR', {
-    timeZone: 'America/Paramaribo', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
-  }).format(new Date(closesAt));
-  const invitation = deadline ? [
-    'Doe je mee met de SukuFeni Uitnodigingsactie? Deel na je bevestiging je eigen product, dienst of profiel via Delen, of gebruik je persoonlijke link onder Meer → SukuFeni Uitnodigingsactie.',
-    'Een nieuw account telt één keer mee als iemand zich via jouw link aanmeldt en het e-mailadres uiterlijk ' + deadline + ' (Surinaamse tijd) bevestigt. Hoe meer geldige aanmeldingen je hebt, hoe hoger je komt op de ranglijst. De top drie wint SRD 750, SRD 500 of SRD 250.',
-  ] : [];
-  const text = [greeting, welcome, 'Bevestig je e-mailadres\n' + verifyUrl, instructions, ...invitation, closing].join('\n\n');
+  const closing = 'Groetjes,\nTeam SukuFeni';
+  const realName = 'Gebruik je echte voor- en achternaam voor je SukuFeni-account. Dat is nodig om in aanmerking te komen voor de prijzen die we regelmatig in de groep verloten. Je openbare gebruikersnaam mag je gewoon houden.';
+  const steps: { label: string; url: string; copy: string[] }[] = [];
+  if (kind === 'verification' || (kind === 'combined' && !verified)) steps.push({
+    label: reminderLabels.verification, url: verifyUrl, copy: [
+      'Bevestig je e-mailadres. Daarmee krijg je 25 extra advertentieplaatsen en kun je je profiel of winkel delen.',
+      'Log in, kies Stuur code per e-mail en vul de code in. Kijk bij spam als je de mail niet ziet.',
+    ],
+  });
+  if (kind === 'photo' || (kind === 'combined' && !hasPhoto)) steps.push({
+    label: reminderLabels.photo, url: photoUrl, copy: [
+      'Met een duidelijke profielfoto herkennen mensen je makkelijker op SukuFeni. Open je profiel, kies Bewerken en voeg je foto toe.',
+    ],
+  });
+  if ((kind === 'campaign' || kind === 'combined') && closesAt) {
+    const deadline = new Intl.DateTimeFormat('nl-SR', {
+      timeZone: 'America/Paramaribo', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
+    }).format(new Date(closesAt));
+    steps.push({ label: 'Open de Uitnodigingsactie', url: campaignUrl, copy: [
+      'Deel je eigen advertentie, winkel of persoonlijke uitnodigingslink. Iemand telt mee als die via jouw link een nieuw account maakt en vóór ' + deadline + ' (Surinaamse tijd) het e-mailadres bevestigt.',
+      'De top drie wint ' + referralPrizes.map(amount => 'SRD ' + amount).join(', ').replace(/, ([^,]+)$/, ' of $1') + '.',
+    ] });
+  }
+  const text = [greeting, ...steps.flatMap(step => [step.label + '\n' + step.url, ...step.copy]), realName, closing].join('\n\n');
   const paragraphs = (lines: string[]) => lines.map(line =>
     '<p style="line-height:1.55">' + escapeHtml(line).replaceAll('\n', '<br>') + '</p>').join('');
   return {
@@ -35,15 +57,15 @@ function reminderMessage(name: string, closesAt: string | null) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 10px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;background:#fff;border-radius:14px">
 <tr><td style="padding:20px;background:#19563e;color:#fff;font-weight:bold;font-size:22px">SukuFeni</td></tr>
-<tr><td style="padding:20px"><h1 style="font-size:24px">${escapeHtml(greeting)}</h1>${paragraphs([welcome])}
-<p><a href="${verifyUrl}" style="display:inline-block;background:#19563e;color:#fff;padding:12px 16px;border-radius:8px;font-weight:bold">Bevestig je e-mailadres</a></p>
-${paragraphs([instructions, ...invitation, closing])}</td></tr></table></td></tr></table></body></html>`,
+<tr><td style="padding:20px"><h1 style="font-size:24px">${escapeHtml(greeting)}</h1>${steps.map(step => `<p><a href="${step.url}" style="display:inline-block;background:#19563e;color:#fff;padding:12px 16px;border-radius:8px;font-weight:bold">${escapeHtml(step.label)}</a></p>${paragraphs(step.copy)}`).join('')}
+<p style="font-weight:bold;line-height:1.55">${escapeHtml(realName)}</p>${paragraphs([closing])}</td></tr></table></td></tr></table></body></html>`,
   };
 }
 
-export async function verificationReminder(sql: Sql, id: string, confirmation?: string) {
+export async function verificationReminder(sql: Sql, id: string, actor: string, kind: ReminderKind, confirmation?: string) {
   const [account] = await sql`
     SELECT u.email, u.name, u."emailVerified" AS verified,
+      (a.avatar_path IS NOT NULL) AS "hasPhoto",
       coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires" > now()), false) AS blocked,
       r.sent_at::text AS "sentAt", coalesce(r.sent_at > now() - interval '24 hours', false) AS cooldown,
       coalesce(r.locked_until > now(), false) AS locked, v.reminder,
@@ -52,18 +74,22 @@ export async function verificationReminder(sql: Sql, id: string, confirmation?: 
           AND c.closes_at > now() AND c.finalized_at IS NULL
           AND NOT EXISTS (SELECT FROM public.market_referral_exclusions e WHERE e.campaign = c.code AND e.account = u.id)) AS "closesAt"
     FROM neon_auth."user" u LEFT JOIN public.market_verification_reminders r ON r.user_id = u.id
+    LEFT JOIN public.market_profile_appearance a ON a.user_id=u.id
     LEFT JOIN public.market_verification_reminder_status v ON v.user_id = u.id
     WHERE u.id = ${id}::uuid
-  ` as { name: string; email: string; verified: boolean; blocked: boolean; sentAt: string | null; cooldown: boolean; locked: boolean; reminder: unknown; closesAt: string | null }[];
+  ` as { name: string; email: string; verified: boolean; hasPhoto: boolean; blocked: boolean; sentAt: string | null; cooldown: boolean; locked: boolean; reminder: unknown; closesAt: string | null }[];
   if (!account) return fail('Account niet gevonden.', 404);
-  if (account.verified) return fail('Dit e-mailadres is al bevestigd.', 409);
+  if (kind === 'verification' && account.verified) return fail('Dit e-mailadres is al bevestigd.', 409);
+  if (kind === 'photo' && account.hasPhoto) return fail('Dit profiel heeft al een profielfoto.', 409);
+  if ((kind === 'campaign' || kind === 'combined') && !account.closesAt)
+    return fail('Er is voor dit account momenteel geen actieve Uitnodigingsactie.', 409);
   if (account.blocked) return fail('Dit account is geblokkeerd.', 409);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.email) || account.email.length > 254)
     return fail('Dit account heeft geen geldig e-mailadres.', 409);
 
   const { email } = account;
-  const message = reminderMessage(account.name, account.closesAt);
-  const contentKey = createHash('sha256').update(JSON.stringify([email, message])).digest('hex');
+  const message = reminderMessage(account.name, kind, account.verified, account.hasPhoto, account.closesAt);
+  const contentKey = createHash('sha256').update(JSON.stringify([email, kind, message])).digest('hex');
   const configured = sukufeniMailConfigured();
   if (confirmation === undefined)
     return reply({ email, subject: message.subject, text: message.text, contentKey,
@@ -74,18 +100,23 @@ export async function verificationReminder(sql: Sql, id: string, confirmation?: 
 
   const [attempt] = await sql`
     INSERT INTO public.market_verification_reminders AS r
-      (user_id, attempt_id, content_key, attempt_started_at, locked_until)
-    SELECT id, gen_random_uuid(), ${contentKey}, now(), now() + interval '30 seconds'
-    FROM neon_auth."user"
-    WHERE id = ${id}::uuid AND email = ${email} AND NOT "emailVerified"
-      AND NOT coalesce(banned AND ("banExpires" IS NULL OR "banExpires" > now()), false)
+      (user_id, attempt_id, content_key, attempt_started_at, locked_until, kind, actor)
+    SELECT u.id, gen_random_uuid(), ${contentKey}, now(), now() + interval '30 seconds', ${kind}, ${actor}::uuid
+    FROM neon_auth."user" u LEFT JOIN public.market_profile_appearance a ON a.user_id=u.id
+    WHERE u.id = ${id}::uuid AND u.email = ${email}
+      AND (${kind} NOT IN ('verification','combined') OR u."emailVerified" = ${account.verified})
+      AND (${kind} NOT IN ('photo','combined') OR (a.avatar_path IS NOT NULL) = ${account.hasPhoto})
+      AND NOT coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires" > now()), false)
+      AND public.market_management_role(${actor}::uuid) IS NOT NULL
     ON CONFLICT (user_id) DO UPDATE SET
-      (attempt_id, attempt_started_at) = (
+      (attempt_id, attempt_started_at, actor) = (
         SELECT CASE WHEN reuse THEN r.attempt_id ELSE excluded.attempt_id END,
-               CASE WHEN reuse THEN r.attempt_started_at ELSE excluded.attempt_started_at END
+               CASE WHEN reuse THEN r.attempt_started_at ELSE excluded.attempt_started_at END,
+               CASE WHEN reuse THEN coalesce(r.actor, excluded.actor) ELSE excluded.actor END
         FROM (SELECT r.content_key = excluded.content_key AND r.attempt_started_at > now() - interval '23 hours'
           AND (r.sent_at IS NULL OR r.sent_at < r.attempt_started_at) AS reuse) prior
-      ), content_key = excluded.content_key, locked_until = excluded.locked_until, send_status = NULL
+      ), content_key = excluded.content_key, locked_until = excluded.locked_until, send_status = NULL,
+      kind = excluded.kind
     WHERE r.locked_until <= now() AND (r.sent_at IS NULL OR r.sent_at <= now() - interval '24 hours')
     RETURNING attempt_id
   `;
@@ -97,7 +128,16 @@ export async function verificationReminder(sql: Sql, id: string, confirmation?: 
     return fail(result.uncertain ? 'De verzending is nog niet bevestigd. Wacht 30 seconden en probeer opnieuw.'
       : 'De maildienst heeft de verzending geweigerd. Probeer het later opnieuw.', 502);
   }
-  const [sent] = await sql`UPDATE public.market_verification_reminders SET sent_at = now(), send_status = NULL, provider_id = ${result.providerId ?? null}
-    WHERE user_id = ${id}::uuid AND attempt_id = ${attempt.attempt_id}::uuid RETURNING sent_at::text AS "sentAt"`;
-  return reply({ sentAt: sent?.sentAt ?? new Date().toISOString() });
+  const [sent] = await sql`
+    WITH sent AS (
+      UPDATE public.market_verification_reminders SET sent_at = now(), send_status = NULL, provider_id = ${result.providerId ?? null}
+      WHERE user_id = ${id}::uuid AND attempt_id = ${attempt.attempt_id}::uuid
+      RETURNING actor, sent_at, attempt_id
+    ), logged AS (
+      INSERT INTO public.market_admin_work (id, actor, actor_name, kind, summary, created_at)
+      SELECT s.attempt_id, s.actor, coalesce(u.name, 'Voormalige beheerder'), 'email',
+        left(${reminderLabels[kind]} || ' · ' || ${account.name}, 500), s.sent_at
+      FROM sent s LEFT JOIN neon_auth."user" u ON u.id=s.actor ON CONFLICT (id) DO NOTHING
+    ) SELECT sent_at::text AS "sentAt" FROM sent`;
+  return sent ? reply(sent) : fail('Verzending is aangeboden. Open de herinnering opnieuw voor de bijgewerkte status.', 409);
 }

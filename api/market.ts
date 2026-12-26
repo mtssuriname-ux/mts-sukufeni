@@ -1,3 +1,4 @@
+import { managementRole } from '../server/admin-work.js';
 import { sellerPos } from '../server/pos.js';
 import { pickupOrders } from '../server/pickup.js';
 import { raffleMedia } from '../src/raffle-media.js';
@@ -25,7 +26,7 @@ import { listingWithSeller, sellerCardFields, sellerJoins } from '../server/list
 import { alerts } from '../server/alerts.js';
 import { chat } from '../server/chat.js';
 import { profile } from '../server/profile.js';
-import { isRegistrationAdmin, recordRegistration } from '../server/admin-registrations.js';
+import { recordRegistration } from '../server/admin-registrations.js';
 import { recordReferral, referralRequest } from '../server/referrals.js';
 import { flushPush, pushSettings } from '../server/push.js';
 import { neon } from '@neondatabase/serverless';
@@ -372,7 +373,7 @@ export default {
         if (!uuid.test(id)) return fail('Foto niet gevonden.', 404);
         const [row] = await sql`SELECT photo_path, category, subcategory FROM public.listings WHERE id = ${id} AND status = 'active'`;
         const user = row ? null : await currentUser(request);
-        const adminPhoto = !!user && url.searchParams.get('admin') === '1' && await isRegistrationAdmin(sql, user.id);
+        const adminPhoto = !!user && url.searchParams.get('admin') === '1' && !!await managementRole(sql, user.id);
         const [privatePhoto] = user ? await sql`
           SELECT photo_path, category, subcategory FROM public.listings WHERE id = ${id} AND (owner_id = ${user.id} OR ${adminPhoto}) AND status <> 'removed'
         ` : [];

@@ -2,13 +2,14 @@ import { Mail, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { call, errorText, post } from './client';
+import { reminderKinds, reminderLabels, type ReminderKind } from './adminReminders';
 import { Guide } from './Guide';
 import { notificationDate, ReminderSummary, type ReminderStatus } from './AdminNotificationStatus';
 
 type Preview = { email: string; subject: string; text: string; contentKey: string; sentAt: string | null; canSend: boolean; reminder?: ReminderStatus | null };
 
-export function VerificationReminderButton({ id, name, reminder, onUpdate }: {
-  id: string; name: string; reminder?: ReminderStatus | null; onUpdate: () => void;
+export function VerificationReminderButton({ id, name, reminder, verified, onUpdate }: {
+  id: string; name: string; verified?: boolean; reminder?: ReminderStatus | null; onUpdate: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const label = reminder && Date.parse(reminder.availableAt) > Date.now()
@@ -18,13 +19,14 @@ export function VerificationReminderButton({ id, name, reminder, onUpdate }: {
       aria-label={label + ' voor ' + name} onClick={() => setOpen(true)}>
       <Mail size={17} aria-hidden /> {label}
     </button>
-    {open && createPortal(<ReminderDialog id={id} onUpdate={onUpdate} close={() => setOpen(false)} />, document.body)}
+    {open && createPortal(<ReminderDialog id={id} initialKind={verified ? 'photo' : 'verification'} onUpdate={onUpdate} close={() => setOpen(false)} />, document.body)}
   </>;
 }
 
-function ReminderDialog({ id, close, onUpdate }: { id: string; close: () => void; onUpdate: () => void }) {
+function ReminderDialog({ id, initialKind, close, onUpdate }: { id: string; initialKind: ReminderKind; close: () => void; onUpdate: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const title = useId();
+  const [kind, setKind] = useState(initialKind);
   const [preview, setPreview] = useState<Preview>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,12 +34,15 @@ function ReminderDialog({ id, close, onUpdate }: { id: string; close: () => void
 
   useEffect(() => {
     ref.current?.showModal();
+  }, []);
+
+  useEffect(() => {
     const controller = new AbortController();
-    call<Preview>('admin-dashboard', { signal: controller.signal }, { section: 'verification-reminder', id })
+    call<Preview>('admin-dashboard', { signal: controller.signal }, { section: 'verification-reminder', id, kind })
       .then(data => { if (!controller.signal.aborted) setPreview(data); })
       .catch(reason => { if (!controller.signal.aborted) setError(errorText(reason)); });
     return () => controller.abort();
-  }, [id]);
+  }, [id, kind]);
 
   async function send() {
     if (!preview?.canSend || busy) return;
@@ -45,7 +50,7 @@ function ReminderDialog({ id, close, onUpdate }: { id: string; close: () => void
     setBusy(true);
     try {
       const result = await call<{ sentAt: string }>('admin-dashboard',
-        post({ action: 'send-verification-reminder', id, contentKey: preview.contentKey }));
+        post({ action: 'send-verification-reminder', id, kind, contentKey: preview.contentKey }));
       setSent(true);
       const availableAt = new Date(Date.parse(result.sentAt) + 24*60*60*1000).toISOString();
       setPreview({ ...preview, sentAt: result.sentAt, canSend: false, reminder: {
@@ -64,6 +69,15 @@ function ReminderDialog({ id, close, onUpdate }: { id: string; close: () => void
       <button type="button" className="secondary storefront-category-close" aria-label="Sluit herinnering"
         disabled={busy} onClick={() => ref.current?.close()}><X aria-hidden /></button>
     </div>
+    <label>Soort herinnering
+      <select disabled={busy || sent} value={kind} onChange={event => {
+        setPreview(undefined);
+        setError('');
+        setKind(event.target.value as ReminderKind);
+      }}>
+        {reminderKinds.map(item => <option key={item} value={item}>{reminderLabels[item]}</option>)}
+      </select>
+    </label>
     {!preview && !error && <p role="status">Voorbeeld laden…</p>}
     {preview && <>
       <dl className="admin-reminder-address">

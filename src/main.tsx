@@ -962,6 +962,8 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
 
   const offline = useOffline();
   const [pushView] = useState(() => new URLSearchParams(window.location.search).get('view'));
+  const appearanceEntry = pushView === 'profielfoto';
+  const referralEntry = pushView === 'uitnodigingsactie';
   const verifyEmailEntry = pushView === 'bevestig-email';
   const adminPushSection = pushView === 'registrations' ? 'registrations' : pushView === 'admin-modules' ? 'modules' : undefined;
   const [publicUsername, setPublicUsername] = useState(activePublicProfile);
@@ -992,7 +994,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   });
   const sharedSelection = useMemo(() => sharedId ? { id: sharedId, kind: 'listing' as const } : undefined, [sharedId]);
   const [sharedRegister, setSharedRegister] = useState(false);
-  const [page, setPage] = useState<Page>(() => exampleProfile || verifyEmailEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : adminPushSection ? 'admin-users' : 'home');
+  const [page, setPage] = useState<Page>(() => appearanceEntry ? 'profile-edit' : exampleProfile || verifyEmailEntry || referralEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : adminPushSection ? 'admin-users' : 'home');
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
@@ -1218,7 +1220,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const openOwnListing = (id: string) => { go('mine'); setMineSelection(id); };
   const profileManagement = (sellerTools?: ReactNode) => user && <>
     {sellerTools}
-    {!preview && <ReferralPanel key={'referral:'+user.id} username={profile?.username} email={user.email} emailVerified={user.emailVerified===true} />}
+    {!preview && <ReferralPanel key={'referral:'+user.id} username={profile?.username} email={user.email} initiallyOpen={referralEntry} emailVerified={user.emailVerified===true} />}
     {!['draft','scheduled'].includes(raffleStatus) &&
       <RaffleProfileTickets key={user.id} owner={user.id} holder={user.name || profile?.username || 'jou'} open={()=>go('kerstloting')} />}
     <details className="owner-menu-group"><summary>Mijn bestellingen</summary>
@@ -1389,13 +1391,14 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: 'Verkoopkansen' }])} />
           <Account rafflePromo={showRafflePromo} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
+        {page === 'profile-edit' && appearanceEntry && loaded && !user && <Account rafflePromo={showRafflePromo} onUser={next => setUser(next)} />}
         {page === 'profile-edit' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Profiel bewerken' }]} />
           {profileError && <p className="error" role="alert">{profileError}</p>}
           {raffleReturn.current==='profile-edit' && <button className="text-button back" onClick={()=>go('kerstloting')}>Terug naar Kerstloting</button>}
-          <ProfileSettings startAppearance={raffleReturn.current==='profile-edit'}
+          <ProfileSettings startAppearance={appearanceEntry || raffleReturn.current==='profile-edit'}
             onAppearanceBack={raffleReturn.current==='profile-edit' ? ()=>go('kerstloting') : undefined} profile={profile ?? { name: user.name, username: '', district: '' }} email={user.email}
-            onSave={details => { setProfile(details); setProfileError(''); }} />
+            onSave={details => { setProfile(details); setUser(current => current ? { ...current, name: details.name } : current); setProfileError(''); }} />
         </>}
         {page === 'push' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Pushmeldingen' }]} />
@@ -1408,7 +1411,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         {page === 'admin-users' && canManage && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Beheerdashboard' }]} />
           <AdminDashboard key={adminEntry.revision} initialSection={adminEntry.section} registrationId={adminEntry.registrationId}
-            unreadRegistrations={counts.registrations ?? 0} openProfile={() => go('profile')}
+            unreadRegistrations={counts.registrations ?? 0} openProfile={() => go('profile')} openModeration={() => go('moderation')}
             campaign={<><RaffleAdminLink open={() => go('kerstloting-beheer')} />{!preview && <ReferralAdmin />}</>} />
         </>}
         {page === 'moderation' && user && <>
@@ -1425,7 +1428,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           {!loaded ? <p role="status">{t("Profiel laden…")}</p> : user ? (
             profile?.username
               ? <PublicMarketplaceProfile key={profile.username} username={profile.username} ownUsername={profile.username}
-                userId={user.id} accountEmail={user.email} emailVerified={user.emailVerified} ownerActions={profileManagement} ownerToolsInitiallyOpen={pushView === 'account'}
+                userId={user.id} accountEmail={user.email} emailVerified={user.emailVerified} ownerActions={profileManagement} ownerToolsInitiallyOpen={pushView === 'account' || referralEntry}
                 ownerCatalog={{ kind: profileCatalogKind, select: setProfileCatalogKind,
                   add: kind => { go('sell'); setProfileSellKind(kind); setProfileCatalogKind(kind); },
                   publishItem: item => { go('sell'); setProfileSellKind('products'); setPosPublishItem(item); } }}
@@ -1433,7 +1436,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
               : <><h1>{t("Profiel")}</h1>{profileError ? <p className="error" role="alert">{profileError}</p> :
                   <p role="status">Openbaar profiel laden…</p>}
                   <CopyAction copyId="profile-edit" className="secondary" type="button" onClick={() => go('profile-edit')}><EditableCopy id="profile-edit" insideAction /></CopyAction>
-                  <ProfileMore key={user.id} initiallyOpen={pushView === 'account'}>{profileManagement()}</ProfileMore></>
+                  <ProfileMore key={user.id} initiallyOpen={pushView === 'account' || referralEntry}>{profileManagement()}</ProfileMore></>
           ) : <Account rafflePromo={showRafflePromo} startRegister={profileRegister} onUser={next => { setUser(next); setSessionError(''); }} />}
         </>}
       </div>

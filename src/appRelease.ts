@@ -7,7 +7,9 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'De privacyinformatie staat onder de naam SukuFeni.',
+    'Vier e-mailherinneringen voor verificatie, profielfoto en deelname aan de actie.',
+    'De superbeheerder kan beheerders aanstellen en hun werkzaamheden bekijken.',
+    'Je kunt je officiële naam aanpassen via Profiel bewerken.',
   ],
 };
 

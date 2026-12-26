@@ -65,7 +65,7 @@ export function ProfileSettings({ profile, email, onSave, startAppearance = fals
       </label>
       <label>Officiële naam<input name="name" autoComplete="name" required maxLength={60}
         value={name} onChange={event => setName(event.target.value)} />
-        <small className="field-hint">Gebruik je echte naam om in aanmerking te komen voor groepsprijzen. Je openbare gebruikersnaam blijft apart.</small>
+        <small className="field-hint">Gebruik je echte naam om mee te dingen naar prijzen bij acties in de SukuFeni-groep. Je openbare gebruikersnaam blijft apart.</small>
       </label>
       <label>District (optioneel)<select value={district} onChange={event => { setDistrict(event.target.value); }}>
         <Options choices={districts} empty="Selecteer een district" />

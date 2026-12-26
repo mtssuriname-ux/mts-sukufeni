@@ -17,6 +17,7 @@ export function ProfileSettings({ profile, email, onSave, startAppearance = fals
 }) {
   const t = useT();
   const [editAppearance, setEditAppearance] = useState(startAppearance);
+  const [name, setName] = useState(profile.name);
   const [username, setUsername] = useState(profile.username);
   const [district, setDistrict] = useState(profile.district);
   const [isBusiness, setIsBusiness] = useState(!!profile.business);
@@ -26,16 +27,16 @@ export function ProfileSettings({ profile, email, onSave, startAppearance = fals
   const [error, setError] = useState('');
 
   useEffect(() => {
-    setUsername(profile.username); setDistrict(profile.district);
+    setName(profile.name); setUsername(profile.username); setDistrict(profile.district);
     setIsBusiness(!!profile.business); setBusiness(profile.business ?? blankBusiness); setConfirmed(!!profile.business);
-  }, [profile.username, profile.district, profile.business]);
+  }, [profile.name, profile.username, profile.district, profile.business]);
 
   async function save(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError('');
     try {
-      const saved = await call<ProfileDetails>('profile', post({ username: username.trim(), district, business: isBusiness ? { ...business, enable_whatsapp: !!business.whatsapp_enabled, confirmed } : null }));
+      const saved = await call<ProfileDetails>('profile', post({ name: name.trim(), username: username.trim(), district, business: isBusiness ? { ...business, enable_whatsapp: !!business.whatsapp_enabled, confirmed } : null }));
       setUsername(saved.username);
       setDistrict(saved.district);
       onSave(saved);
@@ -62,7 +63,10 @@ export function ProfileSettings({ profile, email, onSave, startAppearance = fals
         onChange={event => { setUsername(event.target.value); }} />
         <small className="field-hint">Dit zien anderen bij je advertenties en gesprekken.</small>
       </label>
-      <p>Officiële naam · privé<br /><strong>{profile.name}</strong></p>
+      <label>Officiële naam<input name="name" autoComplete="name" required maxLength={60}
+        value={name} onChange={event => setName(event.target.value)} />
+        <small className="field-hint">Gebruik je echte naam om in aanmerking te komen voor groepsprijzen. Je openbare gebruikersnaam blijft apart.</small>
+      </label>
       <label>District (optioneel)<select value={district} onChange={event => { setDistrict(event.target.value); }}>
         <Options choices={districts} empty="Selecteer een district" />
       </select></label>

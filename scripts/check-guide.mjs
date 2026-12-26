@@ -16,7 +16,7 @@ for (const block of read('FENI.md').split(/^## /m).slice(1)) {
 const pagesWithoutGuide = new Set(['notifications', 'kerstloting', 'kerstloting-beheer']);
 for (const id of [...pages.filter(page => !pagesWithoutGuide.has(page)), ...tabs,
   'login','register','recovery','close-account','filters','listing','example','manage','delete','seller','photo',
-  'deal','review','user-report','report','details','publish','edit','offer','chat','app-release','account-welcome','intro-video','admin-user','public-profile','profile-share','feni-feedback','profile-appearance','profile-crop','profile-management','site-copy','site-layout','storefront-categories','profile-listing-type','seller-upgrade','seller-modules','seller-pos','pos-receipt','referrals','referral-admin','admin-block','referral-payment','admin-cme-rate','email-confirmation','admin-reminder','admin-notification-status','admin-registrations','admin-listing','stock-link','stock-today','pickup-order','pickup-sales']) {
+  'deal','review','user-report','report','details','publish','edit','offer','chat','app-release','account-welcome','intro-video','admin-user','public-profile','profile-share','feni-feedback','profile-appearance','profile-crop','profile-management','site-copy','site-layout','storefront-categories','profile-listing-type','seller-upgrade','seller-modules','seller-pos','pos-receipt','referrals','referral-admin','admin-block','referral-payment','admin-cme-rate','email-confirmation','admin-reminder','admin-notification-status','admin-work','admin-role','admin-registrations','admin-listing','stock-link','stock-today','pickup-order','pickup-sales']) {
   assert(ids.has(id), 'Missing Feni guide for ' + id);
 }
 console.log(ids.size + ' Feni topics verified');

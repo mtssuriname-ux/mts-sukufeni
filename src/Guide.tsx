@@ -65,12 +65,14 @@ const targets: Record<string, string[]> = {
   'storefront-categories': ['', '.storefront-category-sheet form input', '.storefront-category-row button', '.storefront-category-select'],
   'profile-appearance': ['.profile-file-button', 'textarea', 'form .primary'],
   'profile-crop': ['.profile-crop-window', 'input[type=range]', '.profile-crop-dialog > .primary'],
-  'admin-users': ['', '.admin-overview-actions', '[data-admin-section="registrations"]', '[data-admin-section="users"]', '[data-admin-section="modules"]', '[data-admin-section="traffic"]', '[data-admin-section="settings"]'],
+  'admin-users': ['', '.admin-overview-actions', '[data-admin-section="registrations"]', '[data-admin-section="users"]', '[data-admin-section="modules"]', '[data-admin-section="traffic"]', '[data-admin-section="work"]', '[data-admin-section="settings"]'],
   'admin-registrations': ['#admin-section-title', '.admin-registration-account', '.admin-registration-read'],
   'admin-user': ['', '.save-extra', '.admin-actions .secondary', '.admin-delete', '.admin-notification-status summary', '.admin-listings button'], 'profile-edit': ['form input','form select'],
   'admin-listing': ['.admin-listing-preview h2', '.admin-public-listing, .admin-listing-preview .storefront-category-close'],
   'admin-notification-status': ['.admin-notification-status summary', '.admin-notification-refresh', '.admin-push-history'],
-  'admin-reminder': ['.admin-reminder-address', '.admin-reminder-send', '.admin-reminder-text'],
+  'admin-reminder': ['.admin-reminder-sheet select', '.admin-reminder-address', '.admin-reminder-send', '.admin-reminder-text'],
+  'admin-work': ['.admin-work-form select', '[data-guide=admin-work] > label select'],
+  'admin-role': ['', '[data-guide=admin-role] > button', '[data-guide=admin-role] form'],
   mine: ['button.listing'], seller: ['button.listing','.breadcrumb button'],
   requests: ['.listing-list li .primary', '.listing-actions .secondary', '.requests-create', '.request-entry input[type=checkbox]'],
   chats: ['.chat-notice, .offer-notice, .alert-tabs + button', '', '.alert-tabs button:nth-child(2)', '.inbox-search input'],
@@ -101,8 +103,8 @@ export function Guide({ screen, moderator = false, navigation = false, feedback 
   const [query, setQuery] = useState('');
   const entry = topics.find(item => item.id === topic);
   const available = topics.filter(item => (item.id !== 'moderation' || moderator || start === 'moderation') &&
-    (!['site-copy', 'site-layout', 'referrals', 'referral-admin', 'admin-block', 'referral-payment', 'admin-cme-rate', 'admin-reminder', 'admin-notification-status'].includes(item.id) || start === item.id ||
-      (['referrals','referral-admin','admin-block','referral-payment','admin-cme-rate','admin-reminder','admin-notification-status'].includes(item.id) && !!document.querySelector('[data-guide="'+item.id+'"]'))) &&
+    (!['site-copy', 'site-layout', 'referrals', 'referral-admin', 'admin-block', 'referral-payment', 'admin-cme-rate', 'admin-reminder', 'admin-notification-status', 'admin-work', 'admin-role'].includes(item.id) || start === item.id ||
+      (['referrals','referral-admin','admin-block','referral-payment','admin-cme-rate','admin-reminder','admin-notification-status','admin-work','admin-role'].includes(item.id) && !!document.querySelector('[data-guide="'+item.id+'"]'))) &&
     [item.title,...item.steps].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   function choose(id: string) {
     setTopic(id);

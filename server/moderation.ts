@@ -8,7 +8,8 @@ const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 export async function moderation(request: Request, url: URL, sql: NeonQueryFunction<false, false>) {
   const user = await currentUser(request);
   if (!user) return json({ message: 'Log in om verder te gaan.' }, 401);
-  const [role] = await sql`SELECT 1 FROM public.market_moderators WHERE user_id = ${user.id}`;
+  const [role] = await sql`SELECT 1 FROM public.market_moderators WHERE user_id = ${user.id}
+    UNION ALL SELECT 1 WHERE public.market_management_role(${user.id}::uuid) IS NOT NULL`;
   if (request.method === 'GET' && url.searchParams.get('access') === '1') return json({ allowed: !!role });
   if (!role) return json({ message: 'Je hebt geen toegang tot moderatie.' }, 403);
 
@@ -41,6 +42,13 @@ export async function moderation(request: Request, url: URL, sql: NeonQueryFunct
     ), hidden AS (
       UPDATE public.listings l SET status = 'removed' FROM reviewed r
       WHERE l.id = r.listing_id AND r.decision = 'hidden' AND l.status <> 'removed'
+    ), logged AS (
+      INSERT INTO public.market_admin_work (actor, actor_name, kind, summary)
+      SELECT a.id, a.name, 'moderation', left(concat(
+        CASE WHEN r.decision = 'hidden' THEN 'Advertentie verborgen: ' ELSE 'Melding afgehandeld: ' END,
+        l.title), 500)
+      FROM reviewed r JOIN public.listings l ON l.id = r.listing_id
+      JOIN neon_auth."user" a ON a.id = ${user.id}::uuid
     )
     SELECT listing_id FROM reviewed
   `;

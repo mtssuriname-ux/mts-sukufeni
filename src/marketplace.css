@@ -442,3 +442,10 @@ form.site-layout-sell-fields { gap: var(--site-spacing-sell-fields, 14px); }
 .profile-share-card p { margin: 3px 0 0; color: #405c4c; font-size: .88rem; }
 .profile-share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .profile-share-actions > button { width: auto; min-height: 46px; flex: 1 1 140px; font-size: 1rem; }
+
+.admin-work-rows li {
+  display: grid;
+  gap: .25rem;
+  padding: .75rem;
+  overflow-wrap: anywhere;
+}

@@ -62,9 +62,18 @@ export async function handleModuleRequest(sql: Sql, admin: string, seller: strin
         decision=${decision}, decided_at=CASE WHEN ${decision}::text IS NOT NULL THEN now() END,
         decided_by=CASE WHEN ${decision}::text IS NOT NULL THEN ${admin}::uuid END
       WHERE r.user_id=${seller}::uuid AND r.module=${module} AND r.decision IS NULL
+        AND public.market_management_role(${admin}::uuid) IS NOT NULL
         AND (${kind} <> 'viewed' OR r.reviewed_at IS NULL)
         AND EXISTS (SELECT 1 FROM public.market_business_profiles b WHERE b.user_id=r.user_id)
       RETURNING r.user_id, r.module
+    ), logged AS (
+      INSERT INTO public.market_admin_work (actor, actor_name, kind, summary)
+      SELECT a.id, a.name, 'module', left(concat(
+        CASE ${kind}::text WHEN 'approved' THEN 'Module goedgekeurd: '
+          WHEN 'declined' THEN 'Module afgewezen: ' ELSE 'Moduleaanvraag bekeken: ' END,
+        e.module, ' · ', b.business_name), 500)
+      FROM updated e JOIN public.market_business_profiles b ON b.user_id=e.user_id
+      JOIN neon_auth."user" a ON a.id=${admin}::uuid
     )
     INSERT INTO public.market_seller_module_events (user_id, module, kind)
     SELECT user_id, module, ${kind} FROM updated RETURNING id`;

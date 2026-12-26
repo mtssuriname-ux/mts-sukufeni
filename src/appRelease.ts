@@ -7,7 +7,8 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Herinneringen leggen uit hoe je groepsprijzen wint op basis van de criteria van elke actie.',
+    'Filter op subcategorie, prijs, conditie en betaalmethode, ook vanuit een advertentie.',
+    'Beheerders zien met iconen wie een profielfoto, bevestigde e-mail en zelf bevestigde naam heeft.',
   ],
 };
 

@@ -12,6 +12,7 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 function ownProfile(sql: Sql, owner: string) {
   return sql`SELECT u.id AS owner_id, u.name, n.username, coalesce(p.district,'') AS district,
     public.market_management_role(u.id) IS NOT NULL AS admin,
+    coalesce(p.confirmed_name = u.name, false) AS "nameConfirmed",
     CASE WHEN b.user_id IS NOT NULL THEN json_build_object('business_name', b.business_name,
       'phone', b.phone, 'facebook', b.facebook, 'website', b.website, 'whatsapp_enabled', b.whatsapp_enabled) END AS business
     FROM neon_auth."user" u LEFT JOIN public.market_public_names n ON n.owner_id=u.id::text
@@ -36,7 +37,9 @@ export async function profile(request: Request, sql: Sql) {
   const [current] = await ownProfile(sql,user.id);
   if (!current) return json({message:'Log opnieuw in.'},401);
   const name = body.name === undefined || body.name === current.name ? current.name : personName(body.name);
-  if (!name) return json({message:nameError},400);
+  if (!name || (body.nameConfirmed === true && !personName(name))) return json({message:nameError},400);
+  if (body.nameConfirmed !== undefined && typeof body.nameConfirmed !== 'boolean')
+    return json({ message: 'Controleer de naamsbevestiging.' }, 400);
   const updateName = name === current.name ? [] : [sql`
     UPDATE neon_auth."user" SET name=${name}, "updatedAt"=now() WHERE id=${user.id}::uuid
   `];
@@ -48,8 +51,11 @@ export async function profile(request: Request, sql: Sql) {
   const updateBusiness = body.business === undefined ? [] : [saveBusiness(sql, user.id, business)];
 
   const updateDistrict = sql`
-    INSERT INTO public.market_profiles(owner_id,name,district) VALUES(${user.id},${name},${district})
-    ON CONFLICT(owner_id) DO UPDATE SET name=EXCLUDED.name,district=EXCLUDED.district,updated_at=now()
+    INSERT INTO public.market_profiles AS p(owner_id,name,district,confirmed_name)
+    VALUES(${user.id},${name},${district},${body.nameConfirmed === true ? name : null})
+    ON CONFLICT(owner_id) DO UPDATE SET name=EXCLUDED.name,district=EXCLUDED.district,updated_at=now(),
+      confirmed_name=CASE WHEN ${body.nameConfirmed === undefined} AND p.confirmed_name=EXCLUDED.name
+        THEN p.confirmed_name ELSE EXCLUDED.confirmed_name END
   `;
   try {
     if (handle && handle !== current.username) {

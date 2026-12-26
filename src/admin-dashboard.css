@@ -102,3 +102,15 @@ main.admin-workspace { width: min(100%, 990px); }
 .admin-listing-preview dt { font-weight: 700; }
 .admin-listing-description { white-space: pre-wrap; overflow-wrap: anywhere; }
 .admin-public-listing { display: inline-flex; align-items: center; gap: 8px; }
+
+.admin-profile-status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.admin-profile-status .admin-status-icon { display: inline-flex; align-items: center; gap: .18rem; padding: .27rem; border-radius: .45rem; background: #fce8e8; color: #862826; }
+.admin-profile-status .admin-status-icon[data-complete="true"] { background: #dbefdf; color: #215e39; }
+.admin-profile-status .admin-status-icon svg { flex: none; color: inherit; }
+.admin-users-list button > .admin-profile-status { margin-inline-start: auto; flex: 0 0 auto; }
+.admin-user-progress { margin-block: .4rem; }
+@media (max-width: 420px) {
+  .admin-users-list > li > button:first-child { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+  .admin-users-list button > .admin-profile-status { grid-column: 2; grid-row: 2; margin-inline-start: 0; }
+  .admin-users-list button > svg:last-child { grid-column: 3; grid-row: 1 / span 2; }
+}

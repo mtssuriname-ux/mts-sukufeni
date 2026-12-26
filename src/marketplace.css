@@ -449,3 +449,13 @@ form.site-layout-sell-fields { gap: var(--site-spacing-sell-fields, 14px); }
   padding: .75rem;
   overflow-wrap: anywhere;
 }
+
+.listing-similar { display: inline-flex; align-items: center; gap: .45rem; margin-block: .5rem; }
+.market-more-filters summary { min-height: 44px; align-content: center; }
+.search-filter-count { margin-inline-start: .4rem; padding: .12rem .45rem; background: #d5e8d7; border-radius: 1rem; color: var(--green); }
+.market-more-filters .feed-filter-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.market-more-filters select { width: 100%; min-width: 0; }
+.market-price-filter { min-width: 0; margin: 0; padding: .35rem .5rem .5rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; border: 1px solid #a7c0b0; border-radius: .5rem; }
+.market-price-filter input { min-width: 0; width: 100%; }
+.search-filter-actions, .market-filter-error { grid-column: 1 / -1; }
+.search-filter-actions { display: flex; flex-wrap: wrap; gap: .5rem; }

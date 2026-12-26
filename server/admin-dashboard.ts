@@ -148,12 +148,15 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
   if (id !== null) {
     if (!uuid.test(id)) return fail('Account niet gevonden.', 404);
     const [account] = await sql`
-      SELECT u.id, u.name, u.email, u."emailVerified" AS verified, coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires">now()),false) AS blocked,
+      SELECT u.id, u.name, u.email, u."emailVerified" AS verified,
+      (appearance.avatar_path IS NOT NULL) AS "hasPhoto", coalesce(profile.confirmed_name=u.name,false) AS "nameConfirmed", coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires">now()),false) AS blocked,
         u."createdAt" AS registered, (a.user_id IS NOT NULL OR staff.user_id IS NOT NULL) AS admin,
         staff.user_id IS NOT NULL AS "supportAdmin", a.user_id IS NOT NULL AS "superAdmin", coalesce(c.extra,0) AS extra, s.capacity, r.reminder,
         EXISTS (SELECT 1 FROM public.market_business_profiles b WHERE b.user_id=u.id) AS business
       FROM neon_auth."user" u LEFT JOIN public.market_admins a ON a.user_id=u.id
       LEFT JOIN public.market_support_admins staff ON staff.user_id=u.id
+      LEFT JOIN public.market_profile_appearance appearance ON appearance.user_id=u.id
+      LEFT JOIN public.market_profiles profile ON profile.owner_id=u.id::text
       LEFT JOIN public.seller_capacity c ON c.owner_id=u.id::text
       LEFT JOIN public.market_verification_reminder_status r ON r.user_id=u.id
       CROSS JOIN LATERAL public.seller_slots(u.id::text) s WHERE u.id=${id}::uuid
@@ -180,16 +183,21 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
       (SELECT count(*)::int FROM public.listings WHERE status='sold' AND NOT is_example) AS sold,
       (SELECT coalesce(sum(view_count),0)::float8 FROM public.listings WHERE status<>'removed' AND NOT is_example) AS views`,
     sql`SELECT u.id,u.name,u.email,u."emailVerified" AS verified,
+      (appearance.avatar_path IS NOT NULL) AS "hasPhoto", coalesce(profile.confirmed_name=u.name,false) AS "nameConfirmed",
       coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires">now()),false) AS blocked,
       (a.user_id IS NOT NULL OR staff.user_id IS NOT NULL) AS admin, r.reminder
       FROM neon_auth."user" u LEFT JOIN public.market_admins a ON a.user_id=u.id
       LEFT JOIN public.market_support_admins staff ON staff.user_id=u.id
+      LEFT JOIN public.market_profile_appearance appearance ON appearance.user_id=u.id
+      LEFT JOIN public.market_profiles profile ON profile.owner_id=u.id::text
       LEFT JOIN public.market_verification_reminder_status r ON r.user_id=u.id
       WHERE (strpos(lower(concat_ws(' ',u.name,u.email)),lower(${query}))>0 OR ${query}='')
         AND CASE ${filter}::text
           WHEN 'blocked' THEN u.banned AND (u."banExpires" IS NULL OR u."banExpires">now())
           WHEN 'verified' THEN u."emailVerified"
           WHEN 'unverified' THEN NOT u."emailVerified"
+          WHEN 'no-photo' THEN appearance.avatar_path IS NULL
+          WHEN 'unconfirmed-name' THEN NOT coalesce(profile.confirmed_name=u.name,false)
           WHEN 'admin' THEN (a.user_id IS NOT NULL OR staff.user_id IS NOT NULL)
           ELSE true END
       ORDER BY CASE WHEN ${sort}::text='default' THEN (a.user_id IS NOT NULL OR staff.user_id IS NOT NULL) END DESC,

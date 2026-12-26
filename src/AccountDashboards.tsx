@@ -6,7 +6,7 @@ import { android } from './PhoneAlerts';
 import { DisplayPrice, useExchangeRate, useSaveExchangeRate } from './Pricing';
 import type { ListingAmount } from './marketplace';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeft, BadgeCheck, Ban, BarChart3, Boxes, ChevronRight, ExternalLink, Eye, LayoutDashboard, Mail, Settings, ShieldCheck, Tag, UserRound, UserRoundPlus, Users, X } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, Ban, BarChart3, Boxes, Check, ChevronRight, ContactRound, Image, ExternalLink, Eye, LayoutDashboard, Mail, Settings, ShieldCheck, Tag, UserRound, UserRoundPlus, Users, X } from 'lucide-react';
 import { call, endpoint, errorText, post } from './client';
 import { listingStatusLabels, type ListingStatus } from './catalog';
 import { AdminNotificationStatus, ReminderSummary, type ReminderStatus } from './AdminNotificationStatus';
@@ -17,7 +17,9 @@ import './admin-dashboard.css';
 
 type Metrics = { active: number; sold: number; total: number; views: number };
 type Item = ListingAmount & { id: string; title: string; status: ListingStatus; view_count: number };
-type Account = { id: string; name: string; email: string; verified: boolean; blocked: boolean; admin: boolean; reminder?: ReminderStatus | null };
+type ProfileProgress = { verified?: boolean; hasPhoto?: boolean; nameConfirmed?: boolean };
+
+type Account = ProfileProgress & { id: string; name: string; email: string; verified: boolean; blocked: boolean; admin: boolean; reminder?: ReminderStatus | null };
 type AdminStats = { users: number; verified: number; blocked: number; active: number; sold: number; views: number };
 type AccountList = { accounts: Account[]; stats: AdminStats; more: boolean };
 type MemberListing = Item & {
@@ -114,7 +116,7 @@ function SiteVisitors() {
   </div>;
 }
 
-type RegistrationNotice = {
+type RegistrationNotice = ProfileProgress & {
   id: string; name: string; username: string | null; total_users: number; created_at: string; unread: boolean; verified?: boolean; blocked?: boolean; reminder?: ReminderStatus | null;
 };
 
@@ -164,9 +166,7 @@ function AdminRegistrations({ unreadCount, revision, onUpdate, openAccount, high
             {item.unread && <span className="admin-pill" data-tone="green">Nieuw</span>}
           </div>
           <div className="admin-registration-meta">
-            {item.verified !== undefined && <span className="admin-pill" data-tone={item.verified ? 'green' : 'gold'}>
-              {item.verified ? 'E-mail bevestigd' : 'E-mail nog niet bevestigd'}
-            </span>}
+            <ProfileProgressIcons progress={item} />
             <small><time dateTime={item.created_at}>{date.format(new Date(item.created_at))}</time> · Totaal bij melding: {number.format(item.total_users)} accounts</small>
           </div>
           <ReminderSummary reminder={item.reminder} verified={item.verified} />
@@ -177,6 +177,24 @@ function AdminRegistrations({ unreadCount, revision, onUpdate, openAccount, high
       <Pages page={page} more={result.more} go={next => { setResult(undefined); setError(''); setPage(next); }} />
     </> : <p>Nog geen registratiemeldingen sinds deze functie beschikbaar is.</p>)}
   </div>;
+}
+
+function ProfileProgressIcons({ progress, expanded = false }: { progress: ProfileProgress; expanded?: boolean }) {
+  const steps = [
+    { Icon: Image, done: progress.hasPhoto, yes: 'Profielfoto toegevoegd', no: 'Profielfoto ontbreekt' },
+    { Icon: Mail, done: progress.verified, yes: 'E-mail bevestigd', no: 'E-mail nog niet bevestigd' },
+    { Icon: ContactRound, done: progress.nameConfirmed, yes: 'Naam door gebruiker bevestigd', no: 'Naam nog niet door gebruiker bevestigd' },
+  ];
+  return <span className="admin-profile-status" data-expanded={expanded}>
+    {steps.map(({ Icon, done, yes, no }) => {
+      const label = done ? yes : no;
+      return <span className="admin-status-icon" key={yes} data-complete={!!done} title={label}
+        role={expanded ? undefined : 'img'} aria-label={expanded ? undefined : label}>
+        <Icon size={17} aria-hidden />{done ? <Check size={11} aria-hidden /> : <X size={11} aria-hidden />}
+        {expanded && label}
+      </span>;
+    })}
+  </span>;
 }
 
 type SellerModuleReview = { id: string; name: string; username: string | null; module: SellerModule; reviewed: boolean };
@@ -409,6 +427,7 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
       <h1>{account.name}</h1>
       <p className="dashboard-account-info">{account.email}<br />Sinds {date.format(new Date(account.registered))} · {account.verified ? 'E-mail geverifieerd' : 'E-mail nog niet geverifieerd'}{account.superAdmin ? ' · Superbeheerder' : account.admin ? ' · Beheerder' : ''}</p>
       {!account.blocked && <VerificationReminderButton id={account.id} name={account.name} verified={account.verified} reminder={account.reminder} onUpdate={refreshAccounts} />}
+      <p className="admin-user-progress"><ProfileProgressIcons progress={account} expanded /></p>
       <AdminNotificationStatus key={account.id} id={account.id} />
       <Figures rows={[[ 'Actieve advertenties',metrics.active ],[ 'Verkocht',metrics.sold ],[ 'Advertenties totaal',metrics.total ],[ 'Advertenties bekeken',metrics.views ]]} />
       {detail.traffic && <VisitorCounts scope={account.business ? "Winkel" : "Openbaar profiel"} traffic={detail.traffic} />}
@@ -542,6 +561,8 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
             <option value="blocked">Geblokkeerd</option>
             <option value="verified">Geverifieerd</option>
             <option value="unverified">Niet geverifieerd</option>
+            <option value="no-photo">Profielfoto ontbreekt</option>
+            <option value="unconfirmed-name">Naam nog niet bevestigd</option>
             <option value="admin">Beheerders</option>
           </select></label>
           <label>Sorteren op<select value={sort} onChange={event => { setSort(event.target.value); setPage(0); }}>
@@ -554,7 +575,8 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
         {list ? (list.accounts.length ? <ul className="account-rows admin-users-list">
           {list.accounts.map(person => <li key={person.id}><button type="button" onClick={() => select(person.id)}>
             {person.admin ? <ShieldCheck size={20} aria-hidden /> : <Tag size={20} aria-hidden />}
-            <span><strong>{person.name}</strong><small>{person.email} · {person.verified ? 'E-mail bevestigd' : 'E-mail nog niet bevestigd'}{person.blocked && ' · Geblokkeerd'}</small></span>
+            <span><strong>{person.name}</strong><small>{person.email}{person.blocked && ' · Geblokkeerd'}</small></span>
+            <ProfileProgressIcons progress={person} />
             <ChevronRight size={18} aria-hidden />
           </button>
             {!person.blocked && <VerificationReminderButton id={person.id} name={person.name} verified={person.verified} reminder={person.reminder} onUpdate={refreshAccounts} />}

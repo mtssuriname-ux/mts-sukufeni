@@ -12,6 +12,8 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!);
 const verifyUrl = marketplaceUrl + '?view=bevestig-email';
 const photoUrl = marketplaceUrl + '?view=profielfoto';
+const nameUrl = marketplaceUrl + '?view=officiele-naam';
+const nameAction = 'Bevestig je echte naam onder Profiel bewerken';
 const campaignUrl = marketplaceUrl + '?view=uitnodigingsactie';
 const subjects = {
   verification: 'Welkom bij SukuFeni! Bevestig je e-mailadres',
@@ -47,7 +49,7 @@ function reminderMessage(name: string, kind: ReminderKind, verified: boolean, ha
       'De drie deelnemers met de meeste geldige aanmeldingen winnen ' + referralPrizes.map(amount => 'SRD ' + amount).join(', ').replace(/, ([^,]+)$/, ' of $1') + '.',
     ] });
   }
-  const text = [greeting, ...steps.flatMap(step => [step.label + '\n' + step.url, ...step.copy]), realName, closing].join('\n\n');
+  const text = [greeting, ...steps.flatMap(step => [step.label + '\n' + step.url, ...step.copy]), realName, nameAction + '\n' + nameUrl, closing].join('\n\n');
   const paragraphs = (lines: string[]) => lines.map(line =>
     '<p style="line-height:1.55">' + escapeHtml(line).replaceAll('\n', '<br>') + '</p>').join('');
   return {
@@ -58,7 +60,7 @@ function reminderMessage(name: string, kind: ReminderKind, verified: boolean, ha
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;background:#fff;border-radius:14px">
 <tr><td style="padding:20px;background:#19563e;color:#fff;font-weight:bold;font-size:22px">SukuFeni</td></tr>
 <tr><td style="padding:20px"><h1 style="font-size:24px">${escapeHtml(greeting)}</h1>${steps.map(step => `<p><a href="${step.url}" style="display:inline-block;background:#19563e;color:#fff;padding:12px 16px;border-radius:8px;font-weight:bold">${escapeHtml(step.label)}</a></p>${paragraphs(step.copy)}`).join('')}
-<p style="font-weight:bold;line-height:1.55">${escapeHtml(realName)}</p>${paragraphs([closing])}</td></tr></table></td></tr></table></body></html>`,
+<p style="font-weight:bold;line-height:1.55">${escapeHtml(realName)}</p><p><a href="${nameUrl}">${escapeHtml(nameAction)}</a></p>${paragraphs([closing])}</td></tr></table></td></tr></table></body></html>`,
   };
 }
 

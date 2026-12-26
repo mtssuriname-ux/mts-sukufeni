@@ -80,8 +80,14 @@ export type Listing = {
   storefront_category_id?: string | null;
 };
 
-export type DiscoverySort = 'recent' | 'popular' | 'deals' | 'personal';
-export type DiscoveryFilters = { q: string; district: string; category: string; sort: DiscoverySort };
+export type DiscoverySort = 'recent' | 'popular' | 'deals' | 'personal' | 'price-asc' | 'price-desc';
+export type DiscoveryFilters = {
+  q: string; district: string; category: string; sort: DiscoverySort;
+  subcategory?: string; condition?: string; payment?: string;
+  minPrice?: string; maxPrice?: string; exclude?: string;
+};
+
+export const searchPricePattern = /^\d{1,12}(?:[.,]\d{1,2})?$/;
 export const initialDiscovery: DiscoveryFilters = { q: '', district: '', category: '', sort: 'recent' };
 export type DiscoveryPage = { items: Listing[]; next: string | null };
 export const discoveryPageSize = 24;

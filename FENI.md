@@ -47,9 +47,10 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 5. Zie je Plaats een zoekvraag bij Producten of Diensten? Daarmee bewaar je een openbare zoekvraag. Laat contactgegevens weg.
 
 ## Filters · Verfijn je zoekopdracht <!-- filters -->
-1. Kies een categorie om alleen relevante artikelen te zien.
-2. Kies bij Collectie bijvoorbeeld Populair op SukuFeni of Nieuw binnen. De lijst past zich aan.
-3. Kies Alle categorieën en Nieuw binnen om weer breder te zoeken.
+1. Open Meer filters. Kies bij producten een categorie en eventueel een subcategorie. Bij diensten kies je een soort dienst.
+2. Kies eventueel een district, conditie of betaalmethode. Vul bij Prijs in SRD een minimum of maximum in en kies Toepassen.
+3. Kies bij de collectie bijvoorbeeld Prijs laag naar hoog of Nieuw binnen. Voor prijsvergelijkingen worden USD en EUR met de beschikbare CME-koers naar SRD omgerekend. Prijzen op aanvraag vallen buiten een ingesteld prijsbereik.
+4. Kies Wis filters om breder te zoeken. Je zoekwoord blijft staan.
 
 ## Advertentie · Kopen of bewaren <!-- listing -->
 1. Bekijk de foto, prijs, conditie en het district. Veeg naar links of rechts om tussen advertenties te bladeren. De kaart draait om de verticale middellijn van de foto. Bij een korte veeg draait de kaart terug. Je kunt ook de pijlen gebruiken.
@@ -57,7 +58,8 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Kies Stuur bericht voor een vraag of Doe een bod om te onderhandelen. Bij je eigen artikel of een inactieve advertentie ontbreken deze knoppen.
 4. Klopt er iets niet? Kies Meld advertentie als die optie zichtbaar is.
 5. Kijk onder Productdetails en Extra details voor Notitie van de verkoper, bijvoorbeeld over schade of wanneer je het beste kunt bellen.
-6. Kies Deel advertentie om de openbare link te versturen. WhatsApp en andere apps die linkvoorbeelden tonen, kunnen de foto met het SukuFeni-logo, de titel, prijs en een korte omschrijving laten zien. Ontvangers kunnen de advertentie bekijken en een gratis account maken om te reageren.
+6. Kies Vergelijkbare producten of Vergelijkbare diensten om verder te zoeken binnen dezelfde (sub)categorie. Verfijn de resultaten via Meer filters.
+7. Kies Deel advertentie om de openbare link te versturen. WhatsApp en andere apps die linkvoorbeelden tonen, kunnen de foto met het SukuFeni-logo, de titel, prijs en een korte omschrijving laten zien. Ontvangers kunnen de advertentie bekijken en een gratis account maken om te reageren.
 
 ## Voorbeeld of testadvertentie <!-- example -->
 1. Bekijk de foto en de productdetails om te ontdekken hoe een advertentie eruitziet.
@@ -257,7 +259,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Nieuwe registraties <!-- admin-registrations -->
 1. Tik op een melding over een nieuwe aanmelding of kies in het Beheerdashboard voor Nieuwe registraties.
-2. Bekijk de datum, e-mailstatus en eventuele herinnering. Kies de naam om het account te openen. Kies Herinnering sturen om voor een gebruiker een e-mail klaar te zetten.
+2. Bekijk de datum en de statusicoontjes voor profielfoto, e-mail en naam. Groen met een vinkje betekent afgerond. Rood met een kruisje betekent dat de stap nog nodig is. Kies de naam om het account te openen. Kies Herinnering sturen om voor een gebruiker een e-mail klaar te zetten.
 3. Kies Markeer getoonde meldingen als gelezen als je ze hebt bekeken. Voor webpush open je Profiel → Pushmeldingen, vink je Nieuwe aanmeldingen aan en kies je Voorkeuren opslaan.
 
 ## Beheerdashboard · Account beheren <!-- admin-user -->
@@ -267,6 +269,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 4. Als superbeheerder kies je Account verwijderen. Typ VERWIJDEREN en bevestig alleen als het account en de bijbehorende gegevens definitief weg mogen.
 5. Open Meldingsstatus voor de e-mailherinnering en recente pushmeldingen van dit account.
 6. Tik bij Advertenties op de titel om de foto en gegevens te bekijken.
+7. Bekijk de statusicoontjes voor profielfoto, e-mail en naam. Een groen naamicoon betekent dat de gebruiker de naam zelf heeft bevestigd.
 
 ## Advertentie bekijken via beheer <!-- admin-listing -->
 1. Open in het Beheerdashboard een gebruiker en kies een advertentie. Je ziet de prijs, foto, beschrijving en status, ook als de advertentie is gepauzeerd of verkocht.
@@ -294,7 +297,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Bij Recente pushmeldingen zie je de reden voor de melding en de verzendstatus per apparaat in de wachtrijgeschiedenis van de afgelopen 14 dagen. Een leesstatus verschijnt als SukuFeni die voor dit type melding bijhoudt. De pushdienst kan een melding accepteren zonder dat het toestel de ontvangst bevestigt.
 
 ## Profiel bewerken <!-- profile-edit -->
-1. Kies een openbare gebruikersnaam die je echte naam niet verraadt. Vul bij Officiële naam je echte naam in om voor groepsprijzen in aanmerking te komen. Gebruik Profiel opslaan om de wijziging vast te leggen.
+1. Kies een openbare gebruikersnaam die je echte naam niet verraadt. Vul bij Officiële naam je echte naam in om voor groepsprijzen in aanmerking te komen. Vink Dit is mijn echte naam aan en kies Profiel opslaan.
 2. Kies eventueel je district. Kies Ondernemer / professional om openbare bedrijfsgegevens toe te voegen of te bewerken.
 3. Vink Toon WhatsApp voor dit zakelijke nummer aan als klanten je daar kunnen bereiken.
 4. Kies Particulier om je bedrijfsgegevens uit je openbare profiel en Bedrijven te halen. Tik op Profiel opslaan om je wijzigingen door te voeren.

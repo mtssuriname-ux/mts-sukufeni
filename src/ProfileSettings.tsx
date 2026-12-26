@@ -9,7 +9,7 @@ import { Options } from './Seller';
 import { AccountType, BusinessFields } from './MarketplaceProfiles';
 import { blankBusiness, type BusinessInfo } from './marketplace';
 
-export type ProfileDetails = { owner_id?: string; admin?: boolean; name: string; username: string; district: string; business?: BusinessInfo | null };
+export type ProfileDetails = { owner_id?: string; admin?: boolean; nameConfirmed?: boolean; name: string; username: string; district: string; business?: BusinessInfo | null };
 
 export function ProfileSettings({ profile, email, onSave, startAppearance = false, onAppearanceBack }: {
   startAppearance?: boolean; onAppearanceBack?: () => void;
@@ -18,6 +18,7 @@ export function ProfileSettings({ profile, email, onSave, startAppearance = fals
   const t = useT();
   const [editAppearance, setEditAppearance] = useState(startAppearance);
   const [name, setName] = useState(profile.name);
+  const [nameConfirmed, setNameConfirmed] = useState(!!profile.nameConfirmed);
   const [username, setUsername] = useState(profile.username);
   const [district, setDistrict] = useState(profile.district);
   const [isBusiness, setIsBusiness] = useState(!!profile.business);
@@ -27,16 +28,16 @@ export function ProfileSettings({ profile, email, onSave, startAppearance = fals
   const [error, setError] = useState('');
 
   useEffect(() => {
-    setName(profile.name); setUsername(profile.username); setDistrict(profile.district);
+    setName(profile.name); setNameConfirmed(!!profile.nameConfirmed); setUsername(profile.username); setDistrict(profile.district);
     setIsBusiness(!!profile.business); setBusiness(profile.business ?? blankBusiness); setConfirmed(!!profile.business);
-  }, [profile.name, profile.username, profile.district, profile.business]);
+  }, [profile.name, profile.nameConfirmed, profile.username, profile.district, profile.business]);
 
   async function save(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError('');
     try {
-      const saved = await call<ProfileDetails>('profile', post({ name: name.trim(), username: username.trim(), district, business: isBusiness ? { ...business, enable_whatsapp: !!business.whatsapp_enabled, confirmed } : null }));
+      const saved = await call<ProfileDetails>('profile', post({ name: name.trim(), nameConfirmed, username: username.trim(), district, business: isBusiness ? { ...business, enable_whatsapp: !!business.whatsapp_enabled, confirmed } : null }));
       setUsername(saved.username);
       setDistrict(saved.district);
       onSave(saved);
@@ -64,9 +65,11 @@ export function ProfileSettings({ profile, email, onSave, startAppearance = fals
         <small className="field-hint">Dit zien anderen bij je advertenties en gesprekken.</small>
       </label>
       <label>Officiële naam<input name="name" autoComplete="name" required maxLength={60}
-        value={name} onChange={event => setName(event.target.value)} />
+        value={name} onChange={event => { setName(event.target.value); setNameConfirmed(false); }} />
         <small className="field-hint">Gebruik je echte naam om mee te dingen naar prijzen bij acties in de SukuFeni-groep. Je openbare gebruikersnaam blijft apart.</small>
       </label>
+      <label className="checkbox"><input type="checkbox" name="nameConfirmed" checked={nameConfirmed}
+        onChange={event => setNameConfirmed(event.target.checked)} /> Dit is mijn echte naam</label>
       <label>District (optioneel)<select value={district} onChange={event => { setDistrict(event.target.value); }}>
         <Options choices={districts} empty="Selecteer een district" />
       </select></label>

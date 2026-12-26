@@ -38,7 +38,7 @@ import { createRoot } from 'react-dom/client';
 import { Bell, Bookmark, Boxes, ChartNoAxesColumn, ScanLine, ChevronDown, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Pause, Pencil, Play, Search, Settings, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRoundPlus, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
-import { categories, districts, initialDiscovery, listingStatusLabels, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
+import { categories, conditions, districts, initialDiscovery, listingStatusLabels, payments, searchPricePattern, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
 import { call, errorText, post } from './client';
 import { Options, Seller } from './Seller';
 import { MySearchRequests, NewSearchRequest, RequestConfirmation, RequestOffer, type SearchRequest } from './SearchRequests';
@@ -462,7 +462,7 @@ function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, mine, c
   </>;
 }
 
-function SavedListings({ userId, trail }: { userId: string; trail: Crumb[] }) {
+function SavedListings({ userId, trail, onSimilar }: { userId: string; trail: Crumb[]; onSimilar: (filters: DiscoveryFilters) => void }) {
   const t = useT();
   const [kind, setKind] = useState<SavedKind>('listing');
   const [collection, setCollection] = useState<SavedCollection>();
@@ -494,7 +494,7 @@ function SavedListings({ userId, trail }: { userId: string; trail: Crumb[] }) {
     }
   }
 
-  if (selected) return <Listings userId={userId} savedSelection={selected} trail={[
+  if (selected) return <Listings userId={userId} onSimilar={onSimilar} savedSelection={selected} trail={[
     ...trail.slice(0, -1),
     { label: 'Favorieten', onClick: () => {
       setCollection(undefined);
@@ -531,14 +531,18 @@ function SavedListings({ userId, trail }: { userId: string; trail: Crumb[] }) {
   </section>;
 }
 
-function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests, trail, filters = initialDiscovery, preview, previewCollection, mineSelection, openPhotoScan }: {
+function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests, trail, filters = initialDiscovery, preview, previewCollection, mineSelection, openPhotoScan, onSimilar }: {
   mine?: boolean; userId?: string; onSignIn?: () => void; savedSelection?: { id: string; kind: SavedKind }; openRequests?: () => void; trail: Crumb[];
+  onSimilar?: (filters: DiscoveryFilters) => void;
   filters?: DiscoveryFilters; preview?: Listing; previewCollection?: Listing[]; mineSelection?: string; openPhotoScan?: (filters: DiscoveryFilters) => void;
 }) {
   const t = useT();
   const browse = !mine && !savedSelection && !preview;
   const [query, setQuery] = useState(filters.q);
   const [params, setParams] = useState(filters);
+  const [priceDraft, setPriceDraft] = useState({ min: filters.minPrice ?? '', max: filters.maxPrice ?? '' });
+  const [filterError, setFilterError] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(() => !!filters.category || filters.sort !== 'recent');
   const [savedRequest, setSavedRequest] = useState<SearchRequest>();
   const [items, setItems] = useState<Listing[] | null>(null);
   const [error, setError] = useState('');
@@ -686,10 +690,34 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     setParams({ ...next, q: next.q.trim().replace(/\s+/g, ' ') });
   }
 
+  function applySearch() {
+    const min = priceDraft.min.trim();
+    const max = priceDraft.max.trim();
+    if ((min && !searchPricePattern.test(min)) || (max && !searchPricePattern.test(max))) {
+      setFilterError('Vul een geldig bedrag in SRD in, met maximaal twee decimalen.');
+      return;
+    }
+    if (min && max && Number(min.replace(',', '.')) > Number(max.replace(',', '.'))) {
+      setFilterError('De minimumprijs moet lager zijn dan of gelijk zijn aan de maximumprijs.');
+      return;
+    }
+    setFilterError('');
+    search({ ...params, q: query, minPrice: min.replace(',', '.'), maxPrice: max.replace(',', '.') });
+  }
+
+  function clearFilters() {
+    setFilterError('');
+    setPriceDraft({ min: '', max: '' });
+    search({ ...initialDiscovery, q: query, category: searchType === 'services' ? 'Diensten' : '' });
+  }
+
   function switchSearchType(type: SearchType) {
     if (searchType === type) return;
     setSearchType(type);
-    search({ ...params, q: query.trim(), category: '', sort: 'recent' });
+    setFilterError('');
+    const price = type === 'businesses' ? {} : { minPrice: params.minPrice ?? '', maxPrice: params.maxPrice ?? '' };
+    if (type === 'businesses') setPriceDraft({ min: '', max: '' });
+    search({ ...initialDiscovery, ...price, q: query, district: params.district, category: type === 'services' ? 'Diensten' : '' });
   }
 
   function broadenSearch() {
@@ -812,6 +840,14 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     <ListingMedia key={open.id + (userId ?? 'guest') + detailRefresh} listing={open} userId={userId} onSignIn={onSignIn} carousel={carousel}
       headingRef={detailHeading} mine={mine}>
     {canContact => <>
+    {onSimilar && !mine && !open.demo && !open.test && open.status === 'active' && <button
+      type="button" className="secondary listing-similar" onClick={() => {
+        const category = Object.hasOwn(categories, open.category) ? open.category : '';
+        const subcategory = categories[category]?.includes(open.subcategory) ? open.subcategory : '';
+        onSimilar({ ...initialDiscovery, category, subcategory, exclude: open.id });
+      }}>
+      <Search size={18} aria-hidden />{t(open.category === 'Diensten' ? 'Vergelijkbare diensten' : 'Vergelijkbare producten')}
+    </button>}
     {canContact && <div className="listing-contact site-layout-listing-actions"><LayoutHandle region="listing-actions" />
       {[false, true].map(startOffer => {
         const Icon = startOffer ? Tag : MessageCircle;
@@ -851,6 +887,11 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       window.scrollTo(0, 0);
     }} onChange={changed} />}
   </section>;
+  const activeFilterCount = [
+    params.district, searchType === 'products' && params.category, params.subcategory,
+    params.condition, params.payment, params.minPrice || params.maxPrice,
+  ].filter(Boolean).length;
+  const subcategories = categories[searchType === 'services' ? 'Diensten' : params.category] ?? [];
   return <section data-guide={browse ? 'search' : savedSelection?.kind === 'seller' ? 'seller' : undefined}
     className={browse ? 'market-search' : undefined} data-screen-refresh {...listGesture}>
     {!browse && <Breadcrumb trail={trail} />}
@@ -858,7 +899,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       savedSelection ? t('Advertenties van deze verkoper') : <EditableCopy id={searchType === 'businesses' ? 'business-directory-title' : 'search-title'} />}</h1>
     {mine && userId && <SellerSlots key={userId} />}
     {savedRequest && openRequests && <RequestConfirmation request={savedRequest} openRequests={openRequests} />}
-    {browse && <form className="market-search-form" onSubmit={event => { event.preventDefault(); search(); }}>
+    {browse && <form className="market-search-form" onSubmit={event => { event.preventDefault(); applySearch(); }}>
       <div className="discovery-searchbox" onBlur={event => {
         if (!event.currentTarget.contains(event.relatedTarget)) setSuggestOpen(false);
       }}>
@@ -883,22 +924,53 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
         {openPhotoScan && searchType === 'products' && <button type="button" className="market-scan"
           onClick={() => openPhotoScan({ ...params, q: query.trim() })}><ScanLine aria-hidden />{t('Foto scannen')}</button>}
       </div>
-      {searchType !== 'businesses' && <details className="market-more-filters" open={params.sort !== 'recent' || undefined}>
-        <CopySummary copyId="search-filters"><SlidersHorizontal aria-hidden /> <EditableCopy id="search-filters" insideAction /></CopySummary>
+      {searchType !== 'businesses' && <details className="market-more-filters" data-guide={filtersOpen ? 'filters' : undefined} open={filtersOpen}
+        onToggle={event => setFiltersOpen(event.currentTarget.open)}>
+        <CopySummary copyId="search-filters"><SlidersHorizontal aria-hidden /> <EditableCopy id="search-filters" insideAction />
+          {!!activeFilterCount && <span className="search-filter-count" aria-label={activeFilterCount + ' actieve filters'}>{activeFilterCount}</span>}
+        </CopySummary>
         <div className="feed-filter-fields">
           {searchType === 'products' && <label><EditableCopy id="search-category" inLabel /><select value={params.category}
-            onChange={event => search({ ...params, q: query.trim(), category: event.target.value })}>
+            onChange={event => search({ ...params, q: query.trim(), category: event.target.value, subcategory: '' })}>
             <Options choices={Object.keys(categories).filter(category => category !== 'Diensten')} empty="Alle categorieën" />
           </select></label>}
-          <label><EditableCopy id="search-sort" inLabel /><select value={params.sort} onChange={event => search({ ...params, q: query.trim(), sort: event.target.value as DiscoverySort })}>
+          {!!subcategories.length && <label>{t(searchType === 'services' ? 'Soort dienst' : 'Subcategorie')}
+            <select name="subcategory" value={params.subcategory ?? ''}
+              onChange={event => search({ ...params, q: query, category: searchType === 'services' ? 'Diensten' : params.category, subcategory: event.target.value })}>
+              <Options choices={subcategories} empty={searchType === 'services' ? 'Alle soorten diensten' : 'Alle subcategorieën'} />
+            </select>
+          </label>}
+          {searchType === 'products' && <label>{t('Conditie')}<select name="condition" value={params.condition ?? ''}
+            onChange={event => search({ ...params, q: query, condition: event.target.value })}>
+            <Options choices={conditions} empty="Alle condities" />
+          </select></label>}
+          <label>{t('Betaalmethode')}<select name="payment" value={params.payment ?? ''}
+            onChange={event => search({ ...params, q: query, payment: event.target.value })}>
+            <Options choices={payments.filter(method => method !== 'Alle betaalmethoden')} empty="Alle betaalmethoden" />
+          </select></label>
+          <fieldset className="market-price-filter">
+            <legend>{t('Prijs in SRD')}</legend>
+            <label>{t('Minimum')}<input name="minPrice" inputMode="decimal" maxLength={15} value={priceDraft.min}
+              onChange={event => { setFilterError(''); setPriceDraft({ ...priceDraft, min: event.target.value }); }} /></label>
+            <label>{t('Maximum')}<input name="maxPrice" inputMode="decimal" maxLength={15} value={priceDraft.max}
+              onChange={event => { setFilterError(''); setPriceDraft({ ...priceDraft, max: event.target.value }); }} /></label>
+          </fieldset>
+          {filterError && <p className="error market-filter-error" role="alert">{filterError}</p>}
+          <label><EditableCopy id="search-sort" inLabel /><select name="sort" value={params.sort} onChange={event => search({ ...params, q: query.trim(), sort: event.target.value as DiscoverySort })}>
             <option value="recent">{t("Nieuw binnen")}</option>
             <option value="popular">{t("Populair op SukuFeni")}</option>
             <option value="deals">{dealsLabel}</option>
+            <option value="price-asc">{t('Prijs laag naar hoog')}</option>
+            <option value="price-desc">{t('Prijs hoog naar laag')}</option>
             {userId && <option value="personal">{t("Voor jou")}</option>}
           </select></label>
           <label><EditableCopy id="search-view" inLabel /><select value={layout} onChange={event => setLayout(event.target.value as typeof layout)}>
             <option value="compact">{t('Compacte lijst')}</option><option value="grid">{t('Raster')}</option><option value="feed">{t('Uitgebreide lijst')}</option>
           </select></label>
+          <div className="search-filter-actions">
+            <button className="primary" type="submit">{t('Toepassen')}</button>
+            <button className="secondary" type="button" onClick={clearFilters}>{t('Wis filters')}</button>
+          </div>
         </div>
       </details>}
     </form>}
@@ -916,6 +988,9 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
         <p role="status">{mine ? 'Je hebt nog geen advertenties geplaatst.' : 'Geen advertenties gevonden.'}</p>
         {openRequests && params.q && (!savedRequest || savedRequest.district !== params.district) &&
           <RequestOffer key={JSON.stringify(params)} scope={searchType === 'services' ? { ...params, category: 'Diensten' } : params} userId={userId} signIn={onSignIn} onSaved={setSavedRequest} />}
+        {params.subcategory && <button type="button" className="text-button" onClick={() => search({ ...params, subcategory: '' })}>
+          {t(searchType === 'services' ? 'Bekijk alle diensten' : 'Bekijk de hele categorie')}
+        </button>}
         {params.district && <button className="text-button" onClick={broadenSearch}>{t("Zoek in alle districten")}</button>}
       </div> : !mine && !savedSelection
       ? layout === 'compact' ? <div className="market-results site-layout-search-results"><LayoutHandle region="search-results" />{items.map(item => <ListingRow key={item.id} item={item}
@@ -962,6 +1037,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
 
   const offline = useOffline();
   const [pushView] = useState(() => new URLSearchParams(window.location.search).get('view'));
+  const nameEntry = pushView === 'officiele-naam';
   const appearanceEntry = pushView === 'profielfoto';
   const referralEntry = pushView === 'uitnodigingsactie';
   const verifyEmailEntry = pushView === 'bevestig-email';
@@ -994,7 +1070,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   });
   const sharedSelection = useMemo(() => sharedId ? { id: sharedId, kind: 'listing' as const } : undefined, [sharedId]);
   const [sharedRegister, setSharedRegister] = useState(false);
-  const [page, setPage] = useState<Page>(() => appearanceEntry ? 'profile-edit' : exampleProfile || verifyEmailEntry || referralEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : adminPushSection ? 'admin-users' : 'home');
+  const [page, setPage] = useState<Page>(() => appearanceEntry || nameEntry ? 'profile-edit' : exampleProfile || verifyEmailEntry || referralEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : adminPushSection ? 'admin-users' : 'home');
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
@@ -1254,7 +1330,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
       {pushView === 'account' && page === 'profile' && <p className="slot-panel">Account verwijderen? Log in en kies onder Profiel → Meer → Accountinstellingen voor Account verwijderen. Bevestig met je wachtwoord en typ VERWIJDEREN.</p>}
       {offline && <p className="offline-status" role="status">Je bent offline. Eerder geladen advertenties en lokale concepten zijn beschikbaar.</p>}
       {publicUsername && <>
-        {profileListing && !profileSignIn && <Listings preview={profileListing} userId={user?.id}
+        {profileListing && !profileSignIn && <Listings onSimilar={browse} preview={profileListing} userId={user?.id}
           onSignIn={() => { setProfileScroll(window.scrollY); setProfileSignIn('login'); window.scrollTo(0, 0); }} trail={[{ label: 'Profiel', onClick: () => {
             setProfileListing(undefined); requestAnimationFrame(() => window.scrollTo(0, profileScroll));
           } }, { label: 'Advertentie' }]} />}
@@ -1306,7 +1382,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           </div>
           <DiscoveryHome key={user?.id ?? 'guest'} userId={user?.id} district={profile?.district} refresh={homeRefresh} browse={browse} open={showHomeListing} />
           </section>
-          {homeListing && <div hidden={authDialog}><Listings key={homeListing.id} preview={homeListing} previewCollection={homeCollection} userId={user?.id}
+          {homeListing && <div hidden={authDialog}><Listings onSimilar={browse} key={homeListing.id} preview={homeListing} previewCollection={homeCollection} userId={user?.id}
             trail={[{ label: 'Home', onClick: closeHomeListing }, { label: 'Advertentie' }]}
             onSignIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} /></div>}
           {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: homeListing ? 'Advertentie' : 'Home' }])} />
@@ -1322,7 +1398,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           {label:'Beheerdashboard',onClick:()=>go('admin-users')},{label:'Kerstloting beheren'}]} /><RaffleAdmin /></>}
         {page === 'search' && sharedId && <>
           <div hidden={authDialog}>
-            <Listings savedSelection={sharedSelection} trail={[homeCrumb, { label: 'Advertentie' }]} userId={user?.id}
+            <Listings onSimilar={browse} savedSelection={sharedSelection} trail={[homeCrumb, { label: 'Advertentie' }]} userId={user?.id}
               onSignIn={() => { setSharedRegister(false); setAuthDialog(true); window.scrollTo(0, 0); }} />
             {loaded && !user && <section className="slot-panel">
               <p><EditableCopy id="account-invite" /></p>
@@ -1333,7 +1409,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
             <Account rafflePromo={showRafflePromo} startRegister={sharedRegister} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
         {page === 'search' && !sharedId && <>
-          <div hidden={authDialog}><Listings key={JSON.stringify(searchFilters)} filters={searchFilters} userId={user?.id} trail={searchTrail} openRequests={() => go('requests')}
+          <div hidden={authDialog}><Listings onSimilar={browse} key={JSON.stringify(searchFilters)} filters={searchFilters} userId={user?.id} trail={searchTrail} openRequests={() => go('requests')}
             openPhotoScan={filters => { go('photo-scan'); setSearchFilters(filters); }}
             onSignIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(searchTrail)} /><Account rafflePromo={showRafflePromo}
@@ -1349,7 +1425,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
             <Account rafflePromo={showRafflePromo} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
         {page === 'requests' && user && <><Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Mijn zoekvragen' }]} /><MySearchRequests onCreate={() => go('new-request')} /></>}
-        {page === 'saved' && user && <SavedListings userId={user.id} trail={[homeCrumb, profileCrumb, { label: 'Favorieten' }]} />}
+        {page === 'saved' && user && <SavedListings onSimilar={browse} userId={user.id} trail={[homeCrumb, profileCrumb, { label: 'Favorieten' }]} />}
         {page === 'mine' && <><Listings mine mineSelection={mineSelection} userId={user?.id} trail={[homeCrumb, profileCrumb, { label: 'Mijn advertenties' }]} /></>}
         {page === 'photo-scan' && <>
           <Breadcrumb trail={[homeCrumb,{label:'Zoeken',onClick:() => { go('search'); setSearchFilters(searchFilters); }},{label:'Foto scannen'}]} />
@@ -1357,7 +1433,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         </>}
         {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} initialKind={profileSellKind} posItem={posPublishItem} photoOffer={photoOffer} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => raffleReturn.current === 'sell' ? go('kerstloting') : profileSellKind ? go('profile') : photoOffer ? go('photo-scan') : selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go(profileSellKind ? 'profile' : 'mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(sellTrail)} /><Account rafflePromo={showRafflePromo} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}</>}
-        {page === 'notifications' && matchListing && <Listings userId={user?.id} onSignIn={() => go('profile')} savedSelection={matchListing} trail={[
+        {page === 'notifications' && matchListing && <Listings onSimilar={browse} userId={user?.id} onSignIn={() => go('profile')} savedSelection={matchListing} trail={[
           homeCrumb,
           { label: 'Passende advertenties', onClick: () => { setMatchListing(undefined); window.scrollTo(0, 0); } },
           { label: 'Advertentie' },
@@ -1391,7 +1467,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: 'Verkoopkansen' }])} />
           <Account rafflePromo={showRafflePromo} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
-        {page === 'profile-edit' && appearanceEntry && loaded && !user && <Account rafflePromo={showRafflePromo} onUser={next => setUser(next)} />}
+        {page === 'profile-edit' && (appearanceEntry || nameEntry) && loaded && !user && <Account rafflePromo={showRafflePromo} onUser={next => setUser(next)} />}
         {page === 'profile-edit' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Profiel bewerken' }]} />
           {profileError && <p className="error" role="alert">{profileError}</p>}

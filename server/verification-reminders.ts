@@ -25,7 +25,7 @@ function reminderMessage(name: string, kind: ReminderKind, verified: boolean, ha
   const subject = subjects[kind];
   const greeting = firstName ? 'Hoi ' + firstName + '!' : 'Hoi!';
   const closing = 'Groetjes,\nTeam SukuFeni';
-  const realName = 'Gebruik je echte voor- en achternaam voor je SukuFeni-account. Dat is nodig om in aanmerking te komen voor de prijzen die we regelmatig in de groep verloten. Je openbare gebruikersnaam mag je gewoon houden.';
+  const realName = 'Gebruik je echte voor- en achternaam voor je SukuFeni-account. Zo kom je in aanmerking voor de prijzen in de SukuFeni-groep. Je wint op basis van je prestaties. Per actie staat vooraf waarop we beoordelen, bijvoorbeeld de beste advertentie of de mooiste productfoto. Je openbare gebruikersnaam mag je gewoon houden.';
   const steps: { label: string; url: string; copy: string[] }[] = [];
   if (kind === 'verification' || (kind === 'combined' && !verified)) steps.push({
     label: reminderLabels.verification, url: verifyUrl, copy: [
@@ -44,7 +44,7 @@ function reminderMessage(name: string, kind: ReminderKind, verified: boolean, ha
     }).format(new Date(closesAt));
     steps.push({ label: 'Open de Uitnodigingsactie', url: campaignUrl, copy: [
       'Deel je eigen advertentie, winkel of persoonlijke uitnodigingslink. Iemand telt mee als die via jouw link een nieuw account maakt en vóór ' + deadline + ' (Surinaamse tijd) het e-mailadres bevestigt.',
-      'De top drie wint ' + referralPrizes.map(amount => 'SRD ' + amount).join(', ').replace(/, ([^,]+)$/, ' of $1') + '.',
+      'De drie deelnemers met de meeste geldige aanmeldingen winnen ' + referralPrizes.map(amount => 'SRD ' + amount).join(', ').replace(/, ([^,]+)$/, ' of $1') + '.',
     ] });
   }
   const text = [greeting, ...steps.flatMap(step => [step.label + '\n' + step.url, ...step.copy]), realName, closing].join('\n\n');

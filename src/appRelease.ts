@@ -7,9 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Vier e-mailherinneringen voor verificatie, profielfoto en deelname aan de actie.',
-    'De superbeheerder kan beheerders aanstellen en hun werkzaamheden bekijken.',
-    'Je kunt je officiële naam aanpassen via Profiel bewerken.',
+    'Herinneringen leggen uit hoe je groepsprijzen wint op basis van de criteria van elke actie.',
   ],
 };
 

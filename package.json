@@ -4,7 +4,7 @@
   "description": "",
   "scripts": {
     "dev": "node scripts/prepare-raffle-media.mjs && vite",
-    "build": "node scripts/prepare-raffle-media.mjs && node scripts/check-guide.mjs && tsc --noEmit && vite build && node scripts/build-offline.mjs",
+    "build": "node scripts/check-layout-preview.mjs && node scripts/prepare-raffle-media.mjs && node scripts/check-guide.mjs && tsc --noEmit && vite build && node scripts/build-offline.mjs",
     "typecheck": "tsc --noEmit"
   },
   "repository": {

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Guide } from './Guide';
 import { Mascot, type FeniMood } from './Mascot';
 import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react';
@@ -36,7 +37,8 @@ export function say(text: string, mood: FeniMood = 'happy', tab?: AlertDestinati
   events.dispatchEvent(new CustomEvent<Note>('say', { detail: { text, mood, tab } }));
 }
 
-export function Feni({ userId, onCounts, open, openRegistrations, openModules, openRaffle, moderator }: {
+export function Feni({ userId, onCounts, open, openRegistrations, openModules, openRaffle, moderator, intro }: {
+  intro?: ReactNode;
   userId?: string; onCounts:(counts:Record<string,number>)=>void; open: (tab: Inbox, thread?: string) => void; openRegistrations: (id?: string) => void; openModules: () => void; openRaffle: () => void; moderator: boolean;
 }) {
   const [queue, setQueue] = useState<Note[]>([]);
@@ -146,7 +148,7 @@ export function Feni({ userId, onCounts, open, openRegistrations, openModules, o
   </div>;
 
   return <div className="feni-nav-anchor" data-mood={host ? undefined : note?.mood}>
-    <Guide navigation moderator={moderator} feedback={host ? undefined : note} />
+    <Guide navigation intro={intro} moderator={moderator} feedback={host ? undefined : note} />
     {host ? createPortal(notification, host) : notification}
   </div>;
 }

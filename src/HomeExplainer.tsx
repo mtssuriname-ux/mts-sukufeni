@@ -1,5 +1,5 @@
-import { CopyAction, EditableCopy } from './SiteCopyEditor';
 import { useT } from './Locale';
+import { CopyAction, EditableCopy } from './SiteCopyEditor';
 import { Maximize, Minimize, Play, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -7,13 +7,8 @@ import { Guide } from './Guide';
 import './home-explainer.css';
 
 const durationSeconds = 48;
-const sessionKey = 'sukufeni:intro-dismissed';
 const videoSource = '/media/sukufeni-intro.mp4?v=4';
 const poster = '/media/sukufeni-intro.webp?v=4';
-
-function dismissed() {
-  try { return sessionStorage.getItem(sessionKey) === 'yes'; } catch { return false; }
-}
 
 type MobileVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
 type LockableOrientation = ScreenOrientation & { lock?: (orientation: 'landscape') => Promise<void> };
@@ -26,7 +21,6 @@ export function HomeExplainer() {
   const video = useRef<MobileVideo>(null);
   const openButton = useRef<HTMLButtonElement>(null);
   const orientationLocked = useRef(false);
-  const [compact, setCompact] = useState(dismissed);
   const [fullscreen, setFullscreen] = useState(false);
   const [remaining, setRemaining] = useState(durationSeconds);
   const [failed, setFailed] = useState(false);
@@ -47,11 +41,6 @@ export function HomeExplainer() {
       if (orientationLocked.current) screen.orientation?.unlock?.();
     };
   }, []);
-
-  function compactPrompt() {
-    setCompact(true);
-    try { sessionStorage.setItem(sessionKey, 'yes'); } catch { /* Storage is optional. */ }
-  }
 
   function updateTime(player: HTMLVideoElement) {
     if (Number.isFinite(player.duration)) {
@@ -91,7 +80,6 @@ export function HomeExplainer() {
   function open() {
     if (!dialog.current || dialog.current.open) return;
     setFailed(false);
-    compactPrompt();
     dialog.current.showModal();
     play();
     void enterFullscreen(true);
@@ -120,13 +108,11 @@ export function HomeExplainer() {
   }
 
   return <>
-    <section className={'home-explainer' + (compact ? ' intro-compact' : '')} aria-label="Introductie van SukuFeni">
+    <section className="home-explainer intro-compact" aria-label="Introductie van SukuFeni">
       <CopyAction copyId="intro-open" type="button" className="intro-open" ref={openButton} onClick={open} aria-haspopup="dialog">
-        {!compact && <img src={poster} width="112" height="63" alt="" />}
         <span className="intro-open-text"><strong><Play aria-hidden /> <EditableCopy id="intro-open" insideAction /></strong>
-          <small>{!compact && <><EditableCopy id="intro-caption" insideAction /> · </>}0:{durationSeconds}</small></span>
+          <small>0:{durationSeconds}</small></span>
       </CopyAction>
-      {!compact && <CopyAction copyId="intro-later" type="button" className="intro-later" onClick={() => { compactPrompt(); openButton.current?.focus(); }}><EditableCopy id="intro-later" insideAction /></CopyAction>}
     </section>
     {createPortal(<dialog ref={dialog} className="intro-dialog" data-guide="intro-video" aria-labelledby={title}
       onClose={close} onClick={event => { if (event.target === dialog.current) void requestClose(); }}>

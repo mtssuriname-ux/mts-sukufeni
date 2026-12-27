@@ -21,20 +21,20 @@ import { ProfileShareDialog } from './ProfileShareDialog';
 import { EmailConfirmation } from './Verification';
 import { businessWhatsAppNumber, publicProfilePath, type BusinessInfo, type CatalogKind, type ProfileAppearanceData, type SearchType, type StorefrontCategory } from './marketplace';
 
-const tabCopy = { products: 'catalog-products', services: 'catalog-services', businesses: 'catalog-businesses' } as const;
+const tabCopy = { all: 'catalog-all', products: 'catalog-products', services: 'catalog-services', businesses: 'catalog-businesses' } as const;
 
 type CatalogCounts = Record<CatalogKind, number>;
 
 export function MarketplaceTabs({ value, onChange, directory = false, counts }: {
   value: SearchType; onChange: (value: SearchType) => void; directory?: boolean; counts?: CatalogCounts;
 }) {
-  const types: SearchType[] = directory ? ['products', 'services', 'businesses'] : ['products', 'services'];
+  const types: SearchType[] = directory ? ['all', 'products', 'services', 'businesses'] : ['products', 'services'];
   const region = directory ? 'search-tabs' : 'store-tabs';
   return <div className={'market-tabs site-layout-' + region} role="group" aria-label="Soort resultaat">
     <LayoutHandle region={region} />
     {types.map(type => <CopyAction key={type} copyId={tabCopy[type]} type="button" aria-pressed={value === type}
       onClick={() => onChange(type)}><EditableCopy id={tabCopy[type]} insideAction />
-      {counts && type !== 'businesses' && <span className="catalog-count">{counts[type]}</span>}
+      {counts && (type === 'products' || type === 'services') && <span className="catalog-count">{counts[type]}</span>}
     </CopyAction>)}
   </div>;
 }
@@ -203,7 +203,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
   }
 
   const setKind = (type: SearchType) => {
-    if (type !== 'businesses') (ownerCatalog?.select ?? setLocalKind)(type);
+    if (type === 'products' || type === 'services') (ownerCatalog?.select ?? setLocalKind)(type);
   };
   const [contact, setContact] = useState<string>();
   const [sharing, setSharing] = useState(false);

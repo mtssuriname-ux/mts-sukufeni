@@ -83,7 +83,7 @@ export type Listing = {
 export type DiscoverySort = 'recent' | 'popular' | 'deals' | 'personal' | 'price-asc' | 'price-desc';
 export type DiscoveryFilters = {
   q: string; district: string; category: string; sort: DiscoverySort;
-  subcategory?: string; condition?: string; payment?: string;
+  subcategory?: string; serviceGroup?: string; condition?: string; payment?: string;
   minPrice?: string; maxPrice?: string; exclude?: string;
 };
 

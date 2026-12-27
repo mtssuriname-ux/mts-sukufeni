@@ -38,6 +38,7 @@ export function Opportunities({ signedIn, signIn, respond }: {
     try {
       await call('opportunities', post({ id: item.id, skipped: !skipped }));
       setRevision(value => value + 1);
+      window.dispatchEvent(new Event('baiseri-refresh'));
     } catch (error) {
       setError(errorText(error));
     } finally {

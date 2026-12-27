@@ -1,3 +1,6 @@
+import { CategoryBrowser } from './CategoryBrowser';
+import { MarketplaceLayout } from './MarketplaceLayout';
+import './responsive-market.css';
 import type { PosPublishItem } from './pos';
 import { ListingPickup, PickupOrders } from './SharedStock';
 import { RaffleAdmin, RaffleAdminLink, RaffleBanner, RaffleFilm, RaffleLive, RaffleProfileTickets, useRaffleSummary } from './Kerstloting';
@@ -35,10 +38,10 @@ import { Moderation } from './Moderation';
 import { ListingReport } from './ListingReport';
 import { StrictMode, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, Boxes, ChartNoAxesColumn, ScanLine, ChevronDown, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Pause, Pencil, Play, Search, Settings, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRoundPlus, Wallet } from 'lucide-react';
+import { Bell, Bookmark, Boxes, ChartNoAxesColumn, ScanLine, ChevronDown, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Pause, Pencil, Play, Search, Settings, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRoundPlus, Wallet, X } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
-import { categories, conditions, districts, initialDiscovery, listingStatusLabels, payments, searchPricePattern, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
+import { categories, conditions, districts, initialDiscovery, listingStatusLabels, payments, searchPricePattern, serviceCategoryGroups, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
 import { call, errorText, post } from './client';
 import { Options, Seller } from './Seller';
 import { MySearchRequests, NewSearchRequest, RequestConfirmation, RequestOffer, type SearchRequest } from './SearchRequests';
@@ -434,10 +437,12 @@ function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, mine, c
     <Heart fill={state?.listing ? 'currentColor' : 'none'} aria-hidden />
   </button> : null;
 
-  return <>
-    <ListingPhoto src={listingPhoto(listing)} title={title} carousel={carousel} favorite={favorite} illustration={listing.category === 'Diensten' && listing.has_photo === false} />
+  return <div className="listing-review-layout">
+    <div className="listing-review-media"><ListingPhoto src={listingPhoto(listing)} title={title} carousel={carousel} favorite={favorite} illustration={listing.category === 'Diensten' && listing.has_photo === false} /></div>
+    <div className="listing-review-info">
     <div className="listing-summary">
       {(listing.demo || listing.test) && <p className="fixture-label">{listing.demo ? 'Voorbeeldadvertentie · Niet te koop' : 'Testadvertentie · Alleen voor jouw account'}</p>}
+      <p className="listing-category-context">{[listing.category, listing.subcategory].filter(Boolean).map(t).join(' · ')}</p>
       <h1 tabIndex={-1} ref={headingRef}>{title}</h1>
       <div className="listing-meta">
         {listing.seller_name && <span>Aangeboden door <a href={publicProfilePath(listing.seller_name)} data-public-profile>{listing.seller_name}</a></span>}
@@ -448,8 +453,8 @@ function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, mine, c
         {!listing.demo && !listing.test && views !== undefined && <ViewedCount count={views} />}
       </div>
     </div>
-    {status === 'active' && !listing.test && !listing.demo && <ShareListing id={id} title={title} />}
     {children(canContact)}
+    {status === 'active' && !listing.test && !listing.demo && <ShareListing id={id} title={title} />}
     {canContact &&
       <ListingReport listingId={id} userId={userId} onSignIn={onSignIn} />}
     {canContact && userId && <UserReport key={id} listing={id}/>}
@@ -459,7 +464,8 @@ function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, mine, c
 
     {error && <p className="error" role="alert">{error}</p>}
     {!state && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>{t("Probeer opnieuw")}</button>}
-  </>;
+    </div>
+  </div>;
 }
 
 function SavedListings({ userId, trail, onSimilar }: { userId: string; trail: Crumb[]; onSimilar: (filters: DiscoveryFilters) => void }) {
@@ -553,7 +559,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   const dealsLabel = useDealsLabel();
   const districtLabel = useCopyText('search-district');
   const searchPlaceholder = useCopyText("search-placeholder");
-  const [searchType, setSearchType] = useState<SearchType>(() => filters.category === 'Diensten' ? 'services' : 'products');
+  const [searchType, setSearchType] = useState<SearchType>(() => filters.category === 'Diensten' ? 'services' : filters.category ? 'products' : 'all');
   const [suggestions, setSuggestions] = useState<Listing[]>([]);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -619,7 +625,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       : savedSelection
         ? call<Listing[]>('saved-seller', options, { id: savedSelection.id })
           .then(items => ({ items, next: null }))
-        : call<DiscoveryPage>(mine ? 'mine-page' : 'discovery', options, { ...params, ...(browse && { kind: searchType }) });
+        : call<DiscoveryPage>(mine ? 'mine-page' : 'discovery', options, { ...params, ...(browse && { kind: searchType === 'all' ? '' : searchType }) });
     setItems(null);
     setCursor(null);
     setLoadCursor(null);
@@ -641,7 +647,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     if (!loadCursor || (browse && searchType === 'businesses')) return;
     const controller = new AbortController();
     call<DiscoveryPage>(mine ? 'mine-page' : 'discovery', { signal: controller.signal }, {
-      ...params, ...(browse && { kind: searchType }), after: loadCursor,
+      ...params, ...(browse && { kind: searchType === 'all' ? '' : searchType }), after: loadCursor,
     }).then(result => {
       if (controller.signal.aborted) return;
       setItems(current => {
@@ -673,7 +679,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     if (!browse || searchType === 'businesses' || !suggestOpen || term.length < 2 || term === params.q) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      call<DiscoveryPage>('discovery', { signal: controller.signal }, { ...params, kind: searchType, q: term, limit: '5' })
+      call<DiscoveryPage>('discovery', { signal: controller.signal }, { ...params, kind: searchType === 'all' ? '' : searchType, q: term, limit: '5' })
         .then(result => { if (!controller.signal.aborted) setSuggestions(result.items); }).catch(() => {});
     }, 230);
     return () => { clearTimeout(timer); controller.abort(); };
@@ -840,14 +846,6 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     <ListingMedia key={open.id + (userId ?? 'guest') + detailRefresh} listing={open} userId={userId} onSignIn={onSignIn} carousel={carousel}
       headingRef={detailHeading} mine={mine}>
     {canContact => <>
-    {onSimilar && !mine && !open.demo && !open.test && open.status === 'active' && <button
-      type="button" className="secondary listing-similar" onClick={() => {
-        const category = Object.hasOwn(categories, open.category) ? open.category : '';
-        const subcategory = categories[category]?.includes(open.subcategory) ? open.subcategory : '';
-        onSimilar({ ...initialDiscovery, category, subcategory, exclude: open.id });
-      }}>
-      <Search size={18} aria-hidden />{t(open.category === 'Diensten' ? 'Vergelijkbare diensten' : 'Vergelijkbare producten')}
-    </button>}
     {canContact && <div className="listing-contact site-layout-listing-actions"><LayoutHandle region="listing-actions" />
       {[false, true].map(startOffer => {
         const Icon = startOffer ? Tag : MessageCircle;
@@ -859,6 +857,15 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
         }}><Icon aria-hidden /> <EditableCopy id={copyId} insideAction /></CopyAction>;
       })}
     </div>}
+    {onSimilar && !mine && !open.demo && !open.test && open.status === 'active' && <button
+      type="button" className="secondary listing-similar" onClick={() => {
+        const category = Object.hasOwn(categories, open.category) ? open.category : '';
+        const subcategory = categories[category]?.includes(open.subcategory) ? open.subcategory : '';
+        onSimilar({ ...initialDiscovery, category, subcategory, exclude: open.id });
+      }}>
+      <Search size={19} aria-hidden /><span><strong>{t(open.category === 'Diensten' ? 'Vergelijkbare diensten' : 'Vergelijkbare producten')}</strong>
+        <small>{t(open.subcategory || open.category)}</small></span><ChevronRight size={18} aria-hidden />
+    </button>}
     {!mine && !open.demo && open.category !== 'Diensten' && <ListingPickup key={open.id+(userId ?? '')}
       listingId={open.id} userId={userId} signIn={onSignIn} />}
     {canContact && chatListing?.id === open.id && userId &&
@@ -888,10 +895,11 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     }} onChange={changed} />}
   </section>;
   const activeFilterCount = [
-    params.district, searchType === 'products' && params.category, params.subcategory,
+    params.district, params.serviceGroup, searchType === 'products' && params.category, params.subcategory,
     params.condition, params.payment, params.minPrice || params.maxPrice,
   ].filter(Boolean).length;
-  const subcategories = categories[searchType === 'services' ? 'Diensten' : params.category] ?? [];
+  const subcategories = serviceCategoryGroups.find(group => group.label === params.serviceGroup)?.choices ??
+    categories[searchType === 'services' ? 'Diensten' : params.category] ?? [];
   return <section data-guide={browse ? 'search' : savedSelection?.kind === 'seller' ? 'seller' : undefined}
     className={browse ? 'market-search' : undefined} data-screen-refresh {...listGesture}>
     {!browse && <Breadcrumb trail={trail} />}
@@ -917,13 +925,24 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       </div>
       <MarketplaceTabs value={searchType} onChange={switchSearchType} directory />
       <div className="market-search-tools">
+        {searchType !== 'businesses' && <CategoryBrowser label="Categorieën" choose={next => {
+          const type = next.category === 'Diensten' ? 'services' : 'products';
+          setSearchType(type);
+          search({ ...params, q: query, category: next.category, subcategory: next.subcategory ?? '',
+            serviceGroup: next.serviceGroup ?? '', condition: type === 'services' ? '' : params.condition ?? '' });
+        }} />}
         <label><MapPin aria-hidden /><select aria-label={districtLabel} value={params.district}
           onChange={event => search({ ...params, q: query.trim(), district: event.target.value })}>
           <Options choices={districts} empty="Alle districten" />
         </select></label>
-        {openPhotoScan && searchType === 'products' && <button type="button" className="market-scan"
+        {openPhotoScan && (searchType === 'products' || searchType === 'all') && <button type="button" className="market-scan"
           onClick={() => openPhotoScan({ ...params, q: query.trim() })}><ScanLine aria-hidden />{t('Foto scannen')}</button>}
       </div>
+      {!!(params.subcategory || params.serviceGroup || (searchType === 'products' && params.category)) && searchType !== 'businesses' &&
+        <button type="button" className="secondary search-category-chip" onClick={() => search({ ...params, subcategory: '', serviceGroup: '',
+          category: searchType === 'services' ? 'Diensten' : '', exclude: '' })}>
+          {t(params.subcategory || params.serviceGroup || params.category)} <X size={15} aria-label="Categoriefilter wissen" />
+        </button>}
       {searchType !== 'businesses' && <details className="market-more-filters" data-guide={filtersOpen ? 'filters' : undefined} open={filtersOpen}
         onToggle={event => setFiltersOpen(event.currentTarget.open)}>
         <CopySummary copyId="search-filters"><SlidersHorizontal aria-hidden /> <EditableCopy id="search-filters" insideAction />
@@ -988,7 +1007,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
         <p role="status">{mine ? 'Je hebt nog geen advertenties geplaatst.' : 'Geen advertenties gevonden.'}</p>
         {openRequests && params.q && (!savedRequest || savedRequest.district !== params.district) &&
           <RequestOffer key={JSON.stringify(params)} scope={searchType === 'services' ? { ...params, category: 'Diensten' } : params} userId={userId} signIn={onSignIn} onSaved={setSavedRequest} />}
-        {params.subcategory && <button type="button" className="text-button" onClick={() => search({ ...params, subcategory: '' })}>
+        {(params.subcategory || params.serviceGroup) && <button type="button" className="text-button" onClick={() => search({ ...params, subcategory: '', serviceGroup: params.subcategory ? params.serviceGroup ?? '' : '' })}>
           {t(searchType === 'services' ? 'Bekijk alle diensten' : 'Bekijk de hele categorie')}
         </button>}
         {params.district && <button className="text-button" onClick={broadenSearch}>{t("Zoek in alle districten")}</button>}
@@ -1037,7 +1056,6 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
 
   const offline = useOffline();
   const [pushView] = useState(() => new URLSearchParams(window.location.search).get('view'));
-  const nameEntry = pushView === 'officiele-naam';
   const appearanceEntry = pushView === 'profielfoto';
   const referralEntry = pushView === 'uitnodigingsactie';
   const verifyEmailEntry = pushView === 'bevestig-email';
@@ -1070,7 +1088,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   });
   const sharedSelection = useMemo(() => sharedId ? { id: sharedId, kind: 'listing' as const } : undefined, [sharedId]);
   const [sharedRegister, setSharedRegister] = useState(false);
-  const [page, setPage] = useState<Page>(() => appearanceEntry || nameEntry ? 'profile-edit' : exampleProfile || verifyEmailEntry || referralEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : adminPushSection ? 'admin-users' : 'home');
+  const [page, setPage] = useState<Page>(() => appearanceEntry ? 'profile-edit' : exampleProfile || verifyEmailEntry || referralEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : adminPushSection ? 'admin-users' : 'home');
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
@@ -1084,6 +1102,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const [adminEntry, setAdminEntry] = useState<{ section: AdminSection; revision: number; registrationId?: string }>(() => ({
     section: adminPushSection ?? 'overview', revision: 0, registrationId: readUuid(new URLSearchParams(location.search).get('registration')),
   }));
+  const [opportunityTotal, setOpportunityTotal] = useState<number>();
   const [counts,setCounts]=useState<Record<string,number>>({});
   const [mineSelection,setMineSelection]=useState<string>();
   const activityCount = alertTabs.reduce((total,{id}) => total + (counts[id] ?? 0), counts.registrations ?? 0);
@@ -1268,7 +1287,29 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   }
 
   const canManage = !!user && user.emailVerified === true && profile?.owner_id === user.id && profile.admin === true;
-  const onHome = page === 'home' && !homeListing && !publicUsername && !authDialog && !pushView;
+  const homeVisible = page === 'home' && !homeListing && !publicUsername && !authDialog;
+  const onHome = homeVisible && !pushView;
+  useEffect(() => {
+    if (!homeVisible || offline) return;
+    let controller: AbortController | undefined;
+    function load() {
+      controller?.abort();
+      const request = new AbortController();
+      controller = request;
+      call<{ total: number }>('opportunities', { signal: request.signal }, { view: 'count' })
+        .then(data => { if (!request.signal.aborted) setOpportunityTotal(data.total); })
+        .catch(() => {});
+    }
+    setOpportunityTotal(undefined);
+    load();
+    window.addEventListener('baiseri-refresh', load);
+    window.addEventListener('focus', load);
+    return () => {
+      controller?.abort();
+      window.removeEventListener('baiseri-refresh', load);
+      window.removeEventListener('focus', load);
+    };
+  }, [homeVisible, offline, user?.id, homeRefresh]);
   const guestOnHome = loaded && guestConfirmed && !offline && !user && onHome;
   const showRafflePoster = guestOnHome && raffleStatus === 'open' && offerRafflePoster;
   const showAccountWelcome = guestOnHome && !showRafflePoster && welcomeVisit && !welcomeDismissed;
@@ -1309,6 +1350,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     <a className="skip" href="#inhoud">{t("Direct naar inhoud")}</a>
     <header className={publicUsername ? "top public-storefront-top" : compactMarketplace ? "top market-compact" : "top"}><div className="brand">
       <button type="button" onClick={() => go('home')} aria-label="SukuFeni home"><span className="mark" aria-hidden><img src="/icons/baiseri-mark.svg" alt="" /></span> SukuFeni</button>
+      <MarketplaceLayout />
       <div className="top-actions">
       {!publicUsername && <>
         <CurrencySelector />
@@ -1319,6 +1361,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         count={activityCount} signingOut={signingOut} view={() => go('profile')} edit={() => go('profile-edit')} manage={canManage ? () => go('admin-users') : undefined} logout={() => void logout()} />
       </div>
     </div></header>
+    {import.meta.env.VITE_SUKUFENI_REVIEW === '1' && <p className="market-review-banner" role="status">Testomgeving · Voorbeeldgegevens</p>}
     {!publicUsername && <ExchangeRateStrip />}
     {!compactMarketplace && <MarketplaceStats />}
     <main className={page === 'admin-users' && canManage ? 'admin-workspace' : undefined} onClick={showPublicProfile} ref={main} id="inhoud" tabIndex={-1}>
@@ -1359,26 +1402,38 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           {!['draft','scheduled'].includes(raffleStatus) && <RaffleBanner status={raffleStatus} open={event => {
             if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault();go('kerstloting'); }
           }} />}
+          <div className="market-home-opening">
+          <div className="market-home-hero">
           <h1><EditableCopy id="home-title" /></h1>
-          <p className="discovery-intro"><EditableCopy id="home-intro" /></p>
+          <p className="discovery-intro">Vind producten en diensten in Suriname.</p>
+          <form className="market-home-query" onSubmit={event => {
+            event.preventDefault();
+            const q = String(new FormData(event.currentTarget).get('q') ?? '').trim();
+            browse({ ...initialDiscovery, q });
+          }}>
+            <Search aria-hidden /><input name="q" type="search" maxLength={100} aria-label="Zoekterm" placeholder="Zoek bijvoorbeeld fotograaf of laptop" />
+            <button type="submit">{t('Zoeken')}</button>
+          </form>
           {loaded && !user && !offline && <CopyAction copyId="home-register" className="primary home-register" type="button"
             onClick={() => { go('profile'); setProfileRegister(true); }}>
             <UserRoundPlus size={20} aria-hidden /><EditableCopy id="home-register" insideAction />
           </CopyAction>}
-          {!android && !offline && !homeListing && !authDialog && <HomeExplainer />}
-          <div className="site-layout-home-actions">
+          </div>
+          <div className="site-layout-home-actions market-home-actions">
             <LayoutHandle region="home-actions" />
             <CopyAction copyId="home-buy-title" className="home-action buy" onClick={() => go('search')}>
               <Search aria-hidden /><span><strong><EditableCopy id="home-buy-title" insideAction /></strong>
-                <small><EditableCopy id="home-buy-caption" insideAction /></small></span>
+                <small><EditableCopy id="home-buy-caption" insideAction /></small></span><ChevronRight className="home-action-arrow" aria-hidden />
             </CopyAction>
             <CopyAction copyId="home-sell-title" className="home-action sell" onClick={() => go('sell')}>
               <Tag aria-hidden /><span><strong><EditableCopy id="home-sell-title" insideAction /></strong>
-                <small><EditableCopy id="home-sell-caption" insideAction /></small></span>
+                <small><EditableCopy id="home-sell-caption" insideAction /></small></span><ChevronRight className="home-action-arrow" aria-hidden />
             </CopyAction>
             <CopyAction copyId="home-opportunities" className="opportunities" onClick={() => openAlerts('opportunities')}>
-              <Tags aria-hidden /><strong><EditableCopy id="home-opportunities" insideAction /></strong>
+              <Tags aria-hidden /><span><strong><EditableCopy id="home-opportunities" insideAction /></strong><small>Bekijk wat mensen zoeken</small></span>
+              {!!opportunityTotal && !offline && <span className="market-opportunities-count" aria-label={opportunityTotal + ' beschikbare verkoopkansen'}>{opportunityTotal}</span>}
             </CopyAction>
+          </div>
           </div>
           <DiscoveryHome key={user?.id ?? 'guest'} userId={user?.id} district={profile?.district} refresh={homeRefresh} browse={browse} open={showHomeListing} />
           </section>
@@ -1467,7 +1522,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: 'Verkoopkansen' }])} />
           <Account rafflePromo={showRafflePromo} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
-        {page === 'profile-edit' && (appearanceEntry || nameEntry) && loaded && !user && <Account rafflePromo={showRafflePromo} onUser={next => setUser(next)} />}
+        {page === 'profile-edit' && (appearanceEntry) && loaded && !user && <Account rafflePromo={showRafflePromo} onUser={next => setUser(next)} />}
         {page === 'profile-edit' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Profiel bewerken' }]} />
           {profileError && <p className="error" role="alert">{profileError}</p>}
@@ -1528,7 +1583,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
       <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge((counts.chats ?? 0) + (counts['module-notices'] ?? 0) + (counts.raffle ?? 0))}</span><EditableCopy id={copyId} insideAction />
     </CopyAction>)}<Feni onCounts={setCounts} key={user?.id ?? 'guest'} userId={user?.id}
       open={openAlerts} openRegistrations={id => go('admin-users', 'registrations', id)}
-      openModules={() => go('admin-users', 'modules')} openRaffle={()=>go('kerstloting')} moderator={page === 'moderation'} /></div></nav>}
+      intro={!android && !offline && <HomeExplainer />} openModules={() => go('admin-users', 'modules')} openRaffle={()=>go('kerstloting')} moderator={page === 'moderation'} /></div></nav>}
   </SiteCopyProvider>;
 }
 

@@ -6,7 +6,7 @@ import { android } from './PhoneAlerts';
 import { DisplayPrice, useExchangeRate, useSaveExchangeRate } from './Pricing';
 import type { ListingAmount } from './marketplace';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeft, BadgeCheck, Ban, BarChart3, Boxes, Check, ChevronRight, ContactRound, Image, ExternalLink, Eye, LayoutDashboard, Mail, Settings, ShieldCheck, Tag, UserRound, UserRoundPlus, Users, X } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, Ban, BarChart3, Boxes, Check, ChevronRight, Image, ExternalLink, Eye, LayoutDashboard, Mail, Settings, ShieldCheck, Tag, UserRound, UserRoundPlus, Users, X } from 'lucide-react';
 import { call, endpoint, errorText, post } from './client';
 import { listingStatusLabels, type ListingStatus } from './catalog';
 import { AdminNotificationStatus, ReminderSummary, type ReminderStatus } from './AdminNotificationStatus';
@@ -17,7 +17,7 @@ import './admin-dashboard.css';
 
 type Metrics = { active: number; sold: number; total: number; views: number };
 type Item = ListingAmount & { id: string; title: string; status: ListingStatus; view_count: number };
-type ProfileProgress = { verified?: boolean; hasPhoto?: boolean; nameConfirmed?: boolean };
+type ProfileProgress = { verified?: boolean; hasPhoto?: boolean };
 
 type Account = ProfileProgress & { id: string; name: string; email: string; verified: boolean; blocked: boolean; admin: boolean; reminder?: ReminderStatus | null };
 type AdminStats = { users: number; verified: number; blocked: number; active: number; sold: number; views: number };
@@ -183,7 +183,6 @@ function ProfileProgressIcons({ progress, expanded = false }: { progress: Profil
   const steps = [
     { Icon: Image, done: progress.hasPhoto, yes: 'Profielfoto toegevoegd', no: 'Profielfoto ontbreekt' },
     { Icon: Mail, done: progress.verified, yes: 'E-mail bevestigd', no: 'E-mail nog niet bevestigd' },
-    { Icon: ContactRound, done: progress.nameConfirmed, yes: 'Naam door gebruiker bevestigd', no: 'Naam nog niet door gebruiker bevestigd' },
   ];
   return <span className="admin-profile-status" data-expanded={expanded}>
     {steps.map(({ Icon, done, yes, no }) => {
@@ -562,7 +561,6 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
             <option value="verified">Geverifieerd</option>
             <option value="unverified">Niet geverifieerd</option>
             <option value="no-photo">Profielfoto ontbreekt</option>
-            <option value="unconfirmed-name">Naam nog niet bevestigd</option>
             <option value="admin">Beheerders</option>
           </select></label>
           <label>Sorteren op<select value={sort} onChange={event => { setSort(event.target.value); setPage(0); }}>

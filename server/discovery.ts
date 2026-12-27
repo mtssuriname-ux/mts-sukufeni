@@ -1,6 +1,6 @@
 import { getExchangeRate } from './exchange-rate.js';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
-import { categories, conditions, discoveryPageSize, districts, payments, searchPricePattern } from '../src/catalog.js';
+import { categories, conditions, discoveryPageSize, districts, payments, searchPricePattern, serviceCategoryGroups } from '../src/catalog.js';
 import { currentUser } from './auth.js';
 import { listingWithSeller } from './listing-names.js';
 
@@ -49,6 +49,8 @@ export async function discovery(request: Request, url: URL, sql: NeonQueryFuncti
   const category = params.get('category') ?? '';
   const kind = params.get('kind') ?? '';
   const subcategory = params.get('subcategory') ?? '';
+  const serviceGroup = params.get('serviceGroup') ?? '';
+  const serviceChoices = serviceCategoryGroups.find(group => group.label === serviceGroup)?.choices;
   const condition = params.get('condition') ?? '';
   const payment = params.get('payment') ?? '';
   const exclude = params.get('exclude') || null;
@@ -59,6 +61,8 @@ export async function discovery(request: Request, url: URL, sql: NeonQueryFuncti
   const priceSort = sort === 'price-asc' || sort === 'price-desc';
   if ((district && !districts.includes(district)) || (category && !Object.hasOwn(categories, category)) ||
     (subcategory && (!Object.hasOwn(categories, category) || !categories[category].includes(subcategory))) ||
+    (serviceGroup && (category !== 'Diensten' || !serviceChoices || kind === 'products' ||
+      (subcategory && !(serviceChoices as readonly string[]).includes(subcategory)))) ||
     (condition && (!conditions.includes(condition) || kind === 'services' || category === 'Diensten')) ||
     (payment && !payments.includes(payment)) || (exclude && !uuid.test(exclude)) ||
     (min && !searchPricePattern.test(min)) || (max && !searchPricePattern.test(max)) ||
@@ -109,7 +113,8 @@ export async function discovery(request: Request, url: URL, sql: NeonQueryFuncti
       WHERE (${district} = '' OR l.district = ${district})
         AND (${category} = '' OR l.category = ${category})
         AND (${kind} = '' OR (l.category = 'Diensten') = (${kind} = 'services'))
-        AND (${q} = '' OR public.market_search_matches(concat_ws(' ', l.title, l.category, l.subcategory), ${q}, true))
+        AND (${q} = '' OR public.market_search_matches(concat_ws(' ', l.title, l.category, l.subcategory, l.description), ${q}, true))
+        ${serviceChoices ? sql`AND l.subcategory = ANY(${serviceChoices}::text[])` : sql``}
         AND (${subcategory} = '' OR l.subcategory = ${subcategory})
         AND (${condition} = '' OR (l.category <> 'Diensten' AND l.condition = ${condition}))
         AND (${payment} = '' OR l.payment = ${payment}

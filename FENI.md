@@ -4,13 +4,13 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Home · Waar wil je beginnen? <!-- home -->
 1. Tik op Registreer gratis om het registratieformulier te openen. Heb je al een account? Kies in het formulier Ik heb al een account.
-2. Tik op Ik zoek iets om producten, diensten en bedrijven te zoeken. Vind je niets? Kies Plaats een zoekvraag als die knop bij je zoekresultaten verschijnt.
+2. Tik op Ik zoek iets op mobiel of gebruik de zoekbalk op desktop om producten, diensten en bedrijven te zoeken. Vind je niets? Kies Plaats een zoekvraag als die knop bij je zoekresultaten verschijnt.
 3. Kies Ik wil verkopen om een product of dienst aan te bieden.
-4. Tik op Verdien met Verkoopkansen om te zien wat mensen zoeken.
+4. Tik op Verkoopkansen om te zien wat mensen zoeken.
 5. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
 6. Bovenaan zie je hoe vaak de website is bekeken en hoeveel bezoekers er naar schatting waren in de afgelopen 30 dagen. In de statistiekbalk tellen alle geregistreerde accounts mee, ook met een onbevestigd e-mailadres. Het cijfer wordt na registratie op dit scherm ververst en op andere geopende schermen binnen ongeveer 30 seconden.
 7. Kies bovenaan bij Valuta voor prijzen tussen SRD, USD en EUR. De balk onder de kop toont de contante verkoopkoers van CME voor USD en EUR, met het tijdstip van de bron. Bij ≈ zie je een omgerekend bedrag. Als de koers ontbreekt, zie je het originele bedrag.
-8. Kies Bekijk introductie om de uitlegvideo te openen. Met Later kun je meteen verder op Home.
+8. Open Feni en kies Bekijk introductie voor de uitlegvideo.
 9. Kies naast Valuta voor prijzen bij Taal uit NED, ENG en SRT. Nederlands is standaard. De belangrijkste knoppen en schermteksten veranderen meteen; je keuze blijft op dit apparaat bewaard.
 
 ## Eerste keer openen · Maak een account <!-- account-welcome -->
@@ -19,9 +19,9 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Kies Eerst rondkijken om meteen advertenties te bekijken. Tik later op Home op Registreer gratis om alsnog een account aan te maken.
 
 ## Introductievideo · Zo werkt SukuFeni <!-- intro-video -->
-1. Tik op Home op Bekijk introductie. Je ziet voorbeelden met telefoons, auto-onderdelen, kleding en diensten. De video laat ook zien hoe je een zoekvraag plaatst. Zet het geluid zo nodig uit via de videoknoppen.
+1. Open Feni en kies Bekijk introductie. Je ziet voorbeelden met telefoons, auto-onderdelen, kleding en diensten. De video laat ook zien hoe je een zoekvraag plaatst. Zet het geluid zo nodig uit via de videoknoppen.
 2. Kies Volledig scherm om het beeld te vergroten. Draai je telefoon voor breed beeld als het scherm rechtop blijft.
-3. Tik op Sluit introductie om terug te gaan naar Home.
+3. Tik op Sluit introductie om terug te gaan naar Feni.
 
 ## Meldingen van Feni <!-- feni-feedback -->
 1. Feni toont een spraakballon boven zijn knop. Hij glimlacht als iets lukt en kijkt verdrietig bij een fout of een tegenvaller.
@@ -33,6 +33,12 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 2. Kies Nu vernieuwen om de nieuwe webversie te openen. Als je offline bent, maak je eerst verbinding. Bij de Android-app staat welke versie je gebruikt.
 3. Kies Later of tik op het kruisje om verder te gaan op hetzelfde scherm. Via het belletje kun je het overzicht en Nu vernieuwen opnieuw openen.
 
+## Categorieën en weergave <!-- category-browser -->
+1. Kies op Home Producten of Diensten. Tik op Alle categorieën om alle groepen te openen.
+2. Typ in Zoek een categorie bijvoorbeeld fotografie. Kies Fotografie en video om direct dat aanbod te zien. Open Meer filters om de resultaten te verfijnen.
+3. Tik naast het SukuFeni-logo op het schermicoon Weergave. Kies Automatisch, Mobiel of Desktop. Je keuze wordt in deze browser onthouden.
+4. Het getal bij Verkoopkansen toont hoeveel openstaande zoekvragen je kunt bekijken. Open Feni om de introductie te bekijken.
+
 ## Foto scannen · Vraagprijs en verkoopkansen <!-- photo-scan -->
 1. Open Zoeken en tik onder de zoekbalk op Foto scannen. Tik op Maak een foto of Kies een foto van iets dat je mag aanbieden. De herkenning gebeurt op je apparaat.
 2. Controleer welk artikel SukuFeni herkent. Vul zo nodig merk of model in en pas de categorie aan. Je kunt bijvoorbeeld zoeken op HDD, harddisk of hard disk drive.
@@ -42,7 +48,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 ## Zoeken · Vind een artikel <!-- search -->
 1. Vul een zoekwoord in, bijvoorbeeld laptop. Tik op het vergrootglas.
 2. Kies Producten, Diensten of Bedrijven. Bij advertenties geeft een gekleurde badge de categorie aan. Bij Bedrijven zie je het logo of de profielfoto naast de naam. Als de afbeelding ontbreekt of niet laadt, zie je een gebouwicoon. Je zoekwoord blijft staan. Scrol om meer resultaten te bekijken.
-3. Kies eventueel een district. Bij Producten en Diensten kun je ook Meer filters openen.
+3. Open Categorieën om te zoeken in product- en dienstcategorieën. Kies eventueel een district of open Meer filters.
 4. Tik bij Producten op Foto scannen om een artikel te herkennen en vraagprijzen te vergelijken.
 5. Zie je Plaats een zoekvraag bij Producten of Diensten? Daarmee bewaar je een openbare zoekvraag. Laat contactgegevens weg.
 
@@ -259,7 +265,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Nieuwe registraties <!-- admin-registrations -->
 1. Tik op een melding over een nieuwe aanmelding of kies in het Beheerdashboard voor Nieuwe registraties.
-2. Bekijk de datum en de statusicoontjes voor profielfoto, e-mail en naam. Groen met een vinkje betekent afgerond. Rood met een kruisje betekent dat de stap nog nodig is. Kies de naam om het account te openen. Kies Herinnering sturen om voor een gebruiker een e-mail klaar te zetten.
+2. Bekijk de datum en de statusicoontjes voor profielfoto en e-mail. Groen met een vinkje betekent afgerond. Rood met een kruisje betekent dat de stap nog nodig is. Kies de naam om het account te openen. Kies Herinnering sturen om voor een gebruiker een e-mail klaar te zetten.
 3. Kies Markeer getoonde meldingen als gelezen als je ze hebt bekeken. Voor webpush open je Profiel → Pushmeldingen, vink je Nieuwe aanmeldingen aan en kies je Voorkeuren opslaan.
 
 ## Beheerdashboard · Account beheren <!-- admin-user -->
@@ -269,7 +275,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 4. Als superbeheerder kies je Account verwijderen. Typ VERWIJDEREN en bevestig alleen als het account en de bijbehorende gegevens definitief weg mogen.
 5. Open Meldingsstatus voor de e-mailherinnering en recente pushmeldingen van dit account.
 6. Tik bij Advertenties op de titel om de foto en gegevens te bekijken.
-7. Bekijk de statusicoontjes voor profielfoto, e-mail en naam. Een groen naamicoon betekent dat de gebruiker de naam zelf heeft bevestigd.
+7. Bekijk de statusicoontjes voor profielfoto en e-mailverificatie.
 
 ## Advertentie bekijken via beheer <!-- admin-listing -->
 1. Open in het Beheerdashboard een gebruiker en kies een advertentie. Je ziet de prijs, foto, beschrijving en status, ook als de advertentie is gepauzeerd of verkocht.
@@ -297,7 +303,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Bij Recente pushmeldingen zie je de reden voor de melding en de verzendstatus per apparaat in de wachtrijgeschiedenis van de afgelopen 14 dagen. Een leesstatus verschijnt als SukuFeni die voor dit type melding bijhoudt. De pushdienst kan een melding accepteren zonder dat het toestel de ontvangst bevestigt.
 
 ## Profiel bewerken <!-- profile-edit -->
-1. Kies een openbare gebruikersnaam die je echte naam niet verraadt. Vul bij Officiële naam je echte naam in om voor groepsprijzen in aanmerking te komen. Vink Dit is mijn echte naam aan en kies Profiel opslaan.
+1. Kies een openbare gebruikersnaam die je echte naam niet verraadt. Vul bij Officiële naam je echte naam in om voor groepsprijzen in aanmerking te komen. Kies Profiel opslaan.
 2. Kies eventueel je district. Kies Ondernemer / professional om openbare bedrijfsgegevens toe te voegen of te bewerken.
 3. Vink Toon WhatsApp voor dit zakelijke nummer aan als klanten je daar kunnen bereiken.
 4. Kies Particulier om je bedrijfsgegevens uit je openbare profiel en Bedrijven te halen. Tik op Profiel opslaan om je wijzigingen door te voeren.

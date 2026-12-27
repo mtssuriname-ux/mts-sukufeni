@@ -1,7 +1,7 @@
 import { formatMoney, type Currency } from './currency.js';
 
 export type CatalogKind = 'products' | 'services';
-export type SearchType = CatalogKind | 'businesses';
+export type SearchType = CatalogKind | 'businesses' | 'all';
 export type BusinessInfo = { business_name: string; phone: string; facebook: string; website: string; whatsapp_enabled?: boolean };
 
 export const blankBusiness: BusinessInfo = { business_name: '', phone: '', facebook: '', website: '' };

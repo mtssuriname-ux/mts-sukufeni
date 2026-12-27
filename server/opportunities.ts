@@ -11,6 +11,11 @@ export async function opportunities(request: Request, url: URL, sql: NeonQueryFu
     AND NOT public.market_chat_blocked(r.owner_id, ${user?.id ?? null}::text)`;
 
   if (request.method === 'GET') {
+    if (url.searchParams.get('view') === 'count') {
+      const [row] = await sql`SELECT count(*)::int AS total FROM public.search_requests r WHERE ${active}
+        AND NOT EXISTS (SELECT FROM public.opportunity_skips s WHERE s.request_id=r.id AND s.seller_id=${user?.id ?? null})`;
+      return json({ total: row.total });
+    }
     const category = url.searchParams.get('category') ?? '';
     const skipped = url.searchParams.get('view') === 'skipped';
     if (category && !Object.hasOwn(categories, category)) return json({ message: 'Kies een geldige categorie.' }, 400);

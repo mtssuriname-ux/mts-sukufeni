@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X, MousePointer2, BookOpen } from 'lucide-react';
 import source from '../FENI.md?raw';
@@ -22,6 +22,7 @@ const topics = source.split(/^## /m).slice(1).map(block => {
 // Only point to visible controls. Never trigger a transaction or submit a form.
 const targets: Record<string, string[]> = {
   home: ['.home-register', '.home-action.buy', '.home-action.sell', '.opportunities', '', '', '.currency-selector', '.intro-open', '.language-selector'],
+  'category-browser': ['.market-category-shortcuts button', 'input[type=search]', '.market-layout-trigger', '.market-home-actions .opportunities'],
   'account-welcome': ['.welcome-register', '.welcome-login', '.welcome-browse'],
   'intro-video': ['.intro-player video', '.intro-fullscreen', '.intro-close'],
   'new-request': ['.request-offer input:not([type=checkbox])', '.request-offer button[type=submit]', '.request-confirmation button'],
@@ -91,8 +92,8 @@ function currentTopic() {
   return active?.matches('details') ? 'filters' : active?.dataset.guide ?? 'home';
 }
 
-export function Guide({ screen, moderator = false, navigation = false, feedback }: {
-  screen?: string; moderator?: boolean; navigation?: boolean; feedback?: { mood: FeniMood; text: string };
+export function Guide({ screen, moderator = false, navigation = false, feedback, intro }: {
+  intro?: ReactNode; screen?: string; moderator?: boolean; navigation?: boolean; feedback?: { mood: FeniMood; text: string };
 }) {
   const heading = useId();
   const [tip,setTip] = useState(0);
@@ -117,7 +118,7 @@ export function Guide({ screen, moderator = false, navigation = false, feedback 
   function find(index: number) {
     const selector = targets[topic]?.[index];
     if (topic !== start || !selector) return;
-    const root = trigger.current?.closest('dialog') ?? document.querySelector((selector === '.currency-selector' || selector === '.language-selector') ? '.top' : 'main');
+    const root = trigger.current?.closest('dialog') ?? document.querySelector((selector === '.currency-selector' || selector === '.language-selector' || selector === '.market-layout-trigger') ? '.top' : 'main');
     return Array.from(root?.querySelectorAll<HTMLElement>(selector) ?? []).find(el =>
       el.getClientRects().length && !el.closest('[hidden]') && !el.matches(':disabled'));
   }
@@ -148,6 +149,7 @@ export function Guide({ screen, moderator = false, navigation = false, feedback 
           <button aria-label="Sluit uitleg" onClick={() => dialog.current?.close()}><X/></button>
         </header>
         <section>
+          {intro}
           <h2 tabIndex={-1} id={heading}>{entry?.title ?? 'Alle onderwerpen'}</h2>
           {entry ? <ol>{entry.steps.map((step,i) => {
             const el = find(i);

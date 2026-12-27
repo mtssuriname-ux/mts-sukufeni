@@ -1,3 +1,4 @@
+import { HomeCategories } from './CategoryBrowser';
 import { CopyAction, EditableCopy, LayoutHandle } from './SiteCopyEditor';
 import { useT } from './Locale';
 import { ListingViewedCount } from './VisitorCounts';
@@ -5,16 +6,9 @@ import { DisplayPrice, useListingPrices } from './Pricing';
 import { ListingCategoryBadge } from './ListingCategoryBadge';
 import { serviceArtwork } from './serviceArtwork';
 import { useEffect, useState } from 'react';
-import { ArrowRight, CarFront, Clock3, Flame, Heart, House, MapPin, Package, Shirt, Smartphone, Sparkles, Wallet } from 'lucide-react';
+import { ArrowRight, Clock3, Flame, Heart, MapPin, Package, Sparkles, Wallet } from 'lucide-react';
 import { initialDiscovery, type DiscoveryFilters, type DiscoveryPage, type Listing } from './catalog';
 import { call, endpoint } from './client';
-
-export const categoryShortcuts = [
-  { category: 'Elektronica', copyId: 'home-category-electronics', Icon: Smartphone },
-  { category: 'Voertuigen en onderdelen', copyId: 'home-category-cars', Icon: CarFront },
-  { category: 'Wonen', copyId: 'home-category-living', Icon: House },
-  { category: 'Kleding en mode', copyId: 'home-category-clothing', Icon: Shirt },
-] as const;
 
 export function listingPhoto(item: Listing) {
   if (item.category === 'Diensten' && item.has_photo === false) return serviceArtwork(item.subcategory);
@@ -115,13 +109,10 @@ export function DiscoveryHome({ district, userId, refresh, browse, open }: {
 
   return <div className="discovery-home site-layout-home-sections">
     <LayoutHandle region="home-sections" />
+    <HomeCategories browse={browse} />
+    {shelf(groups[1])}
     {shelf(groups[0])}
-    <section className="discovery-categories" aria-labelledby="category-heading">
-      <div className="discovery-heading"><h2 id="category-heading"><EditableCopy id="home-categories" /></h2></div>
-      <div className="site-layout-home-categories"><LayoutHandle region="home-categories" />{categoryShortcuts.map(({ category, copyId, Icon }) =>
-        <CopyAction copyId={copyId} className="secondary" type="button" key={category} onClick={() => browse({ ...initialDiscovery, category })}><Icon aria-hidden /><EditableCopy id={copyId} insideAction /></CopyAction>)}</div>
-    </section>
-    {groups.slice(1).map(shelf)}
+    {groups.slice(2).map(shelf)}
     {pending && !sections.recent && <div className="discovery-placeholder" aria-hidden="true">
       <span className="skeleton-photo" /><span className="skeleton-photo" />
     </div>}

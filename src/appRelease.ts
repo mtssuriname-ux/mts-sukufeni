@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Lange categorienamen blijven volledig leesbaar in de knoppen op Home.',
+    'Op mobiel staan Producten en Diensten samen in een schakelaar boven de bijbehorende categorieën.',
   ],
 };
 

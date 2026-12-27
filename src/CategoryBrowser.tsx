@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CarFront, Camera, ChevronRight, Grid2X2, House, Laptop, Shirt, Smartphone, Truck, Wrench, X } from 'lucide-react';
+import { BriefcaseBusiness, CarFront, Camera, ChevronRight, Grid2X2, House, Laptop, Package, Shirt, Smartphone, Truck, Wrench, X } from 'lucide-react';
 import { CopyAction, EditableCopy, LayoutHandle } from './SiteCopyEditor';
 import { Guide } from './Guide';
 import { categories, initialDiscovery, legacyServiceCategories, serviceCategoryGroups, type DiscoveryFilters } from './catalog';
@@ -102,16 +102,21 @@ function CategoryDialog({ close, choose }: { close: () => void; choose: (filters
 export function HomeCategories({ browse }: { browse: (filters: DiscoveryFilters) => void }) {
   const t = useT();
   const [kind, setKind] = useState<CategoryKind>('products');
+  const shortcuts = useId();
   return <section className="discovery-categories" aria-labelledby="category-heading">
     <div className="discovery-heading">
       <h2 id="category-heading"><EditableCopy id="home-categories" /></h2>
       <CategoryBrowser choose={browse} />
     </div>
-    <div className="segments market-category-tabs" aria-label="Categorieën op de homepage">
-      <button type="button" aria-pressed={kind === 'products'} onClick={() => setKind('products')}>{t('Producten')}</button>
-      <button type="button" aria-pressed={kind === 'services'} onClick={() => setKind('services')}>{t('Diensten')}</button>
+    <div className="segments market-category-tabs" role="group" aria-label={t('Soort categorie')}>
+      <button type="button" aria-controls={shortcuts} aria-pressed={kind === 'products'} onClick={() => setKind('products')}>
+        <Package aria-hidden />{t('Producten')}
+      </button>
+      <button type="button" aria-controls={shortcuts} aria-pressed={kind === 'services'} onClick={() => setKind('services')}>
+        <BriefcaseBusiness aria-hidden />{t('Diensten')}
+      </button>
     </div>
-    <div className="site-layout-home-categories market-category-shortcuts">
+    <div id={shortcuts} className="site-layout-home-categories market-category-shortcuts">
       <LayoutHandle region="home-categories" />
       {kind === 'products' ? productShortcuts.map(({ category, copyId, Icon }) =>
         <CopyAction copyId={copyId} className="secondary" type="button" key={category} onClick={() => browse({ ...initialDiscovery, category })}>

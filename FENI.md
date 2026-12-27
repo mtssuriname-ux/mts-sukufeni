@@ -34,7 +34,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Kies Later of tik op het kruisje om verder te gaan op hetzelfde scherm. Via het belletje kun je het overzicht en Nu vernieuwen opnieuw openen.
 
 ## Categorieën en weergave <!-- category-browser -->
-1. Kies op Home Producten of Diensten. Tik op Alle categorieën om alle groepen te openen.
+1. Wissel op Home bij Ontdek categorieën tussen Producten en Diensten. De bijbehorende categorieën staan direct onder de schakelaar. Tik op Alle categorieën om alle groepen te openen.
 2. Typ in Zoek een categorie bijvoorbeeld fotografie. Kies Fotografie en video om direct dat aanbod te zien. Open Meer filters om de resultaten te verfijnen.
 3. Tik naast het SukuFeni-logo op het schermicoon Weergave. Kies Automatisch, Mobiel of Desktop. Je keuze wordt in deze browser onthouden.
 4. Het getal bij Verkoopkansen toont hoeveel openstaande zoekvragen je kunt bekijken. Open Feni om de introductie te bekijken.

@@ -67,8 +67,15 @@
 .discovery-categories .discovery-heading { flex-wrap: wrap; gap: 0 10px; align-items: center; }
 .discovery-categories .category-browser-open { font-size: .85rem; padding-inline: 4px; gap: 5px; }
 .market-category-tabs { display: inline-flex; width: auto; margin-bottom: 7px; }
-.discovery-categories > .market-category-shortcuts { display: flex; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; }
-.market-category-shortcuts .secondary { flex: 0 0 auto; min-height: 43px; white-space: nowrap; font-size: .86rem; }
+.discovery-categories > .market-category-shortcuts { padding-bottom: 6px; }
+.market-category-shortcuts .secondary { min-width: 0; min-height: 43px; font-size: .86rem; }
+.market-category-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.22;
+}
 .market-category-shortcuts .category-chevron { display: none; }
 .market-category-dialog { max-height: min(85dvh, 760px); }
 .market-category-dialog > label { margin-top: 12px; }
@@ -104,7 +111,7 @@
 :root[data-market-layout="desktop"] .market-home-actions > .opportunities { background: #ffedaf; border: 1px solid #e0c674; }
 :root[data-market-layout="desktop"] .market-home-actions .opportunities small { display: block; }
 :root[data-market-layout="desktop"] .discovery-categories .market-category-shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr)); }
-:root[data-market-layout="desktop"] .market-category-shortcuts .secondary { justify-content: flex-start; min-height: 59px; white-space: normal; }
+:root[data-market-layout="desktop"] .market-category-shortcuts .secondary { justify-content: flex-start; min-height: 59px; }
 :root[data-market-layout="desktop"] .market-category-shortcuts .category-chevron { display: initial; margin-inline-start: auto; }
 :root[data-market-layout="desktop"] .listing-review-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 :root[data-market-layout="desktop"] .listing-review-info { min-width: 0; border: 1px solid #cbded0; border-radius: 19px; background: #fffefa; padding: clamp(10px, 2.4vw, 22px); }

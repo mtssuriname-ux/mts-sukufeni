@@ -7,8 +7,9 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Filter op subcategorie, prijs, conditie en betaalmethode, ook vanuit een advertentie.',
-    'Beheerders zien met iconen wie een profielfoto, bevestigde e-mail en zelf bevestigde naam heeft.',
+    'Ontdek product- en dienstcategorieën op Home, met een teller voor beschikbare verkoopkansen.',
+    'De indeling past zich aan je scherm aan. Via het schermicoon naast het logo kies je zelf je weergave.',
+    'De introductie staat bij Feni en Beheer toont de status van de profielfoto en e-mailbevestiging.',
   ],
 };
 

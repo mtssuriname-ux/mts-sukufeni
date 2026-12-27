@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { Check, Monitor, Smartphone } from 'lucide-react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useT } from './Locale';
 
 const storageKey = 'sukufeni:layout-mode';
@@ -8,6 +9,10 @@ type Mode = typeof choices[number][0];
 
 export function MarketplaceLayout() {
   const t = useT();
+  const id = useId();
+  const group = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>(() => {
     try {
       const saved = localStorage.getItem(storageKey);
@@ -30,14 +35,42 @@ export function MarketplaceLayout() {
     return () => { delete document.documentElement.dataset.marketLayout; };
   }, [active]);
 
-  return <label className="market-layout-choice">
-    <span>{t('Weergave')}</span>
-    <select value={mode} onChange={event => {
-      const value = event.target.value as Mode;
-      setMode(value);
-      try { localStorage.setItem(storageKey, value); } catch { /* The current view still works. */ }
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(event: PointerEvent) {
+      if (event.target instanceof Node && !group.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [open]);
+
+  function choose(value: Mode) {
+    setMode(value);
+    setOpen(false);
+    try { localStorage.setItem(storageKey, value); } catch { /* The current view still works. */ }
+    trigger.current?.focus();
+  }
+
+  const Icon = active === 'desktop' ? Monitor : Smartphone;
+  return <div className="market-layout-choice" ref={group}
+    onBlur={event => {
+      if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    }}
+    onKeyDown={event => {
+      if (event.key !== 'Escape' || !open) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      trigger.current?.focus();
     }}>
-      {choices.map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
-    </select>
-  </label>;
+    <button type="button" className="market-layout-trigger" ref={trigger} aria-label={t('Weergave')}
+      title={t('Weergave')} aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
+      <Icon aria-hidden />
+    </button>
+    <div id={id} className="market-layout-options" role="group" aria-label={t('Weergave')} hidden={!open}>
+      {choices.map(([value, label]) => <button type="button" key={value} aria-pressed={value === mode} onClick={() => choose(value)}>
+        <span>{t(label)}</span>{value === mode && <Check aria-hidden />}
+      </button>)}
+    </div>
+  </div>;
 }

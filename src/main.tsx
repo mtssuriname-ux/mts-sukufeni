@@ -1350,6 +1350,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     <a className="skip" href="#inhoud">{t("Direct naar inhoud")}</a>
     <header className={publicUsername ? "top public-storefront-top" : compactMarketplace ? "top market-compact" : "top"}><div className="brand">
       <button type="button" onClick={() => go('home')} aria-label="SukuFeni home"><span className="mark" aria-hidden><img src="/icons/baiseri-mark.svg" alt="" /></span> SukuFeni</button>
+      <MarketplaceLayout />
       <div className="top-actions">
       {!publicUsername && <>
         <CurrencySelector />
@@ -1361,7 +1362,6 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
       </div>
     </div></header>
     {import.meta.env.VITE_SUKUFENI_REVIEW === '1' && <p className="market-review-banner" role="status">Testomgeving · Voorbeeldgegevens</p>}
-    <div className="market-layout-bar"><MarketplaceLayout /></div>
     {!publicUsername && <ExchangeRateStrip />}
     {!compactMarketplace && <MarketplaceStats />}
     <main className={page === 'admin-users' && canManage ? 'admin-workspace' : undefined} onClick={showPublicProfile} ref={main} id="inhoud" tabIndex={-1}>

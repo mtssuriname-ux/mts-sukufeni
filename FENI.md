@@ -36,7 +36,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 ## Categorieën en weergave <!-- category-browser -->
 1. Kies op Home Producten of Diensten. Tik op Alle categorieën om alle groepen te openen.
 2. Typ in Zoek een categorie bijvoorbeeld fotografie. Kies Fotografie en video om direct dat aanbod te zien. Open Meer filters om de resultaten te verfijnen.
-3. Kies bij Weergave bovenaan Automatisch, Mobiel of Desktop. Je keuze wordt in deze browser onthouden.
+3. Tik naast het SukuFeni-logo op het schermicoon Weergave. Kies Automatisch, Mobiel of Desktop. Je keuze wordt in deze browser onthouden.
 4. Het getal bij Verkoopkansen toont hoeveel openstaande zoekvragen je kunt bekijken. Open Feni om de introductie te bekijken.
 
 ## Foto scannen · Vraagprijs en verkoopkansen <!-- photo-scan -->

@@ -24,13 +24,21 @@
   .top .brand .market-layout-trigger { width: 38px; }
   .top .brand .top-profile > span { display: none; }
 }
+@media (max-width: 410px) {
+  .top .brand:has(.market-layout-trigger) :is(.currency-selector, .language-selector) {
+    width: 53px; padding-inline: 3px; font-size: .78rem;
+  }
+}
 @media (max-width: 360px) {
   .top .brand:has(.market-layout-trigger) { padding-inline: 6px; gap: 3px; }
-  .top .brand:has(.market-layout-trigger) > button:first-child { font-size: 1.03rem; gap: 4px; }
+  .top .brand:has(.market-layout-trigger) > button:first-child { font-size: 1rem; gap: 4px; }
   .top .brand .market-layout-trigger { width: 35px; }
-  .top .brand .top-profile { min-width: 34px; }
-  .top .brand .top-version { flex-basis: 29px; }
-  .top .brand .top-actions { gap: 2px; }
+  .top .brand:has(.market-layout-trigger) .top-profile { min-width: 34px; }
+  .top .brand:has(.market-layout-trigger) .top-version { flex-basis: 29px; }
+  .top .brand:has(.market-layout-trigger) .top-actions { gap: 2px; }
+  .top .brand:has(.market-layout-trigger) :is(.currency-selector, .language-selector) {
+    width: 45px; padding-inline: 2px; font-size: .72rem;
+  }
 }
 .market-review-banner { margin: 0; padding: 5px 14px; background: #fff0b8; color: #563f10; text-align: center; font-weight: 700; font-size: .83rem; }
 .market-home-opening { display: grid; gap: 10px; margin-bottom: 14px; }

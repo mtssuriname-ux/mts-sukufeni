@@ -1,10 +1,12 @@
 import { LogOut, Pencil, ShieldCheck, UserRound } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useT } from './Locale';
 import { CopyAction, EditableCopy } from './SiteCopyEditor';
 
-export function ProfileQuickMenu({ signedIn, active, count, signingOut, view, edit, manage, logout }: {
-  signedIn: boolean; active: boolean; count: number; signingOut: boolean;
+export type ProfileNotice = { id: string; label: ReactNode; icon: ReactNode; count: number; open: () => void };
+
+export function ProfileQuickMenu({ signedIn, active, notices, signingOut, view, edit, manage, logout }: {
+  signedIn: boolean; active: boolean; notices: ProfileNotice[]; signingOut: boolean;
   view: () => void; edit: () => void; manage?: () => void; logout: () => void;
 }) {
   const t = useT();
@@ -13,6 +15,7 @@ export function ProfileQuickMenu({ signedIn, active, count, signingOut, view, ed
   const group = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const visible = open && signedIn;
+  const count = notices.reduce((total, item) => total + item.count, 0);
 
   useEffect(() => {
     if (!visible) return;
@@ -44,11 +47,19 @@ export function ProfileQuickMenu({ signedIn, active, count, signingOut, view, ed
       onClick={() => signedIn ? setOpen(value => !value) : view()}
       aria-current={!signedIn && active ? 'page' : undefined}
       aria-busy={signingOut || undefined} aria-expanded={signedIn ? visible : undefined} aria-controls={signedIn ? id : undefined}
-      labelSuffix={signedIn && count ? ', ' + count : ''}>
+      labelSuffix={signedIn && count ? ', ' + count + (count === 1 ? ' nieuwe melding' : ' nieuwe meldingen') : ''}>
       <UserRound aria-hidden /><EditableCopy id={copyId} insideAction />
       {signedIn && count > 0 && <b className="profile-count top-profile-count" aria-hidden="true">{count > 99 ? '99+' : count}</b>}
     </CopyAction>
     {signedIn && <div id={id} className="profile-quick-options" hidden={!visible}>
+      {notices.length > 0 && <section className="profile-quick-notices" aria-labelledby={id + '-notices'}>
+        <h2 id={id + '-notices'}>{t('Nieuwe meldingen')}</h2>
+        {notices.map(notice => <button type="button" className="profile-quick-notice" key={notice.id} onClick={() => choose(notice.open)}>
+          {notice.icon}<span className="profile-quick-notice-label">{notice.label}</span>
+          <b className="profile-count" aria-label={notice.count + ' nieuw'}>{notice.count > 99 ? '99+' : notice.count}</b>
+        </button>)}
+      </section>}
+
       <button type="button" aria-current={active ? 'page' : undefined} onClick={() => choose(view)}>
         <UserRound aria-hidden />{t('Profiel bekijken')}
       </button>

@@ -1,3 +1,4 @@
+import { fullNameError, hasFullName } from './fullName';
 import { CategoryBrowser } from './CategoryBrowser';
 import { MarketplaceLayout } from './MarketplaceLayout';
 import './responsive-market.css';
@@ -52,7 +53,7 @@ import { SearchFeed, type FeedAction } from './SearchFeed';
 import { DiscoveryHome, listingPhoto, rememberListing } from './Discovery';
 import { ListingPhoto } from './ListingPhoto';
 import { Notifications } from './Notifications';
-import { ProfileQuickMenu } from './ProfileQuickMenu';
+import { ProfileQuickMenu, type ProfileNotice } from './ProfileQuickMenu';
 import { ProfileSettings, type ProfileDetails } from './ProfileSettings';
 import { disableCurrentPush, PushSettings } from './PushSettings';
 import { registerWebWorker, useOffline } from './offline';
@@ -185,7 +186,13 @@ function Account({ onUser, startRegister = false, rafflePromo }: {
     const form = new FormData(event.currentTarget);
     const details = { email: String(form.get('email') ?? '').trim(), password: String(form.get('password') ?? '') };
     if (register && registerStep === 1) {
-      setAccount({ ...details, name: String(form.get('name')).trim(), username: String(form.get('username')).trim() });
+      const name = String(form.get('name')).trim();
+      if (!hasFullName(name)) {
+        setError(t(fullNameError));
+        event.currentTarget.querySelector<HTMLInputElement>('input[name="name"]')?.focus();
+        return;
+      }
+      setAccount({ ...details, name, username: String(form.get('username')).trim() });
       changeRegisterStep(2); return;
     }
     setBusy(true);
@@ -1056,6 +1063,8 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
 
   const offline = useOffline();
   const [pushView] = useState(() => new URLSearchParams(window.location.search).get('view'));
+  const officialNameEntry = pushView === 'officiele-naam';
+  const pushSettingsEntry = pushView === 'pushmeldingen';
   const appearanceEntry = pushView === 'profielfoto';
   const referralEntry = pushView === 'uitnodigingsactie';
   const verifyEmailEntry = pushView === 'bevestig-email';
@@ -1088,7 +1097,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   });
   const sharedSelection = useMemo(() => sharedId ? { id: sharedId, kind: 'listing' as const } : undefined, [sharedId]);
   const [sharedRegister, setSharedRegister] = useState(false);
-  const [page, setPage] = useState<Page>(() => appearanceEntry ? 'profile-edit' : exampleProfile || verifyEmailEntry || referralEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : adminPushSection ? 'admin-users' : 'home');
+  const [page, setPage] = useState<Page>(() => pushSettingsEntry ? 'push' : appearanceEntry || officialNameEntry ? 'profile-edit' : exampleProfile || verifyEmailEntry || referralEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : adminPushSection ? 'admin-users' : 'home');
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
@@ -1105,7 +1114,6 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const [opportunityTotal, setOpportunityTotal] = useState<number>();
   const [counts,setCounts]=useState<Record<string,number>>({});
   const [mineSelection,setMineSelection]=useState<string>();
-  const activityCount = alertTabs.reduce((total,{id}) => total + (counts[id] ?? 0), counts.registrations ?? 0);
   useEffect(()=>setCounts({}),[user?.id]);
   useEffect(()=>{
     if(!preview && android && user)void phone.reconnect({owner:user.id}).catch(()=>{});
@@ -1287,6 +1295,15 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   }
 
   const canManage = !!user && user.emailVerified === true && profile?.owner_id === user.id && profile.admin === true;
+  const profileNotices: ProfileNotice[] = alertTabs.flatMap(({ id, copyId, Icon }) => {
+    const count = counts[id] ?? 0;
+    return count > 0 ? [{ id, count, label: <EditableCopy id={copyId} insideAction />,
+      icon: <Icon aria-hidden />, open: () => openAlerts(id) }] : [];
+  });
+  if (canManage && counts.registrations > 0) profileNotices.push({
+    id: 'registrations', label: t('Nieuwe registraties'), icon: <UserRoundPlus aria-hidden />,
+    count: counts.registrations, open: () => go('admin-users', 'registrations'),
+  });
   const homeVisible = page === 'home' && !homeListing && !publicUsername && !authDialog;
   const onHome = homeVisible && !pushView;
   useEffect(() => {
@@ -1358,7 +1375,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         <ReleaseNotes showInstalledNotes={loaded && onHome && (!welcomeVisit || !!user)} offline={offline} />
       </>}
       <ProfileQuickMenu key={user?.id ?? 'guest'} signedIn={!!user} active={page === 'profile' && !publicUsername}
-        count={activityCount} signingOut={signingOut} view={() => go('profile')} edit={() => go('profile-edit')} manage={canManage ? () => go('admin-users') : undefined} logout={() => void logout()} />
+        notices={profileNotices} signingOut={signingOut} view={() => go('profile')} edit={() => go('profile-edit')} manage={canManage ? () => go('admin-users') : undefined} logout={() => void logout()} />
       </div>
     </div></header>
     {import.meta.env.VITE_SUKUFENI_REVIEW === '1' && <p className="market-review-banner" role="status">Testomgeving · Voorbeeldgegevens</p>}
@@ -1527,10 +1544,13 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Profiel bewerken' }]} />
           {profileError && <p className="error" role="alert">{profileError}</p>}
           {raffleReturn.current==='profile-edit' && <button className="text-button back" onClick={()=>go('kerstloting')}>Terug naar Kerstloting</button>}
-          <ProfileSettings startAppearance={appearanceEntry || raffleReturn.current==='profile-edit'}
+          <ProfileSettings focusName={officialNameEntry} startAppearance={appearanceEntry || raffleReturn.current==='profile-edit'}
             onAppearanceBack={raffleReturn.current==='profile-edit' ? ()=>go('kerstloting') : undefined} profile={profile ?? { name: user.name, username: '', district: '' }} email={user.email}
             onSave={details => { setProfile(details); setUser(current => current ? { ...current, name: details.name } : current); setProfileError(''); }} />
         </>}
+        {page === 'push' && loaded && !user && <><Breadcrumb trail={[homeCrumb, { label: 'Pushmeldingen' }]} />
+          <p>Log in om pushmeldingen op dit apparaat in te schakelen.</p>
+          <Account rafflePromo={showRafflePromo} onUser={next => setUser(next)} /></>}
         {page === 'push' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Pushmeldingen' }]} />
           {android?<AndroidAlerts owner={user.id}/>:<PushSettings />}

@@ -12,11 +12,15 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!);
 const verifyUrl = marketplaceUrl + '?view=bevestig-email';
 const photoUrl = marketplaceUrl + '?view=profielfoto';
+const nameUrl = marketplaceUrl + '?view=officiele-naam';
+const pushUrl = marketplaceUrl + '?view=pushmeldingen';
 const campaignUrl = marketplaceUrl + '?view=uitnodigingsactie';
 const subjects = {
   verification: 'Welkom bij SukuFeni! Bevestig je e-mailadres',
   photo: 'Maak je SukuFeni-profiel herkenbaar met een foto',
   campaign: 'Doe mee aan de SukuFeni Uitnodigingsactie',
+  name: 'Wil je je volledige naam aanvullen voor de SukuFeni-acties?',
+  push: 'Ontvang SukuFeni-meldingen op je apparaat',
   combined: 'Maak je SukuFeni-profiel klaar en doe mee aan de actie',
 } as const;
 
@@ -38,6 +42,18 @@ function reminderMessage(name: string, kind: ReminderKind, verified: boolean, ha
       'Met een duidelijke profielfoto herkennen mensen je makkelijker op SukuFeni. Open je profiel, kies Bewerken en voeg je foto toe.',
     ],
   });
+  if (kind === 'name') steps.push({
+    label: 'Pas je volledige naam aan', url: nameUrl, copy: [
+      'Doe je mee aan een actie op SukuFeni? Vul dan bij Profiel bewerken je echte voornaam en achternaam in en sla je profiel op. Je openbare gebruikersnaam mag je gewoon houden.',
+      'Op de dag dat we de winnaars kiezen, controleren we de naam van de winnaar. Als de naam op het account niet overeenkomt bij die controle, is de winst ongeldig. Kijk daarom nu even of je naam klopt.',
+    ],
+  });
+  if (kind === 'push') steps.push({
+    label: 'Open Pushmeldingen', url: pushUrl, copy: [
+      'Wil je een seintje bij een nieuw bericht, een passende advertentie of een verkoopkans? Zet dan pushmeldingen aan op het toestel waarop je SukuFeni gebruikt.',
+      'Log in, kies welke meldingen je wilt en tik op Schakel pushmeldingen in. Gebruik je de Android-app? Open daar Profiel → Meer → Pushmeldingen en kies Meldingen inschakelen. Geef toestemming wanneer je toestel of browser daarom vraagt.',
+    ],
+  });
   if ((kind === 'campaign' || kind === 'combined') && closesAt) {
     const deadline = new Intl.DateTimeFormat('nl-SR', {
       timeZone: 'America/Paramaribo', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
@@ -47,7 +63,8 @@ function reminderMessage(name: string, kind: ReminderKind, verified: boolean, ha
       'De drie deelnemers met de meeste geldige aanmeldingen winnen ' + referralPrizes.map(amount => 'SRD ' + amount).join(', ').replace(/, ([^,]+)$/, ' of $1') + '.',
     ] });
   }
-  const text = [greeting, ...steps.flatMap(step => [step.label + '\n' + step.url, ...step.copy]), realName, closing].join('\n\n');
+  const includesPrizeInfo = kind !== 'push' && kind !== 'name';
+  const text = [greeting, ...steps.flatMap(step => [step.label + '\n' + step.url, ...step.copy]), ...(includesPrizeInfo ? [realName] : []), closing].join('\n\n');
   const paragraphs = (lines: string[]) => lines.map(line =>
     '<p style="line-height:1.55">' + escapeHtml(line).replaceAll('\n', '<br>') + '</p>').join('');
   return {
@@ -58,7 +75,7 @@ function reminderMessage(name: string, kind: ReminderKind, verified: boolean, ha
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;background:#fff;border-radius:14px">
 <tr><td style="padding:20px;background:#19563e;color:#fff;font-weight:bold;font-size:22px">SukuFeni</td></tr>
 <tr><td style="padding:20px"><h1 style="font-size:24px">${escapeHtml(greeting)}</h1>${steps.map(step => `<p><a href="${step.url}" style="display:inline-block;background:#19563e;color:#fff;padding:12px 16px;border-radius:8px;font-weight:bold">${escapeHtml(step.label)}</a></p>${paragraphs(step.copy)}`).join('')}
-<p style="font-weight:bold;line-height:1.55">${escapeHtml(realName)}</p>${paragraphs([closing])}</td></tr></table></td></tr></table></body></html>`,
+${includesPrizeInfo ? `<p style="font-weight:bold;line-height:1.55">${escapeHtml(realName)}</p>` : ''}${paragraphs([closing])}</td></tr></table></td></tr></table></body></html>`,
   };
 }
 
@@ -66,6 +83,7 @@ export async function verificationReminder(sql: Sql, id: string, actor: string, 
   const [account] = await sql`
     SELECT u.email, u.name, u."emailVerified" AS verified,
       (a.avatar_path IS NOT NULL) AS "hasPhoto",
+      EXISTS (SELECT FROM public.push_devices d WHERE d.owner_id=u.id::text) AS "hasPushDevice",
       coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires" > now()), false) AS blocked,
       r.sent_at::text AS "sentAt", coalesce(r.sent_at > now() - interval '24 hours', false) AS cooldown,
       coalesce(r.locked_until > now(), false) AS locked, v.reminder,
@@ -77,10 +95,12 @@ export async function verificationReminder(sql: Sql, id: string, actor: string, 
     LEFT JOIN public.market_profile_appearance a ON a.user_id=u.id
     LEFT JOIN public.market_verification_reminder_status v ON v.user_id = u.id
     WHERE u.id = ${id}::uuid
-  ` as { name: string; email: string; verified: boolean; hasPhoto: boolean; blocked: boolean; sentAt: string | null; cooldown: boolean; locked: boolean; reminder: unknown; closesAt: string | null }[];
+  ` as { name: string; email: string; verified: boolean; hasPhoto: boolean; hasPushDevice: boolean; blocked: boolean; sentAt: string | null; cooldown: boolean; locked: boolean; reminder: unknown; closesAt: string | null }[];
   if (!account) return fail('Account niet gevonden.', 404);
   if (kind === 'verification' && account.verified) return fail('Dit e-mailadres is al bevestigd.', 409);
   if (kind === 'photo' && account.hasPhoto) return fail('Dit profiel heeft al een profielfoto.', 409);
+  if (kind === 'push' && account.hasPushDevice)
+    return fail('Dit account heeft al een apparaat voor pushmeldingen geregistreerd.', 409);
   if ((kind === 'campaign' || kind === 'combined') && !account.closesAt)
     return fail('Er is voor dit account momenteel geen actieve Uitnodigingsactie.', 409);
   if (account.blocked) return fail('Dit account is geblokkeerd.', 409);
@@ -106,6 +126,7 @@ export async function verificationReminder(sql: Sql, id: string, actor: string, 
     WHERE u.id = ${id}::uuid AND u.email = ${email}
       AND (${kind} NOT IN ('verification','combined') OR u."emailVerified" = ${account.verified})
       AND (${kind} NOT IN ('photo','combined') OR (a.avatar_path IS NOT NULL) = ${account.hasPhoto})
+      AND (${kind} <> 'push' OR NOT EXISTS (SELECT FROM public.push_devices d WHERE d.owner_id=u.id::text))
       AND NOT coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires" > now()), false)
       AND public.market_management_role(${actor}::uuid) IS NOT NULL
     ON CONFLICT (user_id) DO UPDATE SET

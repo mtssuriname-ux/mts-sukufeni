@@ -92,6 +92,7 @@ export function ReferralPanel({ username, email, emailVerified, initiallyOpen = 
       <h3>Ranglijst</h3><Standings data={data} />
       <details className="referral-rules"><summary>Hoe telt een aanmelding?</summary>
         <p>Een nieuw account kan één keer meetellen. De laatst geopende uitnodigingslink in dezelfde browser telt. Het nieuwe account moet tijdens de actie zijn gemaakt en het e-mailadres vóór sluiting hebben bevestigd.</p>
+        <p>Gebruik je volledige, echte naam in je account. Op de dag dat we de winnaars kiezen, controleren we hun naam. Als de naam op je account bij de controle niet overeenkomt, is je winst ongeldig.</p>
         <p>Dubbele, eigen en uitgesloten accounts tellen niet mee. Bij gelijke aantallen gaat degene voor die dat aantal geldige aanmeldingen eerder bereikte. De uitslag is definitief na controle.</p>
       </details>
     </div>

@@ -1,8 +1,9 @@
+import { fullNameError, hasFullName } from './fullName';
 import { useT } from './Locale';
 import { ImagePlus } from 'lucide-react';
 import { ProfileAppearanceEditor } from './ProfileAppearance';
 import { say } from './Feni';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { districts } from './catalog';
 import { call, errorText, post } from './client';
 import { Options } from './Seller';
@@ -11,12 +12,13 @@ import { blankBusiness, type BusinessInfo } from './marketplace';
 
 export type ProfileDetails = { owner_id?: string; admin?: boolean; name: string; username: string; district: string; business?: BusinessInfo | null };
 
-export function ProfileSettings({ profile, email, onSave, startAppearance = false, onAppearanceBack }: {
-  startAppearance?: boolean; onAppearanceBack?: () => void;
+export function ProfileSettings({ profile, email, onSave, startAppearance = false, onAppearanceBack, focusName = false }: {
+  focusName?: boolean; startAppearance?: boolean; onAppearanceBack?: () => void;
   profile: ProfileDetails; email: string; onSave: (profile: ProfileDetails) => void;
 }) {
   const t = useT();
   const [editAppearance, setEditAppearance] = useState(startAppearance);
+  const nameField = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(profile.name);
   const [username, setUsername] = useState(profile.username);
   const [district, setDistrict] = useState(profile.district);
@@ -31,8 +33,15 @@ export function ProfileSettings({ profile, email, onSave, startAppearance = fals
     setIsBusiness(!!profile.business); setBusiness(profile.business ?? blankBusiness); setConfirmed(!!profile.business);
   }, [profile.name, profile.username, profile.district, profile.business]);
 
+  useEffect(() => { if (focusName) nameField.current?.focus(); }, [focusName]);
+
   async function save(event: FormEvent) {
     event.preventDefault();
+    if (name.trim() !== profile.name && !hasFullName(name)) {
+      setError(t(fullNameError));
+      nameField.current?.focus();
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -63,9 +72,9 @@ export function ProfileSettings({ profile, email, onSave, startAppearance = fals
         onChange={event => { setUsername(event.target.value); }} />
         <small className="field-hint">Dit zien anderen bij je advertenties en gesprekken.</small>
       </label>
-      <label>Officiële naam<input name="name" autoComplete="name" required maxLength={60}
+      <label>Officiële naam<input ref={nameField} name="name" autoComplete="name" required maxLength={60}
         value={name} onChange={event => setName(event.target.value)} />
-        <small className="field-hint">Gebruik je echte naam om mee te dingen naar prijzen bij acties in de SukuFeni-groep. Je openbare gebruikersnaam blijft apart.</small>
+        <small className="field-hint">Vul je echte voornaam en achternaam in, met minstens twee woorden. Bij winst controleren we of de naam bij je account klopt. Je openbare gebruikersnaam blijft apart.</small>
       </label>
       <label>District (optioneel)<select value={district} onChange={event => { setDistrict(event.target.value); }}>
         <Options choices={districts} empty="Selecteer een district" />

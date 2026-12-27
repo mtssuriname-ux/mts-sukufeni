@@ -1056,7 +1056,6 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
 
   const offline = useOffline();
   const [pushView] = useState(() => new URLSearchParams(window.location.search).get('view'));
-  
   const appearanceEntry = pushView === 'profielfoto';
   const referralEntry = pushView === 'uitnodigingsactie';
   const verifyEmailEntry = pushView === 'bevestig-email';
@@ -1288,9 +1287,10 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   }
 
   const canManage = !!user && user.emailVerified === true && profile?.owner_id === user.id && profile.admin === true;
-  const onHome = page === 'home' && !homeListing && !publicUsername && !authDialog && !pushView;
+  const homeVisible = page === 'home' && !homeListing && !publicUsername && !authDialog;
+  const onHome = homeVisible && !pushView;
   useEffect(() => {
-    if (!onHome || offline) return;
+    if (!homeVisible || offline) return;
     let controller: AbortController | undefined;
     function load() {
       controller?.abort();
@@ -1309,7 +1309,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
       window.removeEventListener('baiseri-refresh', load);
       window.removeEventListener('focus', load);
     };
-  }, [onHome, offline, user?.id, homeRefresh]);
+  }, [homeVisible, offline, user?.id, homeRefresh]);
   const guestOnHome = loaded && guestConfirmed && !offline && !user && onHome;
   const showRafflePoster = guestOnHome && raffleStatus === 'open' && offerRafflePoster;
   const showAccountWelcome = guestOnHome && !showRafflePoster && welcomeVisit && !welcomeDismissed;

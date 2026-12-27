@@ -8,7 +8,8 @@ export const appRelease: AppRelease = {
   version,
   changes: [
     'Het profielmenu laat per onderdeel zien waar nieuwe meldingen vandaan komen.',
-    'Beheerders kunnen een e-mailherinnering sturen om pushmeldingen in te schakelen.',
+    'Beheerders kunnen per gebruiker een herinnering sturen voor pushmeldingen of een volledige naam.',
+    'Een nieuw account vraagt om een volledige naam met minstens twee woorden.',
   ],
 };
 

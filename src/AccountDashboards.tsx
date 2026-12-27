@@ -562,6 +562,7 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
             <option value="unverified">Niet geverifieerd</option>
             <option value="no-photo">Profielfoto ontbreekt</option>
             <option value="no-push">Geen pushapparaat geregistreerd</option>
+            <option value="incomplete-name">Naam heeft minder dan twee woorden</option>
             <option value="admin">Beheerders</option>
           </select></label>
           <label>Sorteren op<select value={sort} onChange={event => { setSort(event.target.value); setPage(0); }}>

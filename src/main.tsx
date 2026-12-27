@@ -1,3 +1,4 @@
+import { fullNameError, hasFullName } from './fullName';
 import { CategoryBrowser } from './CategoryBrowser';
 import { MarketplaceLayout } from './MarketplaceLayout';
 import './responsive-market.css';
@@ -185,7 +186,13 @@ function Account({ onUser, startRegister = false, rafflePromo }: {
     const form = new FormData(event.currentTarget);
     const details = { email: String(form.get('email') ?? '').trim(), password: String(form.get('password') ?? '') };
     if (register && registerStep === 1) {
-      setAccount({ ...details, name: String(form.get('name')).trim(), username: String(form.get('username')).trim() });
+      const name = String(form.get('name')).trim();
+      if (!hasFullName(name)) {
+        setError(t(fullNameError));
+        event.currentTarget.querySelector<HTMLInputElement>('input[name="name"]')?.focus();
+        return;
+      }
+      setAccount({ ...details, name, username: String(form.get('username')).trim() });
       changeRegisterStep(2); return;
     }
     setBusy(true);
@@ -1056,6 +1063,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
 
   const offline = useOffline();
   const [pushView] = useState(() => new URLSearchParams(window.location.search).get('view'));
+  const officialNameEntry = pushView === 'officiele-naam';
   const pushSettingsEntry = pushView === 'pushmeldingen';
   const appearanceEntry = pushView === 'profielfoto';
   const referralEntry = pushView === 'uitnodigingsactie';
@@ -1089,7 +1097,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   });
   const sharedSelection = useMemo(() => sharedId ? { id: sharedId, kind: 'listing' as const } : undefined, [sharedId]);
   const [sharedRegister, setSharedRegister] = useState(false);
-  const [page, setPage] = useState<Page>(() => pushSettingsEntry ? 'push' : appearanceEntry ? 'profile-edit' : exampleProfile || verifyEmailEntry || referralEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : adminPushSection ? 'admin-users' : 'home');
+  const [page, setPage] = useState<Page>(() => pushSettingsEntry ? 'push' : appearanceEntry || officialNameEntry ? 'profile-edit' : exampleProfile || verifyEmailEntry || referralEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : adminPushSection ? 'admin-users' : 'home');
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
@@ -1536,7 +1544,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Profiel bewerken' }]} />
           {profileError && <p className="error" role="alert">{profileError}</p>}
           {raffleReturn.current==='profile-edit' && <button className="text-button back" onClick={()=>go('kerstloting')}>Terug naar Kerstloting</button>}
-          <ProfileSettings startAppearance={appearanceEntry || raffleReturn.current==='profile-edit'}
+          <ProfileSettings focusName={officialNameEntry} startAppearance={appearanceEntry || raffleReturn.current==='profile-edit'}
             onAppearanceBack={raffleReturn.current==='profile-edit' ? ()=>go('kerstloting') : undefined} profile={profile ?? { name: user.name, username: '', district: '' }} email={user.email}
             onSave={details => { setProfile(details); setUser(current => current ? { ...current, name: details.name } : current); setProfileError(''); }} />
         </>}

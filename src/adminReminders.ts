@@ -3,6 +3,7 @@ export const reminderLabels = {
   photo: 'Profielfoto toevoegen',
   campaign: 'Meedoen aan de actie',
   push: 'Pushmeldingen inschakelen',
+  name: 'Volledige naam aanvullen',
   combined: 'Alles in één',
 } as const;
 

@@ -160,7 +160,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 4. Geen toegang? Kies Wachtwoord vergeten? om een herstelcode per e-mail te ontvangen. Onder het formulier staan Privacy bij SukuFeni en Gebruiksvoorwaarden.
 
 ## Account aanmaken <!-- register -->
-1. Vul je officiële naam en e-mailadres in. Kies een openbare gebruikersnaam en een wachtwoord van minstens acht tekens.
+1. Vul bij Volledige naam je echte voor- en achternaam in, met minstens twee woorden. Vul je e-mailadres in. Kies een openbare gebruikersnaam en een wachtwoord van minstens acht tekens.
 2. Kies Particulier of Ondernemer / professional en tik op Verder.
 3. Vul als ondernemer je bedrijfsnaam in. Voeg eventueel een zakelijk contactnummer, Facebookpagina of website toe. Vink aan dat SukuFeni deze bedrijfsgegevens openbaar mag tonen.
 4. Open Privacy bij SukuFeni en Gebruiksvoorwaarden onderaan. Beide teksten staan onder de naam SukuFeni. Bevestig je akkoord en kies Account aanmaken.
@@ -283,11 +283,12 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 2. Kies bij een actieve advertentie Bekijk openbare advertentie om de openbare pagina in een nieuw tabblad te openen. Kies Advertentie sluiten om terug te gaan naar het account.
 
 ## E-mailherinnering sturen <!-- admin-reminder -->
-1. Kies Herinnering sturen bij een gebruiker. Kies bij Soort herinnering voor E-mail bevestigen, Profielfoto toevoegen, Meedoen aan de actie, Pushmeldingen inschakelen of Alles in één.
+1. Kies Herinnering sturen bij een gebruiker. Kies bij Soort herinnering voor E-mail bevestigen, Profielfoto toevoegen, Meedoen aan de actie, Pushmeldingen inschakelen, Volledige naam aanvullen of Alles in één.
 2. Bekijk Aan, Onderwerp en het bericht. Alles in één neemt de nog ontbrekende profielstappen en de uitnodiging mee. De actieopties werken bij een open actie voor accounts die mogen meedoen.
 3. Kies Verstuur herinnering. Via Herinnering bekijken zie je de status en wanneer je opnieuw kunt sturen. Er is een wachttijd van 24 uur per gebruiker.
 4. De herinneringen voor profiel en actie vragen de gebruiker om de echte naam voor het account in te vullen om in aanmerking te komen voor groepsprijzen. De winnaar wordt per actie bepaald op basis van de afgesproken criteria, bijvoorbeeld de beste advertentie. De openbare gebruikersnaam blijft apart.
 5. Kies bij Gebruikers de filter Geen pushapparaat geregistreerd om gebruikers voor de pushherinnering te vinden. De mail opent Pushmeldingen. De gebruiker kiest zelf welke meldingen aan mogen.
+6. Kies Naam heeft minder dan twee woorden om korte namen op te zoeken. Volledige naam aanvullen opent Profiel bewerken. De mail legt uit dat winst ongeldig is als de naam bij de controle op de dag van de selectie niet klopt.
 
 ## Beheerdersrol <!-- admin-role -->
 1. Log in als superbeheerder. Open Beheer → Gebruikers en kies een bevestigd, actief account.

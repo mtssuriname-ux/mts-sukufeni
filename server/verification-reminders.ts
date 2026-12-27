@@ -12,12 +12,14 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!);
 const verifyUrl = marketplaceUrl + '?view=bevestig-email';
 const photoUrl = marketplaceUrl + '?view=profielfoto';
+const nameUrl = marketplaceUrl + '?view=officiele-naam';
 const pushUrl = marketplaceUrl + '?view=pushmeldingen';
 const campaignUrl = marketplaceUrl + '?view=uitnodigingsactie';
 const subjects = {
   verification: 'Welkom bij SukuFeni! Bevestig je e-mailadres',
   photo: 'Maak je SukuFeni-profiel herkenbaar met een foto',
   campaign: 'Doe mee aan de SukuFeni Uitnodigingsactie',
+  name: 'Wil je je volledige naam aanvullen voor de SukuFeni-acties?',
   push: 'Ontvang SukuFeni-meldingen op je apparaat',
   combined: 'Maak je SukuFeni-profiel klaar en doe mee aan de actie',
 } as const;
@@ -40,6 +42,12 @@ function reminderMessage(name: string, kind: ReminderKind, verified: boolean, ha
       'Met een duidelijke profielfoto herkennen mensen je makkelijker op SukuFeni. Open je profiel, kies Bewerken en voeg je foto toe.',
     ],
   });
+  if (kind === 'name') steps.push({
+    label: 'Pas je volledige naam aan', url: nameUrl, copy: [
+      'Doe je mee aan een actie op SukuFeni? Vul dan bij Profiel bewerken je echte voornaam en achternaam in en sla je profiel op. Je openbare gebruikersnaam mag je gewoon houden.',
+      'Op de dag dat we de winnaars kiezen, controleren we de naam van de winnaar. Als de naam op het account niet overeenkomt bij die controle, is de winst ongeldig. Kijk daarom nu even of je naam klopt.',
+    ],
+  });
   if (kind === 'push') steps.push({
     label: 'Open Pushmeldingen', url: pushUrl, copy: [
       'Wil je een seintje bij een nieuw bericht, een passende advertentie of een verkoopkans? Zet dan pushmeldingen aan op het toestel waarop je SukuFeni gebruikt.',
@@ -55,7 +63,8 @@ function reminderMessage(name: string, kind: ReminderKind, verified: boolean, ha
       'De drie deelnemers met de meeste geldige aanmeldingen winnen ' + referralPrizes.map(amount => 'SRD ' + amount).join(', ').replace(/, ([^,]+)$/, ' of $1') + '.',
     ] });
   }
-  const text = [greeting, ...steps.flatMap(step => [step.label + '\n' + step.url, ...step.copy]), ...(kind === 'push' ? [] : [realName]), closing].join('\n\n');
+  const includesPrizeInfo = kind !== 'push' && kind !== 'name';
+  const text = [greeting, ...steps.flatMap(step => [step.label + '\n' + step.url, ...step.copy]), ...(includesPrizeInfo ? [realName] : []), closing].join('\n\n');
   const paragraphs = (lines: string[]) => lines.map(line =>
     '<p style="line-height:1.55">' + escapeHtml(line).replaceAll('\n', '<br>') + '</p>').join('');
   return {
@@ -66,7 +75,7 @@ function reminderMessage(name: string, kind: ReminderKind, verified: boolean, ha
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;background:#fff;border-radius:14px">
 <tr><td style="padding:20px;background:#19563e;color:#fff;font-weight:bold;font-size:22px">SukuFeni</td></tr>
 <tr><td style="padding:20px"><h1 style="font-size:24px">${escapeHtml(greeting)}</h1>${steps.map(step => `<p><a href="${step.url}" style="display:inline-block;background:#19563e;color:#fff;padding:12px 16px;border-radius:8px;font-weight:bold">${escapeHtml(step.label)}</a></p>${paragraphs(step.copy)}`).join('')}
-${kind === 'push' ? '' : `<p style="font-weight:bold;line-height:1.55">${escapeHtml(realName)}</p>`}${paragraphs([closing])}</td></tr></table></td></tr></table></body></html>`,
+${includesPrizeInfo ? `<p style="font-weight:bold;line-height:1.55">${escapeHtml(realName)}</p>` : ''}${paragraphs([closing])}</td></tr></table></td></tr></table></body></html>`,
   };
 }
 

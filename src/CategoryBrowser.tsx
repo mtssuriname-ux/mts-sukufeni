@@ -115,10 +115,10 @@ export function HomeCategories({ browse }: { browse: (filters: DiscoveryFilters)
       <LayoutHandle region="home-categories" />
       {kind === 'products' ? productShortcuts.map(({ category, copyId, Icon }) =>
         <CopyAction copyId={copyId} className="secondary" type="button" key={category} onClick={() => browse({ ...initialDiscovery, category })}>
-          <Icon aria-hidden /><EditableCopy id={copyId} insideAction /><ChevronRight className="category-chevron" aria-hidden />
+          <Icon aria-hidden /><span className="market-category-label"><EditableCopy id={copyId} insideAction /></span><ChevronRight className="category-chevron" aria-hidden />
         </CopyAction>) : serviceShortcuts.map(({ title, Icon, ...scope }) =>
         <button className="secondary" type="button" key={title} onClick={() => browse({ ...initialDiscovery, category: 'Diensten', ...scope })}>
-          <Icon aria-hidden />{t(title)}<ChevronRight className="category-chevron" aria-hidden />
+          <Icon aria-hidden /><span className="market-category-label">{t(title)}</span><ChevronRight className="category-chevron" aria-hidden />
         </button>)}
     </div>
   </section>;

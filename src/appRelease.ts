@@ -7,9 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Het profielmenu laat per onderdeel zien waar nieuwe meldingen vandaan komen.',
-    'Beheerders kunnen per gebruiker een herinnering sturen voor pushmeldingen of een volledige naam.',
-    'Een nieuw account vraagt om een volledige naam met minstens twee woorden.',
+    'Lange categorienamen blijven volledig leesbaar in de knoppen op Home.',
   ],
 };
 

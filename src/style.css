@@ -712,6 +712,16 @@ textarea {
 .profile-quick-options button[aria-current="page"] { background: #edf4ee; }
 .profile-quick-options button:focus-visible { outline-color: var(--green); }
 .profile-quick-options button svg { width: 1em; height: 1em; flex: none; }
+.profile-quick-notices {
+  padding-bottom: .28rem;
+  margin-bottom: .28rem;
+  border-bottom: 1px solid #d7e7dc;
+}
+.profile-quick-notices h2 {
+  margin: 0; padding: .35rem .65rem .1rem; color: #405b4b; font-size: .8rem;
+}
+.profile-quick-notice-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.profile-quick-notice .profile-count { box-shadow: none; }
 .brand .top-profile[aria-current="page"] { background-color: #ffffff30; }
 @media (max-width: 390px) {
   .top .brand { padding-inline: 12px; }

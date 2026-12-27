@@ -7,9 +7,8 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Ontdek product- en dienstcategorieën op Home, met een teller voor beschikbare verkoopkansen.',
-    'De indeling past zich aan je scherm aan. Via het schermicoon naast het logo kies je zelf je weergave.',
-    'De introductie staat bij Feni en Beheer toont de status van de profielfoto en e-mailbevestiging.',
+    'Het profielmenu laat per onderdeel zien waar nieuwe meldingen vandaan komen.',
+    'Beheerders kunnen een e-mailherinnering sturen om pushmeldingen in te schakelen.',
   ],
 };
 

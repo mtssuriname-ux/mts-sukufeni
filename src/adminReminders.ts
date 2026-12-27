@@ -2,6 +2,7 @@ export const reminderLabels = {
   verification: 'E-mail bevestigen',
   photo: 'Profielfoto toevoegen',
   campaign: 'Meedoen aan de actie',
+  push: 'Pushmeldingen inschakelen',
   combined: 'Alles in één',
 } as const;
 

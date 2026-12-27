@@ -173,6 +173,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 4. Kies boven het aanbod voor Meer, rechts van de beschikbare modules. Daar staan Profiel bewerken, Advertentie maken, Modules, Upgraden en je overige instellingen.
 5. Ben je beheerder? Beheer staat naast Openbaar profiel. Je kunt ook Beheerdashboard in het profielmenu rechtsboven kiezen. Vanuit het dashboard ga je met Mijn profiel terug.
 6. Tik boven het aanbod op een beschikbare module om die direct te openen. Bij Meer → Modules kun je modules aanvragen en de status bekijken.
+7. Zie je een cijfer bij Profiel? Open het menu. Onder Nieuwe meldingen zie je per onderdeel het aantal. Tik erop om rechtstreeks naar dat onderdeel te gaan.
 
 ## Profiellink delen <!-- profile-share -->
 1. Controleer de naam, omschrijving en afbeelding van je profiel in het deelvenster.
@@ -282,10 +283,11 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 2. Kies bij een actieve advertentie Bekijk openbare advertentie om de openbare pagina in een nieuw tabblad te openen. Kies Advertentie sluiten om terug te gaan naar het account.
 
 ## E-mailherinnering sturen <!-- admin-reminder -->
-1. Kies Herinnering sturen bij een gebruiker. Kies bij Soort herinnering voor E-mail bevestigen, Profielfoto toevoegen, Meedoen aan de actie of Alles in één.
+1. Kies Herinnering sturen bij een gebruiker. Kies bij Soort herinnering voor E-mail bevestigen, Profielfoto toevoegen, Meedoen aan de actie, Pushmeldingen inschakelen of Alles in één.
 2. Bekijk Aan, Onderwerp en het bericht. Alles in één neemt de nog ontbrekende profielstappen en de uitnodiging mee. De actieopties werken bij een open actie voor accounts die mogen meedoen.
 3. Kies Verstuur herinnering. Via Herinnering bekijken zie je de status en wanneer je opnieuw kunt sturen. Er is een wachttijd van 24 uur per gebruiker.
-4. De mail vraagt de gebruiker om de echte naam voor het account in te vullen om in aanmerking te komen voor groepsprijzen. De winnaar wordt per actie bepaald op basis van de afgesproken criteria, bijvoorbeeld de beste advertentie. De openbare gebruikersnaam blijft apart.
+4. De herinneringen voor profiel en actie vragen de gebruiker om de echte naam voor het account in te vullen om in aanmerking te komen voor groepsprijzen. De winnaar wordt per actie bepaald op basis van de afgesproken criteria, bijvoorbeeld de beste advertentie. De openbare gebruikersnaam blijft apart.
+5. Kies bij Gebruikers de filter Geen pushapparaat geregistreerd om gebruikers voor de pushherinnering te vinden. De mail opent Pushmeldingen. De gebruiker kiest zelf welke meldingen aan mogen.
 
 ## Beheerdersrol <!-- admin-role -->
 1. Log in als superbeheerder. Open Beheer → Gebruikers en kies een bevestigd, actief account.

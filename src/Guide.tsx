@@ -44,7 +44,7 @@ const targets: Record<string, string[]> = {
   recovery: ['input[type=email]', 'input[name=otp]', 'input[name=password]'],
   'close-account': ['[data-guide=close-account] h2', 'input[name=password]'],
   login: ['input[name=email]', 'form .centered', '', '.recovery-link'], register: ['input[name=username]', '.market-account-type button', '', 'form .primary'],
-  profile: ['', '.view-public-profile', '.profile-share', '.owner-profile-more-toggle', '.profile-admin-switch', '.seller-module-shortcut'],
+  profile: ['', '.view-public-profile', '.profile-share', '.owner-profile-more-toggle', '.profile-admin-switch', '.seller-module-shortcut', '.top-profile'],
   'profile-share': ['.profile-share-card', '.profile-copy-link'],
   'profile-listing-type': ['.profile-listing-choices button:first-child', '.profile-listing-choices button:nth-child(2)'],
   'seller-upgrade': ['.slot-panel progress', '.slot-request', '.seller-profile-sheet .secondary:not(.storefront-category-close)'],
@@ -118,7 +118,7 @@ export function Guide({ screen, moderator = false, navigation = false, feedback,
   function find(index: number) {
     const selector = targets[topic]?.[index];
     if (topic !== start || !selector) return;
-    const root = trigger.current?.closest('dialog') ?? document.querySelector((selector === '.currency-selector' || selector === '.language-selector' || selector === '.market-layout-trigger') ? '.top' : 'main');
+    const root = trigger.current?.closest('dialog') ?? document.querySelector((selector === '.currency-selector' || selector === '.language-selector' || selector === '.market-layout-trigger' || selector === '.top-profile') ? '.top' : 'main');
     return Array.from(root?.querySelectorAll<HTMLElement>(selector) ?? []).find(el =>
       el.getClientRects().length && !el.closest('[hidden]') && !el.matches(':disabled'));
   }

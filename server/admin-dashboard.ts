@@ -197,6 +197,7 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
           WHEN 'verified' THEN u."emailVerified"
           WHEN 'unverified' THEN NOT u."emailVerified"
           WHEN 'no-photo' THEN appearance.avatar_path IS NULL
+          WHEN 'no-push' THEN NOT EXISTS (SELECT FROM public.push_devices d WHERE d.owner_id=u.id::text)
           WHEN 'unconfirmed-name' THEN NOT coalesce(profile.confirmed_name=u.name,false)
           WHEN 'admin' THEN (a.user_id IS NOT NULL OR staff.user_id IS NOT NULL)
           ELSE true END

@@ -162,7 +162,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 ## Welkomstmelding · Verkoopkansen <!-- opportunity-welcome -->
 1. Tik op de uitgelichte zoekvraag om die te openen. Kies daar Stuur bericht om na het inloggen met de zoeker te praten. Als SukuFeni om een 18+-bevestiging vraagt, kun je daarmee het versturen afronden.
 2. Kies Bekijk verkoopkansen voor alle beschikbare zoekvragen.
-3. Kies Nu niet om verder te gaan op Home. De melding verschijnt hoogstens één keer per browsersessie als er een geschikte zoekvraag is. Verkoopkansen blijft bereikbaar op Home.
+3. Kies Nu niet om verder te gaan op Home. Als er een geschikte zoekvraag is, verschijnt de melding voor bezoekers en ingelogde gebruikers wanneer Home opnieuw wordt geladen. Na Nu niet vind je Verkoopkansen nog steeds op Home.
 
 ## Inloggen <!-- login -->
 1. Vul je e-mailadres en wachtwoord in. Tik op Log in.

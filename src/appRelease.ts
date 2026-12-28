@@ -7,8 +7,8 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'De welkomstmelding voor Verkoopkansen kan bij elk nieuw bezoek aan Home verschijnen, ook na verversen en als je al bent ingelogd.',
-    'Onder Verkoopkansen zie je nu meteen wat je er kunt doen.',
+    'De welkomstmelding verschijnt ook als er op dit moment geen uitgelichte zoekvraag voor je beschikbaar is.',
+    'Op Home zie je Verkoopkansen vóór het venster Wat is nieuw.',
   ],
 };
 

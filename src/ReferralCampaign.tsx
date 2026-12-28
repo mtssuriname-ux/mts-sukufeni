@@ -1,5 +1,5 @@
-import { ChevronDown, Gift, Link2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ChevronDown, Copy, Gift, Link2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { call, errorText, post } from './client';
 import { personalInvitationLink, referralPrizes } from './referrals';
 import { EmailConfirmation } from './Verification';
@@ -37,23 +37,34 @@ function Standings({ data }: { data: Campaign }) {
   </ol>;
 }
 
-export function InvitationShareControls({ code }: { code: string }) {
+export function InvitationShareControls({ code, copyCode = false }: { code: string; copyCode?: boolean }) {
+  const codeInput = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState('');
   const [manual, setManual] = useState(false);
   const link = personalInvitationLink(code);
   const shareText = 'Meld je aan op SukuFeni met mijn code ' + code +
     ' en krijg 10 extra advertentieplaatsen zodra je je e-mailadres bevestigt. Via mijn link staat de code al ingevuld.';
-  async function copyLink() {
+  async function copyInvitation() {
     try {
-      await navigator.clipboard.writeText(link);
-      setStatus('Uitnodigingslink gekopieerd.');
-    } catch { setManual(true); }
+      await navigator.clipboard.writeText(copyCode ? code : link);
+      setStatus(copyCode ? 'Uitnodigingscode gekopieerd.' : 'Uitnodigingslink gekopieerd.');
+    } catch {
+      if (copyCode) {
+        codeInput.current?.focus();
+        codeInput.current?.select();
+        setStatus('Kopieer de geselecteerde code.');
+      } else {
+        setManual(true);
+      }
+    }
   }
 
   return <>
     <p>Deel je code of link. Nieuwe gebruikers krijgen 10 extra advertentieplaatsen zodra ze hun e-mailadres bevestigen.</p>
-    <label>Mijn uitnodigingscode<input readOnly value={code} onFocus={event=>event.target.select()} /></label>
-    <button className="secondary referral-share" type="button" onClick={copyLink}><Link2 size={17} aria-hidden /> Kopieer uitnodigingslink</button>
+    <label>Mijn uitnodigingscode<input ref={codeInput} readOnly value={code} onFocus={event=>event.target.select()} /></label>
+    <button className="secondary referral-share" type="button" onClick={copyInvitation}>
+      {copyCode ? <><Copy size={17} aria-hidden /> Kopieer uitnodigingscode</> : <><Link2 size={17} aria-hidden /> Kopieer uitnodigingslink</>}
+    </button>
     <a className="primary referral-share" href={'https://wa.me/?text=' + encodeURIComponent(shareText + '\n' + link)}
       target="_blank" rel="noopener noreferrer">Deel via WhatsApp</a>
     {manual && <label>Uitnodigingslink<input readOnly value={link} onFocus={event=>event.target.select()} /></label>}

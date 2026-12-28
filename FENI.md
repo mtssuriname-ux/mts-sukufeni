@@ -215,7 +215,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 ## Profiellink delen <!-- profile-share -->
 1. Controleer de naam, omschrijving en afbeelding van je profiel in het deelvenster.
 2. Kies Kopieer link om de URL zelf door te sturen. Kies Delen via… als je apparaat een deelmenu heeft. Deelapps bepalen zelf hoe zij het linkvoorbeeld tonen.
-3. Deel je eigen winkel of profiel met een bevestigd e-mailadres. Onder Vrienden uitnodigen staat je persoonlijke code. Kies Kopieer uitnodigingslink of Deel via WhatsApp om vrienden direct naar registratie te sturen.
+3. Deel je eigen winkel of profiel met een bevestigd e-mailadres. Onder Vrienden uitnodigen staat je persoonlijke code. Kies Kopieer uitnodigingscode om alleen de code te kopiëren. Met Deel via WhatsApp stuur je ook de registratielink mee.
 
 ## Advertentie maken vanuit je profiel <!-- profile-listing-type -->
 1. Kies Product om een artikel aan te bieden.

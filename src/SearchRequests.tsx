@@ -1,4 +1,6 @@
 import { prohibitedAdultOfferMessage, prohibitedTradeMessage } from './marketRules';
+import { formatMoney, isCurrency, type Currency } from './currency';
+import { CurrencyChoices } from './Pricing';
 import { ListView, useListView } from './ListView';
 import { EditableCopy } from './SiteCopyEditor';
 import { useT } from './Locale';
@@ -14,6 +16,8 @@ export type SearchRequest = {
   category: string;
   expires_at: string;
   show_first_name: boolean;
+  budget_amount?: string | null;
+  budget_currency?: Currency | null;
   status: 'active' | 'expired' | 'fulfilled' | 'cancelled';
 };
 
@@ -34,6 +38,8 @@ export function RequestOffer({ scope, userId, signIn, onSaved, editable = false 
   useEffect(() => () => submission.current?.abort(), [userId]);
 
   const [showFirstName,setShowFirstName] = useState(false);
+  const [budgetAmount, setBudgetAmount] = useState('');
+  const [budgetCurrency, setBudgetCurrency] = useState<Currency>('SRD');
   const [draftQuery, setDraftQuery] = useState(scope.q);
   const query = editable ? draftQuery.trim() : scope.q;
   async function save() {
@@ -48,7 +54,7 @@ export function RequestOffer({ scope, userId, signIn, onSaved, editable = false 
     setBusy(true);
     try {
       const saved = await call<SearchRequest>('search-requests', {
-        ...post({ operation: 'create', showFirstName, query, district: scope.district, category: scope.category }),
+        ...post({ operation: 'create', showFirstName, query, district: scope.district, category: scope.category, budgetAmount, budgetCurrency }),
         confirmAdult: 'Na je bevestiging plaatsen we deze zoekvraag en openen we Mijn zoekvragen.', signal: controller.signal,
       });
       if (!controller.signal.aborted) onSaved(saved);
@@ -70,6 +76,14 @@ export function RequestOffer({ scope, userId, signIn, onSaved, editable = false 
     <p>Na plaatsing is je zoekvraag 30 dagen zichtbaar voor anderen bij Verkoopkansen. Laat je naam, adres en contactgegevens weg.</p>
     <small className="field-hint">{prohibitedAdultOfferMessage} {prohibitedTradeMessage}</small>
     {!editable && <p><strong>{scope.q}</strong><br />{scopeLabel(scope.district, scope.category)}</p>}
+    <fieldset className="request-budget">
+      <legend>Maximumbudget (optioneel)</legend>
+      <label>Bedrag<input inputMode="decimal" maxLength={12} pattern="[0-9]{1,9}([.,][0-9]{1,2})?"
+        value={budgetAmount} disabled={busy} onChange={event => setBudgetAmount(event.target.value)} /></label>
+      <label>Valuta<select value={budgetCurrency} disabled={busy} onChange={event => {
+        if (isCurrency(event.target.value)) setBudgetCurrency(event.target.value);
+      }}><CurrencyChoices /></select></label>
+    </fieldset>
     <label className="checkbox"><input type="checkbox" checked={showFirstName} disabled={busy}
       onChange={e=>setShowFirstName(e.target.checked)}/> Toon mijn gebruikersnaam aan ingelogde gebruikers</label>
     <button className={editable ? 'primary' : 'secondary'} type="submit" disabled={busy || !query}>
@@ -161,6 +175,7 @@ export function MySearchRequests({ onCreate, openMatches, confirmed }: {
       <p className="request-by">{entry.status==='active'?'Jij zoekt':'Je zocht'}</p>
       <h2>{entry.query}</h2>
       <p>{scopeLabel(entry.district, entry.category)}</p>
+      {entry.budget_amount != null && isCurrency(entry.budget_currency) && <p>Budget tot <strong>{formatMoney(Number(entry.budget_amount), entry.budget_currency)}</strong></p>}
       <p><strong>{labels[entry.status]}</strong>{entry.status === 'active' && ' · Openbaar bij Verkoopkansen tot ' + date.format(new Date(entry.expires_at))}</p>
       {(entry.status==='active'||entry.status==='expired') && <label className="checkbox">
         <input type="checkbox" checked={entry.show_first_name} disabled={busy || !requests}

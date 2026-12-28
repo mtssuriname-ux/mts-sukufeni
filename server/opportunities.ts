@@ -41,14 +41,14 @@ export async function opportunities(request: Request, url: URL, sql: Sql) {
 
     const [row] = await sql`
       WITH eligible AS (
-        SELECT r.id,r.query,r.category,r.district,r.created_at,r.owner_id,r.show_first_name,${skippedBySeller} AS skipped
+        SELECT r.id,r.query,r.category,r.district,r.created_at,r.owner_id,r.show_first_name,r.budget_amount,r.budget_currency,${skippedBySeller} AS skipped
         FROM public.search_requests r WHERE ${active}
       ), filtered AS (
         SELECT * FROM eligible WHERE skipped=${skipped}
           AND (${category}='' OR category=${category}) AND (${district}='' OR district=${district})
           AND (${query}='' OR strpos(lower(query),lower(${query}))>0)
       ), entries AS (
-        SELECT r.id,r.query,r.category,r.district,r.created_at,
+        SELECT r.id,r.query,r.category,r.district,r.created_at,r.budget_amount::text AS budget_amount,r.budget_currency,
           CASE WHEN r.show_first_name AND ${!!user} THEN n.username END AS "firstName"
         FROM filtered r
         LEFT JOIN public.market_public_names n ON ${!!user} AND r.show_first_name AND n.owner_id=r.owner_id

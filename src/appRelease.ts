@@ -8,6 +8,7 @@ export const appRelease: AppRelease = {
   version,
   changes: [
     'Na je 18+-bevestiging wordt je zoekvraag meteen geplaatst en opent Mijn zoekvragen.',
+    'Kopers kunnen een maximumbudget in SRD, USD of EUR meegeven bij hun zoekvraag.',
     'Met Ik zoek dit nog steeds maak je een gevonden zoekvraag weer actief.',
     'In Mijn zoekvragen zie je tot wanneer anderen je actieve zoekvragen vinden bij Verkoopkansen.',
   ],

@@ -51,7 +51,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Kies bij Weergave direct Compacte lijst, Raster of Uitgebreide lijst. Bij Bedrijven kies je tussen Compacte lijst en Raster. Je zoekopdracht en filters blijven actief.
 4. Open Categorieën om te zoeken in product- en dienstcategorieën. Kies eventueel een district of open Meer filters.
 5. Tik bij Producten op Foto scannen om een artikel te herkennen en vraagprijzen te vergelijken.
-6. Zie je Plaats een zoekvraag bij Producten of Diensten? Je gaat na plaatsing automatisch naar Mijn zoekvragen. Laat contactgegevens weg.
+6. Zie je Plaats een zoekvraag bij Producten of Diensten? Vul bij Maximumbudget eventueel in wat je maximaal wilt betalen. Na plaatsing ga je naar Mijn zoekvragen. Laat contactgegevens weg.
 
 ## Filters · Verfijn je zoekopdracht <!-- filters -->
 1. Open Meer filters. Kies bij producten een categorie en eventueel een subcategorie. Bij diensten kies je een soort dienst.
@@ -154,7 +154,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Verkoopkansen <!-- opportunities -->
 1. Open Verkoopkansen op Home en bekijk waar kopers naar zoeken.
-2. Zoek op trefwoord of filter op categorie of district. Kies bij Weergave voor een compacte lijst of een raster.
+2. Zoek op trefwoord of filter op categorie of district. Bij Budget tot zie je hoeveel de koper maximaal wil betalen, als die een budget heeft opgegeven. Kies bij Weergave voor een compacte lijst of een raster.
 3. Heb je wat de koper zoekt? Kies Ik heb het, controleer de gegevens en vul je aanbod aan. Met Bied het aan plaats je de advertentie. De koper ziet die bij Passende advertenties.
 4. Kies Ik heb het niet om de zoekvraag over te slaan. Bij Overgeslagen kun je die met Toon weer terugzetten.
 
@@ -366,7 +366,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Plaats een zoekvraag <!-- new-request -->
 1. Vul bij Wat zoek je? een korte omschrijving in. Laat je naam, adres en contactgegevens weg. Gebruik zoekvragen niet voor seksspeeltjes, pornografisch materiaal, wapens, munitie of recreatieve drugs.
-2. Kies Plaats een zoekvraag. Log in als daarom wordt gevraagd en bevestig daarna opnieuw. Je omschrijving blijft staan.
+2. Voeg desgewenst een Maximumbudget toe en kies SRD, USD of EUR. Kies Plaats een zoekvraag. Log in als daarom wordt gevraagd en bevestig daarna opnieuw. Je omschrijving blijft staan.
 3. Bevestig dat je 18+ bent als de app daarom vraagt. Na plaatsing opent Mijn zoekvragen automatisch. Bij een foutmelding kun je je omschrijving aanpassen en opnieuw proberen.
 
 ## Mijn zoekvragen <!-- requests -->

@@ -1,3 +1,4 @@
+import { unansweredOpportunity } from './opportunities.js';
 import { orderNoticeLabels } from '../src/orderNotices.js';
 import { raffleEnabled } from './raffle.js';
 import { raffleCode } from '../src/raffle.js';
@@ -51,6 +52,7 @@ export async function alerts(request:Request,sql:NeonQueryFunction<false,false>,
         AND NOT EXISTS(SELECT FROM public.opportunity_skips s WHERE s.seller_id=${user.id} AND s.request_id=r.id)
         AND NOT EXISTS(SELECT FROM public.seen_opportunities v WHERE v.viewer=${user.id} AND v.request_id=r.id)
         AND NOT public.market_chat_blocked(r.owner_id,${user.id})
+        AND ${unansweredOpportunity(sql, user.id)}
     ), latest AS (
       SELECT DISTINCT ON(tab) tab,id,kind,thread,created_at,count(*) OVER(PARTITION BY tab)::int AS total
         FROM events ORDER BY tab,created_at DESC,id DESC

@@ -84,7 +84,7 @@ const targets: Record<string, string[]> = {
   mine: ['button.listing'], seller: ['button.listing','.breadcrumb button'],
   requests: ['.listing-list li .primary', '.listing-actions .secondary', '.requests-create', '.request-entry input[type=checkbox]'],
   chats: ['.chat-notice, .offer-notice, .alert-tabs + button', '', '.alert-tabs button:nth-child(2)', '.inbox-search input'],
-  matches: ['.match-notice, .alert-tabs + button'], opportunities: ['li h2','li .primary','li .text-button'],
+  matches: ['.match-notice, .alert-tabs + button'], opportunities: ['.opportunity-hero', '.opportunity-query input', '.opportunity-have', '.opportunity-skip, .opportunity-tabs'],
   push: ['.push-settings input', '.push-settings .primary', '.push-settings .secondary'],
   report: ['.offer-form select','.offer-form textarea','.offer-form .primary'],
   'user-report': ['[data-guide=user-report] select','[data-guide=user-report] textarea','[data-guide=user-report] .primary'],

@@ -315,7 +315,7 @@ span.listing-category-badge {
   .top .top-actions { gap: 3px; }
   .top select { font-size: .76rem; padding-inline: 3px; }
 }
-.alert-tabs.alert-tabs-with-modules { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.alert-tabs.alert-tabs-with-modules { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .alert-tabs-with-modules button { overflow-wrap: anywhere; }
 @media (max-width: 330px) {
   .alert-tabs.alert-tabs-with-modules { grid-template-columns: repeat(2,minmax(0,1fr)); }

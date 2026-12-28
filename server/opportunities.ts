@@ -1,41 +1,64 @@
 import type { NeonQueryFunction } from '@neondatabase/serverless';
-import { categories } from '../src/catalog.js';
+import { categories, districts } from '../src/catalog.js';
 import { currentUser } from './auth.js';
 
+type Sql = NeonQueryFunction<false, false>;
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
 
-export async function opportunities(request: Request, url: URL, sql: NeonQueryFunction<false, false>) {
+export function unansweredOpportunity(sql: Sql, seller: string | null) {
+  // The buyer already sees this seller's matching active listing under Passende advertenties.
+  return sql`NOT EXISTS (
+    SELECT FROM public.search_match_notifications n
+    JOIN public.listings l ON l.id=n.listing_id
+    WHERE n.request_id=r.id AND l.owner_id=${seller}::text AND public.matches_search_request(r,l)
+  )`;
+}
+
+export async function opportunities(request: Request, url: URL, sql: Sql) {
   const user = await currentUser(request);
-  const active = sql`public.safe_market_query(r.query) AND r.closed_as IS NULL AND r.expires_at > now() AND r.owner_id IS DISTINCT FROM ${user?.id ?? null}::text
-    AND NOT public.market_chat_blocked(r.owner_id, ${user?.id ?? null}::text)`;
+  const seller = user?.id ?? null;
+  const active = sql`public.safe_market_query(r.query) AND r.closed_as IS NULL AND r.expires_at > now()
+    AND r.owner_id IS DISTINCT FROM ${seller}::text AND NOT public.market_chat_blocked(r.owner_id, ${seller}::text)
+    AND ${unansweredOpportunity(sql, seller)}`;
+  const skippedBySeller = sql`EXISTS (
+    SELECT FROM public.opportunity_skips s WHERE s.request_id=r.id AND s.seller_id=${seller}::text
+  )`;
 
   if (request.method === 'GET') {
     if (url.searchParams.get('view') === 'count') {
-      const [row] = await sql`SELECT count(*)::int AS total FROM public.search_requests r WHERE ${active}
-        AND NOT EXISTS (SELECT FROM public.opportunity_skips s WHERE s.request_id=r.id AND s.seller_id=${user?.id ?? null})`;
+      const [row] = await sql`SELECT count(*)::int AS total FROM public.search_requests r
+        WHERE ${active} AND NOT ${skippedBySeller}`;
       return json({ total: row.total });
     }
     const category = url.searchParams.get('category') ?? '';
+    const district = url.searchParams.get('district') ?? '';
+    const query = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
+    const page = Math.min(10000, Math.max(0, Number.parseInt(url.searchParams.get('page') ?? '',10) || 0));
     const skipped = url.searchParams.get('view') === 'skipped';
     if (category && !Object.hasOwn(categories, category)) return json({ message: 'Kies een geldige categorie.' }, 400);
-    const [entries, count] = await Promise.all([
-      sql`
-        SELECT r.id, r.query, r.category, r.district,
+    if (district && !districts.includes(district)) return json({ message: 'Kies een geldig district.' }, 400);
+
+    const [row] = await sql`
+      WITH eligible AS (
+        SELECT r.id,r.query,r.category,r.district,r.created_at,r.owner_id,r.show_first_name,${skippedBySeller} AS skipped
+        FROM public.search_requests r WHERE ${active}
+      ), filtered AS (
+        SELECT * FROM eligible WHERE skipped=${skipped}
+          AND (${category}='' OR category=${category}) AND (${district}='' OR district=${district})
+          AND (${query}='' OR strpos(lower(query),lower(${query}))>0)
+      ), entries AS (
+        SELECT r.id,r.query,r.category,r.district,r.created_at,
           CASE WHEN r.show_first_name AND ${!!user} THEN n.username END AS "firstName"
-        FROM public.search_requests r
-        LEFT JOIN public.market_public_names n ON r.show_first_name AND n.owner_id=r.owner_id
-        WHERE ${active} AND (${category} = '' OR r.category = ${category})
-          AND EXISTS (SELECT 1 FROM public.opportunity_skips s WHERE s.request_id = r.id AND s.seller_id = ${user?.id ?? null}) = ${skipped}
-        ORDER BY r.created_at DESC, r.id DESC LIMIT 50
-      `,
-      sql`
-        SELECT count(*)::int AS total FROM public.opportunity_skips s
-        JOIN public.search_requests r ON r.id = s.request_id
-        WHERE s.seller_id = ${user?.id ?? null} AND ${active}
-      `,
-    ]);
-    return json({ entries, skippedCount: count[0].total });
+        FROM filtered r
+        LEFT JOIN public.market_public_names n ON ${!!user} AND r.show_first_name AND n.owner_id=r.owner_id
+        ORDER BY r.created_at DESC,r.id DESC LIMIT 50 OFFSET ${page*50}
+      )
+      SELECT (SELECT count(*)::int FROM eligible WHERE skipped) AS "skippedCount",
+        (SELECT count(*)::int FROM eligible WHERE NOT skipped) AS "availableCount",
+        (SELECT count(*)::int FROM filtered) AS total,
+        coalesce((SELECT json_agg(entries ORDER BY created_at DESC,id DESC) FROM entries),'[]'::json) AS entries`;
+    return json(row);
   }
 
   if (request.method !== 'POST') return json({ message: 'Ongeldige aanvraag.' }, 405);
@@ -56,5 +79,5 @@ export async function opportunities(request: Request, url: URL, sql: NeonQueryFu
     )
     SELECT id FROM target
   `;
-  return target ? json({ skipped: true }) : json({ message: 'Deze zoekvraag is gesloten.' }, 404);
+  return target ? json({ skipped: true }) : json({ message: 'Deze zoekvraag is niet meer beschikbaar.' }, 404);
 }

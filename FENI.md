@@ -152,11 +152,11 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Geen matches? Bekijk je zoekvragen via Profiel en controleer of ze nog actief zijn.
 4. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
 
-## Berichten · Verdien met Verkoopkansen <!-- opportunities -->
-1. Bekijk wat kopers zoeken. Log in om de gebruikersnaam te zien als een koper die deelt. Controleer de categorie en het district.
-2. Kun jij dat leveren? Tik op Plaats passend aanbod. Controleer de ingevulde gegevens en voeg je eigen foto en prijs toe.
-3. Kies Deze keer niet om een vraag over te slaan. Een zoekvraag is nog geen verkoop.
-4. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
+## Verkoopkansen <!-- opportunities -->
+1. Open Verkoopkansen op Home en bekijk waar kopers naar zoeken.
+2. Zoek op trefwoord of filter op categorie of district. Kies bij Weergave voor een compacte lijst of een raster.
+3. Heb je wat de koper zoekt? Kies Ik heb het, controleer de gegevens en vul je aanbod aan. Met Bied het aan plaats je de advertentie. De koper ziet die bij Passende advertenties.
+4. Kies Ik heb het niet om de zoekvraag over te slaan. Bij Overgeslagen kun je die met Toon weer terugzetten.
 
 ## Inloggen <!-- login -->
 1. Vul je e-mailadres en wachtwoord in. Tik op Log in.

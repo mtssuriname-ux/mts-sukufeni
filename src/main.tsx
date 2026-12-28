@@ -68,7 +68,7 @@ import './marketplace.css';
 import './interaction.css';
 
 type User = { id: string; name: string; email: string; emailVerified?: boolean };
-type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'drafts' | 'support' | 'orders' | 'saved' | 'requests' | 'new-request' | 'profile-edit' | 'push' | 'moderation' | 'admin-users' | 'photo-scan' | 'kerstloting' | 'kerstloting-beheer';
+type Page = 'home' | 'search' | 'opportunities' | 'notifications' | 'profile' | 'sell' | 'mine' | 'drafts' | 'support' | 'orders' | 'saved' | 'requests' | 'new-request' | 'profile-edit' | 'push' | 'moderation' | 'admin-users' | 'photo-scan' | 'kerstloting' | 'kerstloting-beheer';
 const tabs = [
   { page: 'home', copyId: 'nav-home', Icon: Home },
   { page: 'search', copyId: 'nav-search', Icon: Search },
@@ -1097,7 +1097,10 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   useEffect(() => {
     function readLocation() {
       const name = activePublicProfile();
-      setPage(previous => onRafflePath() ? 'kerstloting' : previous==='kerstloting'?'home':previous);
+      const opportunitiesRoute = new URLSearchParams(location.search).get('view') === 'opportunities';
+      setPage(previous => onRafflePath() ? 'kerstloting' : opportunitiesRoute ? 'opportunities' :
+        previous === 'kerstloting' || previous === 'opportunities' ? 'home' : previous);
+      setAuthDialog(false);
       setPublicUsername(name); setProfileListing(undefined); setProfileSignIn(false);
       if (!name) requestAnimationFrame(() => window.scrollTo(0, originScroll.current));
     }
@@ -1117,7 +1120,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   });
   const sharedSelection = useMemo(() => sharedId ? { id: sharedId, kind: 'listing' as const } : undefined, [sharedId]);
   const [sharedRegister, setSharedRegister] = useState(false);
-  const [page, setPage] = useState<Page>(() => pushSettingsEntry ? 'push' : appearanceEntry || officialNameEntry ? 'profile-edit' : exampleProfile || verifyEmailEntry || referralEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'orders' ? 'orders' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : adminPushSection ? 'admin-users' : 'home');
+  const [page, setPage] = useState<Page>(() => pushSettingsEntry ? 'push' : appearanceEntry || officialNameEntry ? 'profile-edit' : exampleProfile || verifyEmailEntry || referralEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'opportunities' ? 'opportunities' : pushView === 'chats' || pushView === 'notifications' || pushView === 'module-notices' ? 'notifications' : pushView === 'orders' ? 'orders' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : adminPushSection ? 'admin-users' : 'home');
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
@@ -1145,9 +1148,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     const listener=phone.addListener('openAlert',({tab,thread})=>{
       if (readOrderNotice(thread)) { openOrderNotice(thread); return; }
       if(!alertTabs.some(item=>item.id===tab))return;
-      go('notifications');
-      setAlertTab(tab);
-      if(tab==='chats')setConversation(readUuid(thread));
+      openAlerts(tab, thread);
     });
     return ()=>{void listener.then(handle=>handle.remove())};
   },[]);
@@ -1160,7 +1161,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity>();
   const [photoOffer,setPhotoOffer] = useState<PhotoOffer>();
   const [alertTab, setAlertTab] = useState<typeof alertTabs[number]['id']>(
-    () => pushView === 'module-notices' ? 'module-notices' : pushView === 'opportunities' ? 'opportunities' : pushView === 'notifications' ? 'matches' : 'chats',
+    () => pushView === 'module-notices' ? 'module-notices' : pushView === 'notifications' ? 'matches' : 'chats',
   );
   const [sessionError, setSessionError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
@@ -1198,7 +1199,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   }, [user?.id, user?.emailVerified]);
 
   useEffect(() => {
-    if (pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'account' || pushView === 'orders' || adminPushSection || pushView === 'module-notices') {
+    if (pushView === 'chats' || pushView === 'notifications' || pushView === 'account' || pushView === 'orders' || adminPushSection || pushView === 'module-notices') {
       const url = new URL(window.location.href);
       url.searchParams.delete('view');
       url.searchParams.delete('thread');
@@ -1209,10 +1210,11 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
 
   function go(next: Page, section: AdminSection = 'overview', registrationId?: string) {
     if (next !== raffleReturn.current) raffleReturn.current=undefined;
-    if (!publicUsername) {
-      if (next==='kerstloting' && !onRafflePath()) history.pushState(null,'',rafflePath);
-      if (next!=='kerstloting' && onRafflePath()) history.pushState(null,'','/');
-    }
+    const onOpportunities = new URLSearchParams(location.search).get('view') === 'opportunities';
+    const destination = next === 'kerstloting' ? rafflePath : next === 'opportunities' ? '/?view=opportunities' : '/';
+    if (!publicUsername && (
+      (next === 'kerstloting') !== onRafflePath() || (next === 'opportunities') !== onOpportunities
+    )) history.pushState(null, '', destination);
     if (next === 'admin-users') setAdminEntry(current => ({ section, registrationId: readUuid(registrationId), revision: current.revision + 1 }));
     setProfileRegister(false);
     if (next === 'profile' && page !== 'profile') setProfileCatalogKind(undefined);
@@ -1220,7 +1222,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     setStartingDraft(undefined);
     setPosPublishItem(undefined);
     if (publicUsername) {
-      history.replaceState(null, '', next==='kerstloting'?rafflePath:'/');
+      history.replaceState(null, '', destination);
       setPublicUsername(undefined); setProfileListing(undefined); setProfileSignIn(false);
     }
     setMineSelection(undefined);
@@ -1290,6 +1292,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   }
 
   function openAlerts(tab: typeof alertTabs[number]['id'] = 'chats', thread?: string) {
+    if (tab === 'opportunities') { go('opportunities'); return; }
     setAlertTab(tab);
     go('notifications');
     if (tab === 'chats') setConversation(readUuid(thread));
@@ -1554,7 +1557,10 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           <Breadcrumb trail={[homeCrumb,{label:'Zoeken',onClick:() => { go('search'); setSearchFilters(searchFilters); }},{label:'Foto scannen'}]} />
           <PhotoScan initial={photoOffer} offer={details => { go('sell'); setPhotoOffer(details); }} />
         </>}
-        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller key={startingDraft?.id ?? 'new'} startingDraft={startingDraft} onDrafts={() => go('drafts')} userId={user?.id} initialKind={profileSellKind} posItem={posPublishItem} photoOffer={photoOffer} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => startingDraft ? go('drafts') : raffleReturn.current === 'sell' ? go('kerstloting') : profileSellKind ? go('profile') : photoOffer ? go('photo-scan') : selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go(profileSellKind ? 'profile' : 'mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
+        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller key={startingDraft?.id ?? 'new'} startingDraft={startingDraft} onDrafts={() => go('drafts')} userId={user?.id} initialKind={profileSellKind} posItem={posPublishItem} photoOffer={photoOffer} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district, targetRequest: selectedOpportunity.id }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => startingDraft ? go('drafts') : raffleReturn.current === 'sell' ? go('kerstloting') : profileSellKind ? go('profile') : photoOffer ? go('photo-scan') : selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={targetRequest => {
+          go(targetRequest ? 'opportunities' : profileSellKind ? 'profile' : 'mine');
+          say(targetRequest ? 'Je aanbod staat online. De koper kan het zien bij Passende advertenties.' : 'Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win');
+        }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(sellTrail)} /><Account rafflePromo={showRafflePromo} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}</>}
         {page === 'notifications' && matchListing && <Listings onSimilar={browse} userId={user?.id} onSignIn={() => go('profile')} savedSelection={matchListing} trail={[
           homeCrumb,
@@ -1563,19 +1569,24 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         ]} />}
         {page === 'notifications' && conversation && user &&
           <Chat key={conversation + user.id} conversationId={conversation} onClose={() => setConversation(undefined)} />}
-        {page === 'notifications' && !matchListing && <><section hidden={authDialog}>
+        {page === 'opportunities' && <>
+          <div hidden={authDialog}>
+            <Breadcrumb trail={[homeCrumb, { label: 'Verkoopkansen' }]} />
+            <Opportunities signedIn={!!user} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }}
+              respond={item => { go('sell'); setSelectedOpportunity(item); }} />
+            {user && <CopyAction copyId="messages-configure-push" className="text-button" onClick={() => go('push')}><EditableCopy id="messages-configure-push" insideAction /></CopyAction>}
+          </div>
+          {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: 'Verkoopkansen' }])} />
+            <Account rafflePromo={showRafflePromo} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
+        </>}
+        {page === 'notifications' && !matchListing && <section>
           <Breadcrumb trail={alertsTrail} />
           <h1><EditableCopy id="messages-title" /></h1>
           <div className={user ? "alert-tabs alert-tabs-with-modules site-layout-messages-tabs" : "alert-tabs site-layout-messages-tabs"} aria-label={t("Berichten")}>
             <LayoutHandle region="messages-tabs" />
-            {alertTabs.filter(tab => user || tab.id !== 'module-notices').map(({ id, copyId, Icon }) => <CopyAction copyId={copyId} key={id} type="button" aria-pressed={alertTab === id}
+            {alertTabs.filter(tab => tab.id !== 'opportunities' && (user || tab.id !== 'module-notices')).map(({ id, copyId, Icon }) => <CopyAction copyId={copyId} key={id} type="button" aria-pressed={alertTab === id}
               onClick={() => setAlertTab(id)}><span className="inbox-tab-icon"><Icon aria-hidden />{badge(counts[id])}</span><EditableCopy id={copyId} insideAction /></CopyAction>)}
           </div>
-          {alertTab === 'opportunities' && <>
-            {user && <CopyAction copyId="messages-configure-push" className="text-button" onClick={() => go('push')}><EditableCopy id="messages-configure-push" insideAction /></CopyAction>}
-            <Opportunities signedIn={!!user} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); }}
-              respond={item => { go('sell'); setSelectedOpportunity(item); }} />
-          </>}
           {alertTab === 'chats' && (user ? <ChatInbox key={user.id} open={setConversation} /> :
             <CopyAction copyId="messages-sign-in" className="secondary" onClick={() => go('profile')}><EditableCopy id="messages-sign-in" insideAction /></CopyAction>)}
           {alertTab === 'module-notices' && (user
@@ -1586,10 +1597,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
             window.scrollTo(0, 0);
           }} />}
 
-        </section>
-        {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: 'Verkoopkansen' }])} />
-          <Account rafflePromo={showRafflePromo} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
-        </>}
+        </section>}
         {page === 'profile-edit' && (appearanceEntry) && loaded && !user && <Account rafflePromo={showRafflePromo} onUser={next => setUser(next)} />}
         {page === 'profile-edit' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Profiel bewerken' }]} />

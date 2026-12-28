@@ -7,8 +7,8 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Op Home zie je bij je eerste bezoek aan de browsersessie een uitgelichte verkoopkans als er zoekvragen beschikbaar zijn.',
-    'Via Stuur bericht bij een zoekvraag kun je de zoeker rechtstreeks spreken. Het gesprek staat bij Berichten.',
+    'De welkomstmelding voor Verkoopkansen kan bij elk nieuw bezoek aan Home verschijnen, ook na verversen en als je al bent ingelogd.',
+    'Onder Verkoopkansen zie je nu meteen wat je er kunt doen.',
   ],
 };
 

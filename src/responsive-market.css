@@ -59,7 +59,7 @@
 }
 .market-home-actions .opportunities > svg { width: 25px; height: 25px; }
 .market-home-actions .opportunities strong { margin: 0; font-size: 1rem; }
-.market-home-actions .opportunities small { display: none; }
+.market-home-actions .opportunities small { display: block; margin-top: 3px; line-height: 1.25; }
 .market-home-actions .opportunities .market-opportunities-count {
   display: inline-grid; place-items: center; min-width: 34px; height: 34px; border-radius: 20px;
   padding-inline: .34rem; background: #123d2d; color: white; font-size: .92rem; font-weight: 700;
@@ -140,7 +140,6 @@
 :root[data-market-layout="desktop"] .market-home-actions > .opportunities { min-height: 72px; box-shadow: none; border-width: 1px; }
 :root[data-market-layout="desktop"] .market-home-actions > .sell { background: #fffdf7; border-color: #b5cfbd; }
 :root[data-market-layout="desktop"] .market-home-actions > .opportunities { background: #ffedaf; border: 1px solid #e0c674; }
-:root[data-market-layout="desktop"] .market-home-actions .opportunities small { display: block; }
 :root[data-market-layout="desktop"] .discovery-categories .market-category-shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr)); }
 :root[data-market-layout="desktop"] .market-category-shortcuts .secondary { justify-content: flex-start; min-height: 59px; }
 :root[data-market-layout="desktop"] .market-category-shortcuts .category-chevron { display: initial; margin-inline-start: auto; }

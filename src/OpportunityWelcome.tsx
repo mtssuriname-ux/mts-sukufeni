@@ -8,12 +8,6 @@ import { useT } from './Locale';
 import type { Opportunity } from './Opportunities';
 import './opportunity-welcome.css';
 
-const seenKey = 'sukufeni:opportunity-welcome-seen';
-
-export function shouldShowOpportunityWelcome() {
-  try { return sessionStorage.getItem(seenKey) !== 'yes'; } catch { return true; }
-}
-
 type Featured = Pick<Opportunity, 'id' | 'query' | 'district' | 'budget_amount' | 'budget_currency'>;
 
 export function OpportunityWelcome({ onShown, onOpen }: {
@@ -40,11 +34,10 @@ export function OpportunityWelcome({ onShown, onOpen }: {
     const dialog = modal.current;
     if (!dialog) return;
     function show() {
-      if (shown.current || document.hidden || document.querySelector('dialog[open]') || !shouldShowOpportunityWelcome()) return;
+      if (shown.current || document.hidden || document.querySelector('dialog[open]')) return;
       dialog?.showModal();
       shown.current = true;
       heading.current?.focus();
-      try { sessionStorage.setItem(seenKey, 'yes'); } catch { /* The caller also tracks this in memory. */ }
     }
     const timer = window.setTimeout(show, 450);
     document.addEventListener('visibilitychange', show);

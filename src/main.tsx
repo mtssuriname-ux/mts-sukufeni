@@ -51,7 +51,7 @@ import { categories, conditions, districts, initialDiscovery, listingStatusLabel
 import { call, errorText, post, type Draft } from './client';
 import { Options, Seller } from './Seller';
 import { MySearchRequests, NewSearchRequest, RequestOffer, type SearchRequest } from './SearchRequests';
-import { OpportunityWelcome, shouldShowOpportunityWelcome } from './OpportunityWelcome';
+import { OpportunityWelcome } from './OpportunityWelcome';
 import { Opportunities, type Opportunity } from './Opportunities';
 import { Chat, ChatInbox } from './Chat';
 import { SellerCard, type SellerSummary } from './SellerCard';
@@ -1138,7 +1138,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const [guestConfirmed, setGuestConfirmed] = useState(false);
   const [welcomeVisit] = useState(() => !preview && shouldOfferAccountWelcome());
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
-  const [opportunityWelcomeSeen, setOpportunityWelcomeSeen] = useState(() => !shouldShowOpportunityWelcome());
+  const [opportunityWelcomeDismissed, setOpportunityWelcomeDismissed] = useState(false);
   const [offerRafflePoster, setOfferRafflePoster] = useState(shouldOfferRafflePoster);
   const [profileRegister, setProfileRegister] = useState(false);
   const [authDialog, setAuthDialog] = useState(false);
@@ -1324,7 +1324,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   }
 
   function openWelcomeOpportunities(featured?: string) {
-    setOpportunityWelcomeSeen(true);
+    setOpportunityWelcomeDismissed(true);
     openAlerts('opportunities');
     if (!featured) return;
     const url = new URL(location.href);
@@ -1413,7 +1413,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const guestOnHome = loaded && guestConfirmed && !offline && !user && onHome;
   const showRafflePoster = guestOnHome && raffleStatus === 'open' && offerRafflePoster;
   const showAccountWelcome = guestOnHome && !showRafflePoster && welcomeVisit && !welcomeDismissed;
-  const showOpportunityWelcome = !preview && loaded && !offline && onHome && !opportunityWelcomeSeen &&
+  const showOpportunityWelcome = !preview && loaded && !offline && onHome && !opportunityWelcomeDismissed &&
     !showRafflePoster && !showAccountWelcome && (!!user || guestConfirmed);
   useSiteTraffic(preview || android || page === 'kerstloting-beheer' || page === 'admin-users' || page === 'moderation' || sharedId || homeListing || profileListing ? null :
     publicUsername ? 'public-profile:' + publicUsername : page);
@@ -1534,7 +1534,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
                 <small><EditableCopy id="home-sell-caption" insideAction /></small></span><ChevronRight className="home-action-arrow" aria-hidden />
             </CopyAction>
             <CopyAction copyId="home-opportunities" className="opportunities" onClick={() => openAlerts('opportunities')}>
-              <Tags aria-hidden /><span><strong><EditableCopy id="home-opportunities" insideAction /></strong><small>Bekijk wat mensen zoeken</small></span>
+              <Tags aria-hidden /><span><strong><EditableCopy id="home-opportunities" insideAction /></strong><small>{t('Zie wat kopers zoeken en bied het aan.')}</small></span>
               {!!opportunityTotal && !offline && <span className="market-opportunities-count" aria-label={opportunityTotal + ' beschikbare verkoopkansen'}>{opportunityTotal}</span>}
             </CopyAction>
           </div>
@@ -1714,7 +1714,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     }} />}
     {showAccountWelcome && <AccountWelcome onDone={finishAccountWelcome} />}
     {showOpportunityWelcome &&
-      <OpportunityWelcome onShown={() => setOpportunityWelcomeSeen(true)} onOpen={openWelcomeOpportunities} />}
+      <OpportunityWelcome onShown={() => setOpportunityWelcomeDismissed(true)} onOpen={openWelcomeOpportunities} />}
     {user && !preview && <><AdultConfirmation key={user.id} /><FeniIntro key={user.id} owner={user.id}/></>}
     {!publicUsername && <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, copyId, Icon }) => <CopyAction key={page} copyId={copyId} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
       <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge((counts.chats ?? 0) + (counts['module-notices'] ?? 0) + (counts.raffle ?? 0))}</span><EditableCopy id={copyId} insideAction />

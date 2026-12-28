@@ -1,3 +1,4 @@
+import { ListView, useListView } from './ListView';
 import { EditableCopy } from './SiteCopyEditor';
 import { useT } from './Locale';
 import { say } from './Feni';
@@ -93,6 +94,7 @@ export function NewSearchRequest({ userId, signIn, openRequests }: {
 }
 
 export function MySearchRequests({ onCreate }: { onCreate: () => void }) {
+  const view = useListView('requests');
   const t = useT();
   const [requests, setRequests] = useState<SearchRequest[]>();
   const [error, setError] = useState('');
@@ -126,13 +128,14 @@ export function MySearchRequests({ onCreate }: { onCreate: () => void }) {
 
   return <section>
     <h1><EditableCopy id="profile-requests" /></h1>
+    <ListView view={view} />
     <p>Passende advertenties verschijnen bij Berichten → Passende advertenties.</p>
     {error && <p className="error" role="alert">{error}</p>}
     {!requests && !error && <p role="status">Zoekvragen laden…</p>}
     {!requests && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>{t("Probeer opnieuw")}</button>}
     {requests?.length === 0 && <p>Je hebt nog geen zoekvragen.</p>}
     {requests && <button className="secondary requests-create" onClick={onCreate}>Plaats een zoekvraag</button>}
-    {!!requests?.length && <ul className="listing-list">{requests.map(entry => <li key={entry.id} className="empty request-entry">
+    {!!requests?.length && <ul className="listing-list list-view-collection" data-list-view={view.mode}>{requests.map(entry => <li key={entry.id} className="empty request-entry">
       <p className="request-by">{entry.status==='active'?'Jij zoekt':'Je zocht'}</p>
       <h2>{entry.query}</h2>
       <p>{scopeLabel(entry.district, entry.category)}</p>

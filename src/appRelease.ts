@@ -7,7 +7,8 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Op mobiel staan Producten en Diensten samen in een schakelaar boven de bijbehorende categorieën.',
+    'Met Weergave wissel je direct tussen lijst en raster bij zoekresultaten en andere overzichten.',
+    'Beheerders kunnen elke nieuwe registratie afzonderlijk markeren als gelezen.',
   ],
 };
 

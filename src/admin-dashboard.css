@@ -63,6 +63,9 @@ main.admin-workspace { width: min(100%, 990px); }
 .admin-registration-header, .admin-registration-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .admin-registration-meta { align-items: flex-start; flex-direction: column; gap: 4px; }
 .admin-registration-cards .admin-reminder-open { justify-self: start; margin: 1px 0 2px; }
+.admin-registration-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.admin-registration-read-one { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.admin-registration-read-one svg { flex: none; }
 .admin-registration-account {
   display: flex; flex: 1; align-items: center; gap: 9px; min-width: min(100%, 130px); min-height: 44px;
   padding: 3px 5px; border: 0; border-radius: 8px; background: transparent; text-align: start; color: #154731;

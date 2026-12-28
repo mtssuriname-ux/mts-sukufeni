@@ -1,6 +1,7 @@
 import { CopyAction, EditableCopy, LayoutHandle, useCopyText } from './SiteCopyEditor';
 import { ListingViewedCount, VisitorCounts, type TrafficTotals } from './VisitorCounts';
 import { useSiteTraffic } from './siteTraffic';
+import { ListView, useListView, type ListViewMode } from './ListView';
 import { useT } from './Locale';
 import { SellerModuleSheet, SellerModuleShortcuts, SellerProfileActions, useSellerModuleAccess } from './SellerProfileActions';
 import type { PosPublishItem } from './pos';
@@ -124,7 +125,7 @@ function useMarketPage<T, R extends ResultPage<T>>(action: string, params: Recor
   };
 }
 
-export function BusinessDirectory({ q, district }: { q: string; district: string }) {
+export function BusinessDirectory({ q, district, layout }: { q: string; district: string; layout: ListViewMode }) {
   const t = useT();
   const { data, message, more, loadingMore, retry } = useMarketPage<DirectoryEntry, ResultPage<DirectoryEntry>>(
     'business-directory', { q, district }, JSON.stringify([q, district]));
@@ -132,7 +133,7 @@ export function BusinessDirectory({ q, district }: { q: string; district: string
     {message && <><p className="error" role="alert">{message}</p><button className="secondary" onClick={retry}>{t("Probeer opnieuw")}</button></>}
     {!data && !message && <p role="status">{t("Bedrijven laden…")}</p>}
     {data?.items.length === 0 && <p className="empty">{t("Geen bedrijven gevonden.")}</p>}
-    {data && <div className="market-results site-layout-search-results"><LayoutHandle region="search-results" />{data.items.map(company => {
+    {data && <div className="market-results site-layout-search-results list-view-collection" data-list-view={layout}><LayoutHandle region="search-results" />{data.items.map(company => {
       const logo = company.avatar ? profilePhotoUrl(company.username, 'avatar', company.avatar_revision ?? 0) : undefined;
       return <a className="market-row" key={company.username} href={publicProfilePath(company.username)} data-public-profile>
         <span className="market-tile">
@@ -213,6 +214,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
   const header = result ?? previous;
   const preferServices = !selection && result?.counts?.products === 0 && result.counts.services > 0;
   const selectKind = ownerCatalog?.select ?? setLocalKind;
+  const catalogView = useListView('storefront', 'grid');
   useLayoutEffect(() => {
     if (preferServices) selectKind('services');
   }, [preferServices, selectKind]);
@@ -313,6 +315,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
     </>}
     {header && <><div className="profile-storefront-tabs">
       <MarketplaceTabs value={kind} counts={header.counts} onChange={setKind} />
+      <ListView view={catalogView} />
     </div>
     <div className="seller-catalog-filters">{catalogFilters}</div>
     {data && (filtered || !header.counts) && <p className="storefront-result-count" role="status">{data.total ?? data.items.length} {services
@@ -321,7 +324,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
     </>}
     {header && !data && !message && <p role="status">{t("Advertenties laden…")}</p>}
     {data?.items.length === 0 && <p className="empty"><EditableCopy id={filtered ? 'store-empty-filtered' : services ? 'store-empty-services' : 'store-empty-products'} /></p>}
-    {data && <div className="profile-catalog-grid site-layout-store-cards"><LayoutHandle region="store-cards" />{data.items.map(item => <button className="profile-catalog-item"
+    {data && <div className="profile-catalog-grid site-layout-store-cards" data-list-view={catalogView.mode}><LayoutHandle region="store-cards" />{data.items.map(item => <button className="profile-catalog-item"
       key={item.id} type="button" onClick={() => openListing(item)}>
       <img src={listingPhoto(item)} alt="" loading="lazy" />
       <span><strong>{item.title}</strong><ListingCategoryBadge item={item}

@@ -1,3 +1,4 @@
+import type { ListViewMode } from './ListView';
 import { useT } from './Locale';
 import { useEffect, useState } from 'react';
 import { call, errorText, post } from './client';
@@ -64,7 +65,7 @@ export function SellerSlots() {
   return <SlotPanel {...useSellerSlots()} />;
 }
 
-export function SlotRequests() {
+export function SlotRequests({ layout }: { layout: ListViewMode }) {
   const [rows,setRows] = useState<Review[]>([]);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
@@ -85,13 +86,13 @@ export function SlotRequests() {
   }
   return <>
     {error && <p role="alert">{error}</p>}
-    {rows.map(row => <article className="slot-panel" key={row.owner}>
+    {!!rows.length && <div className="moderation-report-list list-view-collection" data-list-view={layout}>{rows.map(row => <article className="slot-panel" key={row.owner}>
       <strong>Meer plaatsen · {row.name}</strong>
       <small>{row.used} van {row.capacity} actief · E-mail {row.verified ? 'bevestigd' : 'onbevestigd'}</small>
       <div className="offer-actions">
         <button className="secondary" disabled={busy} onClick={() => decide(row,false)}>Afwijzen</button>
         <button className="primary" disabled={busy} onClick={() => decide(row,true)}>50 plaatsen toevoegen</button>
       </div>
-    </article>)}
+    </article>)}</div>}
   </>;
 }

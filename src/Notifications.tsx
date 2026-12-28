@@ -1,3 +1,4 @@
+import { ListView, useListView } from './ListView';
 import { useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import { call, endpoint, errorText, post } from './client';
@@ -14,6 +15,7 @@ export function Notifications({ userId, signIn, openListing }: {
   userId?: string; signIn: () => void; openListing: (id: string) => void;
 }) {
   const [notices, setNotices] = useState<MatchNotice[]>();
+  const view = useListView('matches');
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -43,11 +45,12 @@ export function Notifications({ userId, signIn, openListing }: {
 
   if (!userId) return <button className="secondary" onClick={signIn}>Log in om je meldingen te bekijken</button>;
   return <div>
+    <ListView view={view} />
     {error && <p className="error" role="alert">{error}</p>}
     {!notices && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>Probeer opnieuw</button>}
     {!notices && !error && <p role="status">Passende advertenties laden…</p>}
     {notices?.length === 0 && <p className="empty">Je hebt nog geen passende advertenties.</p>}
-    {!!notices?.length && <ul className="listing-list">{notices.map(notice => <li key={notice.id}>
+    {!!notices?.length && <ul className="listing-list list-view-collection" data-list-view={view.mode}>{notices.map(notice => <li key={notice.id}>
       <button className="match-notice" disabled={busy} onClick={() => void open(notice)}>
         <span className="notice-icon match-photo"><Search aria-hidden />
           <img src={endpoint('photo',{id:notice.listing_id})} alt="" loading="lazy" onError={event => { event.currentTarget.hidden = true; }} />

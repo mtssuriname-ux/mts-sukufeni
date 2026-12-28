@@ -1,3 +1,4 @@
+import { ListView, useListView } from './ListView';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { call, errorText, post } from './client';
 import { notificationDate } from './AdminNotificationStatus';
@@ -13,6 +14,7 @@ type Work = {
 };
 
 export function AdminWork() {
+  const view = useListView('admin-work');
   const [days, setDays] = useState('30');
   const [page, setPage] = useState(0);
   const [version, setVersion] = useState(0);
@@ -53,6 +55,7 @@ export function AdminWork() {
   }
 
   return <div data-guide="admin-work">
+    <ListView view={view} />
     <form className="dashboard-panel admin-work-form" onSubmit={save}>
       <h3>Werk registreren</h3>
       <label>Categorie<select name="kind">{Object.entries(categories).map(([id, label]) =>
@@ -71,13 +74,13 @@ export function AdminWork() {
     {!data && !error && <p role="status">Werkoverzicht laden…</p>}
     {data && <>
       <h3>Totaal per beheerder</h3>
-      {data.totals.length ? <ul className="account-rows admin-work-rows">{data.totals.map(total =>
+      {data.totals.length ? <ul className="account-rows admin-work-rows list-view-collection" data-list-view={view.mode}>{data.totals.map(total =>
         <li key={total.actor}><strong>{total.name}</strong>
           <span>{total.actions} {total.actions === 1 ? 'activiteit' : 'activiteiten'} · {Math.floor((total.minutes ?? 0) / 60)} u {(total.minutes ?? 0) % 60} min geregistreerd</span></li>
       )}</ul> : <p>Geen werk geregistreerd in deze periode.</p>}
       {data.items.length > 0 && <>
         <h3>Activiteiten</h3>
-        <ul className="account-rows admin-work-rows">{data.items.map(item =>
+        <ul className="account-rows admin-work-rows list-view-collection" data-list-view={view.mode}>{data.items.map(item =>
           <li key={item.id}><strong>{labels[item.kind] ?? item.kind} · {item.actor_name}</strong>
             <span>{item.summary}</span>
             <small>{notificationDate(item.created_at)}{item.minutes !== null && ' · ' + item.minutes + ' min'}</small></li>

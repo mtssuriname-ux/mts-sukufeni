@@ -1,3 +1,4 @@
+import { ListView, useListView } from './ListView';
 import { useEffect, useState } from 'react';
 import { call, errorText, post } from './client';
 import { useT } from './Locale';
@@ -8,6 +9,7 @@ type Notices = { items: Notice[]; more: boolean };
 const timestamp = new Intl.DateTimeFormat('nl-SR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Paramaribo' });
 
 export function ModuleNotices({ count, openAdmin }: { count: number; openAdmin: () => void }) {
+  const view = useListView('module-notices');
   const t = useT();
   const [result, setResult] = useState<Notices>();
   const [page, setPage] = useState(0);
@@ -35,13 +37,14 @@ export function ModuleNotices({ count, openAdmin }: { count: number; openAdmin: 
 
   return <section className="module-notices" data-guide="module-notices">
     <h2>{t('Modulemeldingen')}</h2>
+    <ListView view={view} />
     {error && <p className="error" role="alert">{error}</p>}
     {!result && !error && <p role="status">Meldingen laden…</p>}
     {!result && error && <button type="button" className="secondary" onClick={() => {
       setError(''); setAttempt(n => n + 1);
     }}>{t('Probeer opnieuw')}</button>}
     {result?.items.length === 0 && <p>Je hebt nog geen modulemeldingen.</p>}
-    {!!result?.items.length && <ul className="admin-registration-list">{result.items.map(row => <li key={row.id}>
+    {!!result?.items.length && <ul className="admin-registration-list list-view-collection" data-list-view={view.mode}>{result.items.map(row => <li key={row.id}>
       <strong>{t(moduleEventLabels[row.kind])}</strong>{row.unread && <span className="unread">Nieuw</span>}
       <small>{t(sellerModules[row.module].label)}{row.name && ' · ' + row.name} · <time dateTime={row.created_at}>
         {timestamp.format(new Date(row.created_at))}

@@ -1,3 +1,4 @@
+import { ListView, useListView } from './ListView';
 import { useEffect, useState } from 'react';
 import { categories } from './catalog';
 import { call, errorText, post } from './client';
@@ -12,6 +13,7 @@ export function Opportunities({ signedIn, signIn, respond }: {
   const [category, setCategory] = useState('');
   const [skipped, setSkipped] = useState(false);
   const [result, setResult] = useState<Result>();
+  const view = useListView('opportunities');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -47,6 +49,7 @@ export function Opportunities({ signedIn, signIn, respond }: {
   }
 
   return <section aria-label="Verkoopkansen">
+    <ListView view={view} />
     {signedIn && <div className="segments opportunity-filters">
       <button disabled={busy} aria-pressed={!skipped} onClick={() => setSkipped(false)}>Beschikbaar</button>
       <button disabled={busy} aria-pressed={skipped} onClick={() => setSkipped(true)}>
@@ -62,7 +65,7 @@ export function Opportunities({ signedIn, signIn, respond }: {
     {!result && error && <button className="secondary" onClick={() => setRevision(value => value + 1)}>Probeer opnieuw</button>}
     {!result && !error && <p role="status">Verkoopkansen laden…</p>}
     {result?.entries.length === 0 && <p className="empty">{skipped ? 'Je hebt geen zoekvragen overgeslagen.' : 'Geen beschikbare zoekvragen.'}</p>}
-    {!!result?.entries.length && <ul className="listing-list">{result.entries.map(item => <li className="opportunity-card" key={item.id}>
+    {!!result?.entries.length && <ul className="listing-list list-view-collection opportunity-results" data-list-view={view.mode}>{result.entries.map(item => <li className="opportunity-card" key={item.id}>
       <p className="request-by">{signedIn && item.firstName ? item.firstName : 'Een koper'} zoekt</p>
       <h2>{item.query}</h2>
       <p>{item.category || 'Alle categorieën'} · {item.district || 'Alle districten'}</p>

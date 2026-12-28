@@ -1,3 +1,4 @@
+import { unansweredOpportunity } from './opportunities.js';
 import { moduleEventLabels, sellerModules, type ModuleEvent, type SellerModule } from '../src/sellerModules.js';
 import { isRegistrationAdmin, recoverRegistrations } from './admin-registrations.js';
 import { wakeAndroid } from './firebase.js';
@@ -98,6 +99,7 @@ async function drain(sql: Sql) {
           AND public.safe_market_query(r.query) AND NOT public.market_chat_blocked(r.owner_id,d.owner_id)
           AND r.owner_id <> d.owner_id AND (cardinality(d.categories) = 0 OR r.category = ANY(d.categories))
           AND NOT EXISTS (SELECT 1 FROM public.opportunity_skips s WHERE s.seller_id = d.owner_id AND s.request_id = r.id)
+          AND ${unansweredOpportunity(sql, job.owner_id)}
         )))
     `;
     if (!device || !(job.endpoint.startsWith('fcm:') || validEndpoint(job.endpoint))) {

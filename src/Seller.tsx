@@ -25,7 +25,7 @@ export function Options({ choices, empty }: { choices: readonly string[]; empty:
 const newServiceFields = { category: 'Diensten', price_mode: 'quote' };
 
 export function Seller({ userId, signIn, onBack, onPublished, onDrafts, startingDraft, listing, prefill, photoOffer, initialKind, posItem }: {
-  userId: string | undefined; signIn: () => void; onBack: () => void; onPublished: () => void; onDrafts?: () => void; startingDraft?: Draft; listing?: Listing; prefill?: { title: string; category: string; district: string }; photoOffer?: PhotoOffer; initialKind?: CatalogKind; posItem?: PosPublishItem;
+  userId: string | undefined; signIn: () => void; onBack: () => void; onPublished: (targetRequest?: string) => void; onDrafts?: () => void; startingDraft?: Draft; listing?: Listing; prefill?: { title: string; category: string; district: string; targetRequest: string }; photoOffer?: PhotoOffer; initialKind?: CatalogKind; posItem?: PosPublishItem;
 }) {
   const t = useT();
   const [draft, setDraft] = useState<Draft>((): Draft => startingDraft ?? (listing ? { id: listing.id, step: 3, fields: {
@@ -132,7 +132,7 @@ export function Seller({ userId, signIn, onBack, onPublished, onDrafts, starting
       form.set('id', id);
       await call(listing ? 'edit' : 'publish', { method: 'POST', body: form });
       if (!listing) await removeDraft(owner, id).catch(() => {});
-      onPublished();
+      onPublished(fields.targetRequest);
     } catch (error) {
       say(listing ? 'Opslaan is niet gelukt. Controleer je gegevens.' : 'Plaatsen is niet gelukt. Kijk even naar de foutmelding.', 'oops');
       setError(errorText(error));
@@ -249,7 +249,7 @@ export function Seller({ userId, signIn, onBack, onPublished, onDrafts, starting
         {fields.targetRequest && <p className="slot-panel">Bij het plaatsen kan de koper je aanbod bij Passende advertenties zien.</p>}
         {(listing || servicePreview) && <small className="field-hint">{adultContentPolicy} {prohibitedTradeMessage}</small>}
         {error && <p className="error" role="alert">{error}</p>}
-        <CopyAction copyId={serviceSubmit} className="primary" disabled={busy}>{busy ? t('Even wachten…') : <EditableCopy id={serviceSubmit} insideAction />}</CopyAction>
+        <CopyAction copyId={serviceSubmit} className="primary" disabled={busy}>{busy ? t('Even wachten…') : fields.targetRequest && userId && !listing && servicePreview ? t('Bied het aan') : <EditableCopy id={serviceSubmit} insideAction />}</CopyAction>
         <div className="market-form-actions">
           <button type="button" className="text-button" disabled={busy} onClick={() => {
             if (servicePreview) setServicePreview(false);
@@ -329,7 +329,7 @@ export function Seller({ userId, signIn, onBack, onPublished, onDrafts, starting
       </label>}
       {(listing || step === 3) && <small className="field-hint">{adultContentPolicy} {prohibitedTradeMessage}</small>}
       {error && <p className="error" role="alert">{error}</p>}
-      <CopyAction copyId={productSubmit} className="primary" disabled={busy || (!listing && !photo)}>{busy ? t('Even wachten…') : <EditableCopy id={productSubmit} insideAction />}</CopyAction>
+      <CopyAction copyId={productSubmit} className="primary" disabled={busy || (!listing && !photo)}>{busy ? t('Even wachten…') : fields.targetRequest && userId && !listing && step === 3 ? t('Bied het aan') : <EditableCopy id={productSubmit} insideAction />}</CopyAction>
       {!listing && <CopyAction copyId="sell-draft" className="text-button centered" type="button" disabled={busy} onClick={() => void save()}><EditableCopy id="sell-draft" insideAction /></CopyAction>}
     </form>
   </section>;

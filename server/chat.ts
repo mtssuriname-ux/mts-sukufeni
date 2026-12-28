@@ -1,4 +1,5 @@
 import type { NeonQueryFunction } from '@neondatabase/serverless';
+import { requireAdult } from './market-rules.js';
 import { currentUser } from './auth.js';
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
@@ -103,6 +104,13 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
 
   if (request.method !== 'POST') return json({ message: 'Ongeldige aanvraag.' }, 405);
   const input = await request.json().catch(() => null);
+  const safetyAction = input?.action === 'block' || input?.action === 'read' ||
+    (input?.action === 'offer' && ['decline', 'withdraw'].includes(input.operation)) ||
+    (input?.action === 'deal' && input.operation === 'cancel');
+  if (!safetyAction) {
+    const gate = await requireAdult(sql, user.id);
+    if (gate) return gate;
+  }
   if (input?.action === 'block') {
     if (!isId(id) || typeof input.blocked !== 'boolean') return missing();
     const [other] = await sql`

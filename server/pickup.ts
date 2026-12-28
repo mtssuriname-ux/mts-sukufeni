@@ -1,6 +1,7 @@
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { isCurrency } from '../src/currency.js';
 import { isPosPayment } from '../src/pos.js';
+import { requireAdult } from './market-rules.js';
 import { currentUser } from './auth.js';
 
 type Sql = NeonQueryFunction<false, false>;
@@ -48,6 +49,10 @@ export async function pickupOrders(request: Request, url: URL, sql: Sql) {
   if (request.method !== 'POST') return fail('Ongeldige aanvraag.',405);
   const input = await request.json().catch(() => null);
   if (!isId(input?.id)) return fail('Controleer de bestelgegevens.',400);
+  if (input.action === 'reserve' || input.action === 'collected') {
+    const gate = await requireAdult(sql, user.id);
+    if (gate) return gate;
+  }
   if (input.action === 'reserve') {
     if (!isId(input.listing) || !Number.isInteger(input.quantity) || input.quantity<1 || input.quantity>100 ||
       !Number.isInteger(input.price_cents) || input.price_cents<1 || input.price_cents>99999999 || !isCurrency(input.currency))

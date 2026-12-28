@@ -1,3 +1,4 @@
+import { prohibitedAdultOfferMessage } from './marketRules';
 import { ListView, useListView } from './ListView';
 import { EditableCopy } from './SiteCopyEditor';
 import { useT } from './Locale';
@@ -59,6 +60,7 @@ export function RequestOffer({ scope, userId, signIn, onSaved, editable = false 
         placeholder="Bijvoorbeeld een laptop of een schilder" />
     </label>}
     <p>Je zoekvraag is 30 dagen openbaar bij Verkoopkansen. Laat je naam, adres en contactgegevens weg. Bekijk matches bij Berichten.</p>
+    <small className="field-hint">{prohibitedAdultOfferMessage}</small>
     {!editable && <p><strong>{scope.q}</strong><br />{scopeLabel(scope.district, scope.category)}</p>}
     <label className="checkbox"><input type="checkbox" checked={showFirstName} disabled={busy}
       onChange={e=>setShowFirstName(e.target.checked)}/> Toon mijn gebruikersnaam aan ingelogde gebruikers</label>

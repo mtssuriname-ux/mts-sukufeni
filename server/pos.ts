@@ -6,6 +6,8 @@ import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { isCurrency } from '../src/currency.js';
 import { isPosPayment, posMaxLines, posPageSize, surinameDay, type PosPaymentPart } from '../src/pos.js';
 import { isPosPeriod, posSalesWindow } from '../src/posPeriods.js';
+import { requireAdult } from './market-rules.js';
+import { prohibitedAdultOfferMessage } from '../src/marketRules.js';
 import { currentUser } from './auth.js';
 
 type Sql = NeonQueryFunction<false, false>;
@@ -157,6 +159,12 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
       return fail('Kies een vaste prijs boven nul en een advertentie van hetzelfde soort.',400);
     if (online && (!shared || itemKind!=='product' || !listing || listing.status==='removed'))
       return fail('Koppel een productadvertentie om online afhalen aan te zetten.',400);
+    if (online && input.active) {
+      const gate = await requireAdult(sql, seller);
+      if (gate) return gate;
+      const [restricted] = await sql`SELECT public.market_prohibited_adult_text(${name}) AS prohibited`;
+      if (restricted.prohibited) return fail(prohibitedAdultOfferMessage, 422);
+    }
     const stock = itemKind === 'service' ? 0 : input.stock;
     if (stock < (existing?.reserved ?? 0)) return fail('De voorraad kan niet lager zijn dan het gereserveerde aantal.',409);
 
@@ -194,6 +202,8 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
     }
   }
   if (input.action === 'checkout') {
+    const gate = await requireAdult(sql, seller);
+    if (gate) return gate;
     const split = input.payment === 'split';
     if ((!split && !isPosPayment(input.payment)) || !isCurrency(input.currency) || !Array.isArray(input.lines)
       || !input.lines.length || input.lines.length > posMaxLines) return fail('Controleer de artikelen en betaalwijze.', 400);

@@ -23,6 +23,7 @@ const topics = source.split(/^## /m).slice(1).map(block => {
 const targets: Record<string, string[]> = {
   home: ['.home-register', '.home-action.buy', '.home-action.sell', '.opportunities', '', '', '.currency-selector', '.intro-open', '.language-selector'],
   'category-browser': ['.market-category-shortcuts button', 'input[type=search]', '.market-layout-trigger', '.market-home-actions .opportunities'],
+  'adult-confirmation': ['input[name=adult]', 'form .primary, .primary', 'form .secondary'],
   'account-welcome': ['.welcome-register', '.welcome-login', '.welcome-browse'],
   'intro-video': ['.intro-player video', '.intro-fullscreen', '.intro-close'],
   'new-request': ['.request-offer input:not([type=checkbox])', '.request-offer button[type=submit]', '.request-confirmation button'],
@@ -43,7 +44,7 @@ const targets: Record<string, string[]> = {
   delete: ['.delete-dialog-actions .secondary', '.delete-confirm'],
   recovery: ['input[type=email]', 'input[name=otp]', 'input[name=password]'],
   'close-account': ['[data-guide=close-account] h2', 'input[name=password]'],
-  login: ['input[name=email]', 'form .centered', '', '.recovery-link'], register: ['input[name=username]', '.market-account-type button', '', 'form .primary'],
+  login: ['input[name=email]', 'form .centered', '', '.recovery-link'], register: ['input[name=username]', '.market-account-type button', '', 'input[name=adult], form .primary'],
   profile: ['', '.view-public-profile', '.profile-share', '.owner-profile-more-toggle', '.profile-admin-switch', '.seller-module-shortcut', '.top-profile'],
   'profile-share': ['.profile-share-card', '.profile-copy-link'],
   'profile-listing-type': ['.profile-listing-choices button:first-child', '.profile-listing-choices button:nth-child(2)'],

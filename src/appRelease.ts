@@ -7,8 +7,8 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Met Weergave wissel je direct tussen lijst en raster bij zoekresultaten en andere overzichten.',
-    'Beheerders kunnen elke nieuwe registratie afzonderlijk markeren als gelezen.',
+    'Een 18+-verklaring is nodig om een account aan te maken of actief te handelen.',
+    'De regels voor verboden 18+-artikelen zijn zichtbaar bij het plaatsen en in de gebruiksvoorwaarden.',
   ],
 };
 

@@ -1,3 +1,5 @@
+import { declareAdult, requireAdult } from '../server/market-rules.js';
+import { prohibitedAdultOfferMessage } from '../src/marketRules.js';
 import { managementRole } from '../server/admin-work.js';
 import { sellerPos } from '../server/pos.js';
 import { pickupOrders } from '../server/pickup.js';
@@ -53,6 +55,9 @@ const examplePhoto = (path: string) => /^example-photos\/([a-z]+)\/[a-f0-9-]+\.w
 async function saveListing(request: Request, editing: boolean) {
   const user = await currentUser(request);
   if (!user) return fail('Log in om je advertentie op te slaan.', 401);
+  const sql = database();
+  const underageGate = await requireAdult(sql, user.id);
+  if (underageGate) return underageGate;
   if (!request.headers.get('content-type')?.startsWith('multipart/form-data')) return fail('Ongeldig formulier.', 415);
   const form = await request.formData();
   const value = (key: string) => String(form.get(key) ?? '').trim();
@@ -93,13 +98,12 @@ async function saveListing(request: Request, editing: boolean) {
   if (sellerNote && sellerNote.length > 1000) return fail('Gebruik maximaal 1000 tekens voor de notitie.', 400);
   if (description && description.length > 1000) return fail('Gebruik maximaal 1000 tekens voor extra details.', 400);
 
-  const sql = database();
   if (storefrontCategory) {
     const [owned] = await sql`SELECT 1 FROM public.market_service_categories
       WHERE user_id = ${ownerId}::uuid AND id = ${storefrontCategory}::uuid`;
     if (!owned) return fail('Kies een dienstcategorie uit je eigen profiel.', 400);
   }
-  const [existing] = await sql`SELECT owner_id, photo_path, status, currency FROM public.listings WHERE id = ${id}`;
+  const [existing] = await sql`SELECT owner_id, photo_path, status, currency, description, seller_note FROM public.listings WHERE id = ${id}`;
   if (editing && (existing?.owner_id !== user.id || existing.status === 'removed')) {
     return fail('Advertentie niet gevonden.', 404);
   }
@@ -107,6 +111,11 @@ async function saveListing(request: Request, editing: boolean) {
   if (!editing && existing) {
     return existing.owner_id === user.id && existing.status !== 'removed' ? json({ id }) : fail('Advertentie niet gevonden.', 404);
   }
+
+  const [restricted] = await sql`SELECT public.market_prohibited_adult_text(concat_ws(' ',
+    ${title}::text, ${description ?? existing?.description ?? ''}::text,
+    ${service ? '' : sellerNote ?? existing?.seller_note ?? ''}::text)) AS prohibited`;
+  if (restricted.prohibited) return fail(prohibitedAdultOfferMessage, 422);
 
   const targetMatches = targetRequest ? sql`EXISTS (
     SELECT FROM public.search_requests r
@@ -194,7 +203,7 @@ async function saveListing(request: Request, editing: boolean) {
   if (editing) {
     // Keep both blobs if the database outcome is unknown. Either may still be referenced.
     const updated = await updateListing(blob.pathname).catch(async error => {
-      if (error?.code==='23505' || error?.code==='PBA03' || error?.constraint==='listing_storefront_category_owner') await del(blob.pathname).catch(()=>{});
+      if (error?.code==='23505' || error?.code==='PBA03' || error?.code==='PBA07' || error?.constraint==='listing_storefront_category_owner') await del(blob.pathname).catch(()=>{});
       throw error;
     });
     if (!updated) {
@@ -230,6 +239,10 @@ async function changeStatus(request: Request) {
     return fail('Ongeldige advertentie of status.', 400);
   }
   const sql = database();
+  if (body.status === 'active' || body.status === 'sold') {
+    const underageGate = await requireAdult(sql, user.id);
+    if (underageGate) return underageGate;
+  }
   const [updated] = await sql`
     UPDATE public.listings SET status = ${body.status}
     WHERE id = ${body.id} AND owner_id = ${user.id}
@@ -258,6 +271,12 @@ export default {
         return fail('De campagne is nog niet beschikbaar.',404);
       }
       if (action && ['forgot','reset-password','delete-account'].includes(action)) return await accounts(request,action,database());
+      if (action === 'adult-confirmation') {
+        if (request.method !== 'POST') return fail('Ongeldige aanvraag.', 405);
+        const user = await currentUser(request);
+        if (!user) return fail('Log eerst in.', 401);
+        return await declareAdult(request, database(), user.id);
+      }
       if (action === 'verification') return await verification(request, database());
       if (action === 'referrals') return await referralRequest(request, url, database());
       if (action === 'slots' || action === 'slot-requests') return await capacity(request, database(), action === 'slot-requests');
@@ -447,6 +466,7 @@ export default {
       if (error instanceof Error && 'code' in error) {
         if (error.code === '23503' && 'constraint' in error && error.constraint === 'listing_storefront_category_owner')
           return fail('Deze dienstcategorie is niet meer beschikbaar. Kies een andere categorie.', 409);
+        if (error.code==='PBA07') return fail(prohibitedAdultOfferMessage,422);
         if (error.code==='PBA06') return fail('De koppeling is gewijzigd of het artikel heeft geen geldige vaste prijs. Open het artikel opnieuw.',409);
         if (error.code==='PBA03') return fail('Deze verkoop staat vast. Bekijk het gesprek bij Meldingen.',409);
         if (error.code==='PBA04') return fail('Maximaal 10 advertenties per 10 minuten. Probeer straks opnieuw.',429);

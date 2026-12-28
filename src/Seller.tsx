@@ -1,3 +1,4 @@
+import { adultContentPolicy } from './marketRules';
 import type { PosPublishItem } from './pos';
 import { CopyAction, EditableCopy, LayoutHandle } from './SiteCopyEditor';
 import { useT } from './Locale';
@@ -257,6 +258,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
 
         </>}
         {fields.targetRequest && <p className="slot-panel">Bij het plaatsen kan de koper je aanbod bij Passende advertenties zien.</p>}
+        {(listing || servicePreview) && <small className="field-hint">{adultContentPolicy}</small>}
         {error && <p className="error" role="alert">{error}</p>}
         <CopyAction copyId={serviceSubmit} className="primary" disabled={busy}>{busy ? t('Even wachten…') : <EditableCopy id={serviceSubmit} insideAction />}</CopyAction>
         <div className="market-form-actions">
@@ -336,6 +338,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
           onChange={event => update('seller_note', event.target.value)} />
         <small className="field-hint"><EditableCopy id="sell-note-caption" inLabel /></small>
       </label>}
+      {(listing || step === 3) && <small className="field-hint">{adultContentPolicy}</small>}
       {error && <p className="error" role="alert">{error}</p>}
       <CopyAction copyId={productSubmit} className="primary" disabled={busy || (!listing && !photo)}>{busy ? t('Even wachten…') : <EditableCopy id={productSubmit} insideAction />}</CopyAction>
       {!listing && <CopyAction copyId="sell-draft" className="text-button centered" type="button" disabled={busy} onClick={() => void save()}><EditableCopy id="sell-draft" insideAction /></CopyAction>}

@@ -14,6 +14,10 @@ export function installPreviewResponder(respond: PreviewResponder, asset: Previe
   previewAsset = asset;
 }
 
+export function showAdultConfirmation(status: number, code: unknown) {
+  if (status === 403 && code === adultRequiredCode) window.dispatchEvent(new Event(adultRequiredEvent));
+}
+
 export async function call<T>(action: string, options?: RequestInit, params?: Record<string, string>): Promise<T> {
   if (previewResponder) {
     options?.signal?.throwIfAborted();
@@ -23,7 +27,7 @@ export async function call<T>(action: string, options?: RequestInit, params?: Re
   if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('De verbinding is niet gelukt. Probeer opnieuw.');
   const result = await response.json();
   if (!response.ok) {
-    if (response.status === 403 && result.code === adultRequiredCode) window.dispatchEvent(new Event(adultRequiredEvent));
+    showAdultConfirmation(response.status, result.code);
     throw new Error(result.message || 'Probeer opnieuw.');
   }
   return result;

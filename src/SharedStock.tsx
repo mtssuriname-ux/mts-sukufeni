@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { call, errorText, post } from './client';
+import { call, errorText, post, showAdultConfirmation } from './client';
 import { formatMoney, type Currency } from './currency';
 import { isPosPayment, posPayments, type PosPayment } from './pos';
 import { say } from './Feni';
@@ -148,8 +148,9 @@ export function ListingPickup({ listingId, userId, signIn }: { listingId:string;
       const response=await fetch('/api/market?action=pickup-orders',post(order));
       if (response.status < 500 && !response.ok) { setPending(undefined); announceStockChange(); }
       const result=await response.json();
+      showAdultConfirmation(response.status, result.code);
       if (!response.ok || result.ok !== true) throw new Error(result.message ?? 'Bevestiging ontbreekt. Probeer dezelfde bestelling opnieuw.');
-      setPending(undefined); setMessage('Gereserveerd. Bekijk je bestelling via Profiel → Meer → Mijn bestellingen.'); announceStockChange();
+      setPending(undefined); setMessage('Gereserveerd. Bekijk je bestelling via Profiel → Bestellingen.'); announceStockChange();
       say('Je bestelling is gereserveerd!', 'win');
     } catch (reason) { setError(errorText(reason)); }
     finally { busyRef.current=false; setBusy(false); }
@@ -173,11 +174,11 @@ export function ListingPickup({ listingId, userId, signIn }: { listingId:string;
 }
 
 type Order = { id:string; item_name:string; listing_id:string; quantity:number; price_cents:number; currency:Currency;
-  status:'reserved'|'cancelled'|'collected'; created_at:string; contact_name:string|null };
+  status:'reserved'|'cancelled'|'collected'; created_at:string; contact_name:string|null; unread?:boolean };
 type Orders = { orders:Order[]; more:boolean };
 const orderLabels={reserved:'Gereserveerd',cancelled:'Geannuleerd',collected:'Afgehaald'};
 
-export function PickupOrders({ seller = false }: { seller?: boolean }) {
+export function PickupOrders({ seller = false, focusOrder }: { seller?: boolean; focusOrder?: string }) {
   const [data,setData]=useState<Orders>();
   const [page,setPage]=useState(0);
   const [version,setVersion]=useState(0);
@@ -188,11 +189,22 @@ export function PickupOrders({ seller = false }: { seller?: boolean }) {
   const [payment,setPayment]=useState<PosPayment>('cash');
   useEffect(()=>{
     const controller=new AbortController();
-    call<Orders>('pickup-orders',{signal:controller.signal},{section:seller?'seller':'buyer',page:String(page)})
+    call<Orders>('pickup-orders',{signal:controller.signal},{section:seller?'seller':'buyer',page:String(page),...(focusOrder && {order:focusOrder})})
       .then(next=>{if(!controller.signal.aborted)setData(next);})
       .catch(reason=>{if(!controller.signal.aborted)setError(errorText(reason));});
     return ()=>controller.abort();
-  },[seller,page,version]);
+  },[seller,page,version,focusOrder]);
+
+  async function markRead(id: string) {
+    setBusy(true);
+    setError('');
+    try {
+      await call('pickup-orders', post({ action:'read', id }));
+      setData(current => current && ({ ...current, orders: current.orders.map(order => order.id === id ? { ...order, unread:false } : order) }));
+      window.dispatchEvent(new Event('baiseri-refresh'));
+    } catch (reason) { setError(errorText(reason)); }
+    finally { setBusy(false); }
+  }
 
   async function finish(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -217,7 +229,11 @@ export function PickupOrders({ seller = false }: { seller?: boolean }) {
     <ul className="pos-rows">{data?.orders.map(order=><li className="shared-stock-row" key={order.id}>
       <strong>{order.quantity} × {order.item_name}</strong>
       <p>{formatMoney(order.price_cents*order.quantity/100,order.currency)} · {orderLabels[order.status]}</p>
-      <small>{dateTime.format(new Date(order.created_at))}{order.contact_name?' · @'+order.contact_name:''}</small>
+      <small>{dateTime.format(new Date(order.created_at))}{order.contact_name
+        ? ' · ' + (seller ? 'Koper' : 'Verkoper') + ' @' + order.contact_name : ''}</small>
+      {order.unread && <div className="shared-stock-actions"><span className="unread">Nieuwe melding</span>
+        <button type="button" className="text-button" onClick={() => void markRead(order.id)} disabled={busy}>Markeer als gelezen</button>
+      </div>}
       {order.status==='reserved'&&<div className="shared-stock-actions">
         {seller&&<button type="button" className="primary" disabled={busy} onClick={()=>setSelected({id:order.id,action:'collected'})}>Afgehaald</button>}
         <button type="button" className="secondary" disabled={busy} onClick={()=>setSelected({id:order.id,action:'cancelled'})}>Bestelling annuleren</button>

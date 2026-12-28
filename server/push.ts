@@ -29,7 +29,7 @@ function config() {
   return publicKey && privateKey ? { publicKey, privateKey, subject: 'https://mts-baiseri.vercel.app' } : null;
 }
 
-function send(endpoint: string, p256dh: string, auth: string, kind: string, tag: string, thread?: string, extra?: { body: string; target: 'registrations' | 'module-notices' | 'admin-modules' }) {
+function send(endpoint: string, p256dh: string, auth: string, kind: string, tag: string, thread?: string, extra?: { body: string; target: 'registrations' | 'module-notices' | 'admin-modules' | 'orders' }) {
   const details = config();
   if (!details) throw Error('Push configuration missing');
   const body = extra?.body ?? labels[kind] ?? labels.message;
@@ -70,10 +70,12 @@ async function drain(sql: Sql) {
   await Promise.allSettled(jobs.map(async job => {
     const [device] = await sql`
       SELECT d.p256dh, d.auth_key, coalesce(m.alert_type,m.offer_action,'message') AS event_type,m.conversation_id,
-        r.total_users, names.username
+        r.total_users, names.username, order_notice.kind AS pickup_kind,
+        'pickup:'||order_notice.side||':'||order_notice.order_id::text AS pickup_thread
       FROM public.push_devices d
       LEFT JOIN public.listing_messages m ON m.id=${job.source_id} AND ${job.kind}='chat'
       LEFT JOIN public.listing_conversations c ON c.id=m.conversation_id
+      LEFT JOIN public.market_pickup_notices order_notice ON ${job.kind}='pickup' AND order_notice.id=${job.source_id}
       LEFT JOIN public.market_admin_registrations r ON ${job.kind}='registration' AND r.user_id=${job.source_id}
       LEFT JOIN public.market_public_names names ON names.owner_id=r.user_id::text
       WHERE d.endpoint = ${job.endpoint} AND d.owner_id = ${job.owner_id} AND (
@@ -83,6 +85,8 @@ async function drain(sql: Sql) {
             WHERE a.user_id::text=d.owner_id AND u."emailVerified" AND NOT coalesce(u.banned,false))
           AND NOT EXISTS (SELECT FROM public.market_admin_registration_reads seen
             WHERE seen.registration_id=r.user_id AND seen.admin_id::text=d.owner_id)) OR
+        (${job.kind}='pickup' AND d.chat_alerts AND order_notice.recipient::text=d.owner_id AND order_notice.read_at IS NULL
+          AND EXISTS (SELECT FROM neon_auth."user" u WHERE u.id=order_notice.recipient AND NOT coalesce(u.banned,false))) OR
         (${job.kind}='chat' AND d.chat_alerts AND m.read_at IS NULL AND d.owner_id IN(c.buyer_id,c.seller_id)
           AND m.sender_id<>d.owner_id AND NOT public.market_chat_blocked(c.buyer_id,c.seller_id)) OR
         (${job.kind} = 'match' AND d.buyer_matches AND EXISTS (
@@ -115,6 +119,9 @@ async function drain(sql: Sql) {
           const account = device.username ? 'Nieuw account: @' + device.username : 'Nieuw account';
           await send(job.endpoint, device.p256dh, device.auth_key, job.kind, 'registration:' + job.source_id,
             undefined, { body: account + '. Totaal: ' + count + ' accounts.', target: 'registrations' });
+        } else if (job.kind === 'pickup') {
+          await send(job.endpoint, device.p256dh, device.auth_key, device.pickup_kind, 'pickup:' + job.source_id,
+            device.pickup_thread, { body: labels[device.pickup_kind], target: 'orders' });
         } else {
           await send(job.endpoint, device.p256dh, device.auth_key, job.kind === 'chat' ? device.event_type : job.kind, job.id, device.conversation_id);
         }

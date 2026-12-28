@@ -2,7 +2,7 @@ import { Capacitor,registerPlugin,type PluginListenerHandle } from '@capacitor/c
 import { useEffect,useState } from 'react';
 import { errorText } from './client';
 
-const names={chats:'Berichten, biedingen, deals en beoordelingen',matches:'Passende advertenties',opportunities:'Nieuwe verkoopkansen'};
+const names={chats:'Berichten, biedingen, deals, beoordelingen en bestellingen',matches:'Passende advertenties',opportunities:'Nieuwe verkoopkansen'};
 type Tab=keyof typeof names;
 type Choices=Record<Tab,boolean>;
 export const android=Capacitor.getPlatform()==='android';

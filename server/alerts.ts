@@ -1,3 +1,4 @@
+import { orderNoticeLabels } from '../src/orderNotices.js';
 import { raffleEnabled } from './raffle.js';
 import { raffleCode } from '../src/raffle.js';
 import { latestModuleNotification } from './seller-modules.js';
@@ -5,13 +6,17 @@ import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { isRegistrationAdmin, latestRegistration } from './admin-registrations.js';
 import { currentUser } from './auth.js';
 
+type AlertRow = {
+  id: string; tab: string; kind: string; total: number; thread: string | null; created_at: string;
+};
+
 export const labels:Record<string,string>={
   message:'Je hebt een nieuw bericht.', offer:'Je hebt een nieuw bod.', counter:'Je hebt een tegenbod.',
   accept:'Je bod is geaccepteerd.', decline:'Je bod is geweigerd.', withdraw:'Een bod is ingetrokken.',
   'deal-request':'De verkoper vraagt je de ontvangst te bevestigen.', 'deal-confirm':'De koper heeft de ontvangst bevestigd.',
   'deal-cancel':'De aanvraag voor deze verkoop is gesloten.', review:'Je hebt een nieuwe beoordeling.',
   match:'Er is een passende advertentie voor je zoekvraag.', opportunity:'Ontdek een nieuwe verkoopkans.',
-  test:'Pushmeldingen werken op dit apparaat.'
+  ...orderNoticeLabels, test:'Pushmeldingen werken op dit apparaat.'
 };
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store'}});
 export async function alerts(request:Request,sql:NeonQueryFunction<false,false>, registrationPending?: () => void){
@@ -66,7 +71,7 @@ export async function alerts(request:Request,sql:NeonQueryFunction<false,false>,
   const wantsRegistrations = options.get('adminRegistrations') === '1';
   const wantsModuleNotices = options.get('moduleNotices') === '1';
   const admin = (wantsRegistrations || wantsModuleNotices) && !!(await isRegistrationAdmin(sql, user.id));
-  const [registration, moduleNotice, raffleNotices] = await Promise.all([
+  const [registration, moduleNotice, raffleNotices, orders] = await Promise.all([
     wantsRegistrations && admin ? latestRegistration(sql, user.id) : null,
     wantsModuleNotices ? latestModuleNotification(sql, user.id, admin) : null,
     options.get('raffleNotices') === '1' && raffleEnabled() ? sql`
@@ -77,11 +82,29 @@ export async function alerts(request:Request,sql:NeonQueryFunction<false,false>,
       WHERE n.code=${raffleCode} AND n.user_id=${user.id}::uuid AND n.read_at IS NULL
       AND c.status='published' AND public.market_raffle_is_approved(c)` : [],
 
+    sql`SELECT DISTINCT ON (n.side) n.id,n.kind,n.created_at,'order-'||n.side AS tab,
+      'pickup:'||n.side||':'||n.order_id::text AS thread,count(*) OVER (PARTITION BY n.side)::int AS total,
+      names.username AS sender, o.item_name AS subject
+      FROM public.market_pickup_notices n JOIN public.market_pickup_orders o ON o.id=n.order_id
+      LEFT JOIN public.market_public_names names ON names.owner_id=(CASE WHEN n.side='seller' THEN o.buyer ELSE o.seller END)::text
+      WHERE n.recipient=${user.id}::uuid AND n.read_at IS NULL ORDER BY n.side,n.created_at DESC,n.id DESC`,
   ]);
   if (registration) registrationPending?.();
-  const items = rows.map(({sender_name,subject,excerpt,...row})=>({
+  const items = (rows as (AlertRow & { sender_name: string | null; subject: string | null; excerpt: string | null })[]).map(({sender_name,subject,excerpt,...row})=>({
     ...row,text:labels[row.kind],
     ...(preview ? {sender:sender_name,subject,excerpt} : {})
   }));
-  return json({owner:user.id,items:[...items, ...[registration, moduleNotice].filter(Boolean), ...raffleNotices]});
+  const notices = (orders as (AlertRow & { sender: string | null; subject: string })[]).map(({ sender, subject, ...row }) => ({
+    ...row, text: labels[row.kind], ...(preview ? { sender, subject } : {}),
+  }));
+  if (preview && notices.length) {
+    // Existing Android releases subscribe to the chat preference and return the destination in thread.
+    const latest = notices.reduce((first, next) => Date.parse(next.created_at) > Date.parse(first.created_at) ? next : first);
+    const chat = items.find(item => item.tab === 'chats');
+    if (!chat || Date.parse(latest.created_at) >= Date.parse(chat.created_at)) {
+      return json({ owner: user.id, items: [...items.filter(item => item.tab !== 'chats'), { ...latest, tab: 'chats' }] });
+    }
+    return json({ owner: user.id, items });
+  }
+  return json({owner:user.id,items:[...items, ...notices, ...[registration, moduleNotice].filter(Boolean), ...raffleNotices]});
 }

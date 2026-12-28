@@ -171,7 +171,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
   username: string; ownUsername?: string; userId?: string; signIn?: () => void; registerSeller?: () => void; openListing: (listing: Listing) => void; ownerActions?: (sellerTools: ReactNode) => ReactNode; editProfile?: () => void; openAdmin?: () => void;
   accountEmail?: string; emailVerified?: boolean;
   recordPublicShop?: boolean; ownerToolsInitiallyOpen?: boolean;
-  ownerCatalog?: { kind?: CatalogKind; select: (kind: CatalogKind) => void; add: (kind: CatalogKind) => void; publishItem?: (item: PosPublishItem) => void };
+  ownerCatalog?: { kind?: CatalogKind; select: (kind: CatalogKind) => void; add: (kind: CatalogKind) => void; publishItem?: (item: PosPublishItem) => void; editListing?: (id: string) => void };
 }) {
   const t = useT();
   const [localKind, setLocalKind] = useState<CatalogKind>();
@@ -341,7 +341,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
       <CopyAction copyId="store-register" type="button" className="text-button" onClick={registerSeller}><EditableCopy id="store-register" insideAction /></CopyAction>
     </footer>}
     {managing && business && userId && openModule && <SellerModuleSheet module={openModule} requests={moduleAccess.requests}
-      ownerId={userId} businessName={business.business_name} publishItem={ownerCatalog?.publishItem} close={() => setOpenModule(undefined)} />}
+      ownerId={userId} businessName={business.business_name} publishItem={ownerCatalog?.publishItem} editListing={ownerCatalog?.editListing} close={() => setOpenModule(undefined)} />}
     {managing && managingCategories && <StorefrontCategories close={() => setManagingCategories(false)}
       onChange={() => setCategoryRevision(value => value + 1)} />}
     {contact && userId && <Chat listingId={contact} sellerName={name} onClose={() => setContact(undefined)} />}

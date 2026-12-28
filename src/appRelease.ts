@@ -7,6 +7,8 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
+    'Diensten kun je bewerken en verwijderen vanuit Voorraad & kassa.',
+    'Kopers en verkopers krijgen meldingen over afhaalbestellingen.',
     'Opgeslagen advertenties vind je bij Mijn concepten.',
     'Dien een vraag, verzoek of klacht in en bekijk het antwoord bij Hulp en klachten.',
     'Beheerders zien advertentietellers, verstuurde herinneringen en uitgevoerde taken.',

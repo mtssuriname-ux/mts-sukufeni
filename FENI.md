@@ -233,6 +233,11 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 7. Open de verkeerde verkoop en kies Verkoop annuleren. Kies Bevestig annulering om de artikelen terug op voorraad te zetten. De verkoop blijft zichtbaar als Geannuleerd en telt niet meer mee in het dagtotaal.
 8. Herken Kassa, Voorraad, Vandaag, Bestellingen en Verkopen aan hun eigen kleur en icoon. Feni viert geslaagde acties met confetti als je apparaat beweging toestaat. Tik op Geluid uit om een kort succesgeluid aan te zetten. Tik op Geluid aan om het weer uit te zetten. Deze keuze geldt op dit apparaat ook voor succesmeldingen van Feni elders in SukuFeni.
 
+## Dienst verwijderen <!-- pos-remove-service -->
+1. Open Voorraad & kassa → Voorraad en kies Diensten. Tik op Bewerk dienst om de kassanaam, prijs of foto te wijzigen. Via Bewerk webshopdienst wijzig je ook de openbare advertentie.
+2. Kies Verwijder dienst om de dienst uit de kassa en voorraad te halen. Vink Verwijder ook de webshopadvertentie aan als je de gekoppelde advertentie wilt verwijderen.
+3. Kies Verwijder dienst om te bevestigen of Annuleren om terug te gaan. Eerdere kassabonnen blijven beschikbaar.
+
 ## Advertentie koppelen aan voorraad <!-- stock-link -->
 1. Open Voorraad → Mijn webshopaanbod en kies Instellen voor kassa. Kies een bestaand artikel als je het al in de kassa hebt, of kies Nieuw artikel om het aan te maken. Kies Voorraad samenvoegen als een oudere koppeling nog aparte prijzen heeft.
 2. Kies het bestaande artikel bij Zoek in je kassalijst. Controleer de prijs en het werkelijke aantal op voorraad. Tik op Artikel opslaan. De aantallen worden niet opgeteld.
@@ -246,10 +251,15 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Een artikel bestellen voor afhalen <!-- pickup-order -->
 1. Open een advertentie met Bestel voor afhalen. Log in, kies Aantal en tik op Reserveer voor afhalen. Gereserveerde stuks zijn niet meer beschikbaar voor een andere verkoop.
-2. Ga naar Profiel → Meer → Mijn bestellingen om je bestelling terug te vinden of te annuleren. Spreek het afhalen af met de verkoper en betaal bij het afhalen.
+2. Ga naar Profiel → Bestellingen → Mijn aankopen om je bestelling terug te vinden of te annuleren. Spreek het afhalen af met de verkoper en betaal bij het afhalen. Je krijgt een melding als de bestelling is afgehaald of geannuleerd.
+
+## Bestellingen en meldingen <!-- orders -->
+1. Open Profiel → Bestellingen. Wissel tussen Mijn aankopen en Mijn verkopen. Open je een bestellingsmelding, dan wordt de betreffende bestelling getoond.
+2. Kijk op de kaart wie de koper of verkoper is en wat de status is. Kies Markeer als gelezen zodra je de melding hebt gezien.
+3. Kies Alle bestellingen om vanuit een melding terug te gaan naar het overzicht. Pushmeldingen hangen af van je voorkeuren en toestemming op je apparaat.
 
 ## Afhaalbestellingen beheren <!-- pickup-sales -->
-1. Open Voorraad & kassa → Bestellingen. Kies Vernieuwen voor de nieuwste bestellingen.
+1. Bij een nieuwe afhaalbestelling krijg je een melding. Daarmee open je de bestelling van de koper. Je kunt ook Voorraad & kassa → Bestellingen openen. Kies Vernieuwen om de nieuwste bestellingen op te halen.
 2. Bij afhalen kies je Afgehaald, de betaalwijze en Afhalen bevestigen. De verkoop verschijnt onder Verkopen. De gereserveerde stuks worden afgeboekt zonder het vrije aantal nog eens te verlagen.
 3. Kies Bestelling annuleren en Annulering bevestigen om eerder gereserveerde stuks weer beschikbaar te maken.
 
@@ -367,7 +377,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 5. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
 
 ## Pushmeldingen op dit apparaat <!-- push -->
-1. Kies berichten en biedingen, passende advertenties of verkoopkansen. Bij berichten horen ook deals en beoordelingen.
+1. Kies Berichten, biedingen, deals, beoordelingen en bestellingen, Passende advertenties of Nieuwe verkoopkansen.
 2. Schakel de meldingen in en geef toestemming als je apparaat daarom vraagt.
 3. Tik op Stuur testmelding. De test controleert alleen de weergave op je telefoon. Android controleert ook periodiek op gemiste meldingen. Tik op een melding om de juiste rubriek te openen. Bij Android-meldingen kun je de afzender, advertentie en een kort berichtfragment zien. Op het vergrendelscherm blijft de melding algemeen.
 4. Beheerders kunnen op de website Nieuwe aanmeldingen inschakelen. Kies Voorkeuren opslaan en Test aanmeldingsmelding. Als je verbinding is verlopen, kies Schakel pushmeldingen in om die te herstellen.

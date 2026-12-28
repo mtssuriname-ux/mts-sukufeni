@@ -345,8 +345,12 @@ export default {
       }
       if (action === 'profile') return await profile(request, database());
       if (action === 'module-notices') return await moduleNotifications(request, database());
-      if (action === 'pickup-orders') return await pickupOrders(request, url, database());
-      if (action === 'seller-pos') return await sellerPos(request, url, database());
+      if (action === 'pickup-orders' || action === 'seller-pos') {
+        const sql = database();
+        const response = action === 'pickup-orders' ? await pickupOrders(request, url, sql) : await sellerPos(request, url, sql);
+        if (response.ok && request.method === 'POST') flushPush(sql);
+        return response;
+      }
       if (action === 'seller-modules') return await sellerModuleRequests(request, database());
       if (action === 'storefront-categories') return await storefrontCategories(request, database());
       if (action === 'profile-appearance') return await profileAppearance(request, database());

@@ -1,3 +1,4 @@
+import type { ListViewMode } from './ListView';
 import {useEffect,useState} from 'react';
 import {call,errorText,post} from './client';
 import {say} from './Feni';
@@ -32,7 +33,7 @@ export function UserReport({thread,listing}:{thread?:string;listing?:string}) {
 }
 
 type Report={id:string;subject:string;name:string;details:string;reason:string;created_at:string};
-export function ReportQueue({reviewed}:{reviewed:boolean}) {
+export function ReportQueue({ reviewed, layout }: { reviewed: boolean; layout: ListViewMode }) {
   const [rows,setRows]=useState<Report[]>([]);
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
@@ -43,7 +44,7 @@ export function ReportQueue({reviewed}:{reviewed:boolean}) {
     return ()=>controller.abort();
   },[reviewed]);
   return <>{error && <p role="alert">{error}</p>}
-    {rows.map(r=><article className="slot-panel" key={r.id}>
+    {!!rows.length && <div className="list-view-collection moderation-report-list" data-list-view={layout}>{rows.map(r=><article className="slot-panel" key={r.id}>
       <strong>Gebruiker · {r.name}</strong>
       <small>Account {r.subject}</small>
       <b>{r.reason} · {new Date(r.created_at).toLocaleDateString('nl-SR')}</b>
@@ -56,6 +57,6 @@ export function ReportQueue({reviewed}:{reviewed:boolean}) {
           say('Gebruikersmelding afgehandeld.');
         } catch(e){setError(errorText(e));} finally {setBusy(false);}
       }}>Gebruikersmelding afhandelen</button>}
-    </article>)}
+    </article>)}</div>}
   </>;
 }

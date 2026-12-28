@@ -1,3 +1,4 @@
+import { ListView, useListView } from './ListView';
 import { useT } from './Locale';
 import { DisplayPrice, useListingPrices } from './Pricing';
 import { UserReport } from './UserReport';
@@ -419,6 +420,7 @@ function ConversationRow({ thread, open }: { thread: Conversation; open: (id: st
 export function ChatInbox({ open }: { open: (id: string) => void }) {
   const t = useT();
   const [threads, setThreads] = useState<Conversation[]>();
+  const view = useListView('conversations');
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -451,6 +453,7 @@ export function ChatInbox({ open }: { open: (id: string) => void }) {
   }, [term, unreadOnly, attempt]);
 
   return <section className="inbox" aria-label={t("Gesprekken")}>
+    <ListView view={view} />
     <div className="inbox-tools">
       <div className="inbox-search">
         <Search size={19} aria-hidden />
@@ -465,6 +468,6 @@ export function ChatInbox({ open }: { open: (id: string) => void }) {
     {error && <p className="error" role="alert">{error} <button type="button" className="text-button" onClick={() => setAttempt(attempt + 1)}>{t("Probeer opnieuw")}</button></p>}
     {!threads && !error && <p role="status">{term ? 'Zoeken…' : 'Berichten laden…'}</p>}
     {threads?.length === 0 && <p className="empty" role="status">{term ? 'Geen gesprekken gevonden. Probeer een andere zoekterm of kies Alle.' : unreadOnly ? 'Je hebt geen ongelezen gesprekken.' : 'Je hebt nog geen gesprekken.'}</p>}
-    {!!threads?.length && <ul className="listing-list inbox-list">{threads.map(thread => <ConversationRow key={thread.id} thread={thread} open={open} />)}</ul>}
+    {!!threads?.length && <ul className="listing-list inbox-list list-view-collection" data-list-view={view.mode}>{threads.map(thread => <ConversationRow key={thread.id} thread={thread} open={open} />)}</ul>}
   </section>;
 }

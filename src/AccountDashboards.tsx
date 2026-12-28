@@ -1,3 +1,4 @@
+import { ListView, useListView } from './ListView';
 import { AdminWork } from './AdminWork';
 import type { ExchangeRate } from './currency';
 import { ViewedCount, VisitorCounts, type TrafficTotals } from './VisitorCounts';
@@ -125,6 +126,7 @@ function AdminRegistrations({ unreadCount, revision, onUpdate, openAccount, high
 }) {
   const [page, setPage] = useState(0);
   const [version, setVersion] = useState(0);
+  const view = useListView('registrations');
   const [result, setResult] = useState<{ items: RegistrationNotice[]; more: boolean }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -137,25 +139,27 @@ function AdminRegistrations({ unreadCount, revision, onUpdate, openAccount, high
   }, [page, version, unreadCount, revision]);
   const unread = result?.items.filter(item => item.unread).map(item => item.id) ?? [];
 
-  async function markRead() {
-    if (!unread.length || busy) return;
+  async function markRead(ids: string[]) {
+    if (!ids.length || busy) return;
     setBusy(true); setError('');
     try {
-      await call('admin-dashboard', post({ action: 'read-registrations', ids: unread }));
-      setResult(current => current && { ...current, items: current.items.map(item => unread.includes(item.id) ? { ...item, unread: false } : item) });
+      await call('admin-dashboard', post({ action: 'read-registrations', ids }));
+      setResult(current => current && { ...current, items: current.items.map(item => ids.includes(item.id) ? { ...item, unread: false } : item) });
+      setVersion(value => value + 1);
       window.dispatchEvent(new Event('baiseri-refresh'));
     } catch (error) { setError(errorText(error)); }
     finally { setBusy(false); }
   }
 
   return <div className="admin-registrations">
+    <ListView view={view} />
     {error && <p role="alert">{error}</p>}
     {!result && !error && <p role="status">Registraties laden…</p>}
     {!result && error && <button className="secondary" type="button" onClick={() => {
       setError(''); setVersion(value => value + 1);
     }}>Opnieuw proberen</button>}
     {result && (result.items.length ? <>
-      <ul className="admin-registration-list admin-registration-cards">
+      <ul className="admin-registration-list admin-registration-cards list-view-collection" data-list-view={view.mode}>
         {result.items.map(item => <li key={item.id} className={item.id === highlight ? 'admin-registration-highlight' : undefined}>
           <div className="admin-registration-header">
             <button className="admin-registration-account" type="button" onClick={() => openAccount(item.id)}>
@@ -170,10 +174,17 @@ function AdminRegistrations({ unreadCount, revision, onUpdate, openAccount, high
             <small><time dateTime={item.created_at}>{date.format(new Date(item.created_at))}</time> · Totaal bij melding: {number.format(item.total_users)} accounts</small>
           </div>
           <ReminderSummary reminder={item.reminder} verified={item.verified} />
-          {!item.blocked && <VerificationReminderButton id={item.id} name={item.name} verified={item.verified} reminder={item.reminder} onUpdate={onUpdate} />}
+          {(!item.blocked || item.unread) && <div className="admin-registration-actions">
+            {!item.blocked && <VerificationReminderButton id={item.id} name={item.name} verified={item.verified}
+              reminder={item.reminder} onUpdate={onUpdate} />}
+            {item.unread && <button className="secondary admin-registration-read-one" type="button"
+              aria-label={'Markeer als gelezen: ' + item.name} onClick={() => void markRead([item.id])} disabled={busy}>
+              <Check size={17} aria-hidden /> Markeer als gelezen
+            </button>}
+          </div>}
         </li>)}
       </ul>
-      {!!unread.length && <button className="secondary admin-registration-read" type="button" onClick={() => void markRead()} disabled={busy}>Markeer getoonde meldingen als gelezen</button>}
+      {!!unread.length && <button className="secondary admin-registration-read" type="button" onClick={() => void markRead(unread)} disabled={busy}>Markeer getoonde meldingen als gelezen</button>}
       <Pages page={page} more={result.more} go={next => { setResult(undefined); setError(''); setPage(next); }} />
     </> : <p>Nog geen registratiemeldingen sinds deze functie beschikbaar is.</p>)}
   </div>;
@@ -199,6 +210,7 @@ function ProfileProgressIcons({ progress, expanded = false }: { progress: Profil
 type SellerModuleReview = { id: string; name: string; username: string | null; module: SellerModule; reviewed: boolean };
 
 function SellerModuleQueue() {
+  const view = useListView('module-requests');
   const [rows, setRows] = useState<SellerModuleReview[]>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -224,12 +236,13 @@ function SellerModuleQueue() {
 
   return <>
     {error && <p className="error" role="alert">{error}</p>}
+    <ListView view={view} />
     {!rows && error && <button className="secondary" type="button" onClick={() => {
       setError(''); setAttempt(value => value + 1);
     }}>Probeer opnieuw</button>}
     {!rows && !error && <p role="status">Aanvragen laden…</p>}
     {rows?.length === 0 && <p role="status">Geen openstaande moduleaanvragen.</p>}
-    {rows?.map(row => <article key={row.id + ':' + row.module}>
+    {!!rows?.length && <div className="list-view-collection admin-module-results" data-list-view={view.mode}>{rows.map(row => <article key={row.id + ':' + row.module}>
       <strong>{row.name}{row.username && ' · @' + row.username}</strong>
       <span>{sellerModules[row.module].label}</span>
       <div className="offer-actions">
@@ -238,7 +251,7 @@ function SellerModuleQueue() {
         <button className="primary" type="button" disabled={busy} onClick={() => void review(row, 'approved')}>Goedkeuren</button>
         <button className="secondary" type="button" disabled={busy} onClick={() => void review(row, 'declined')}>Afwijzen</button>
       </div>
-    </article>)}
+    </article>)}</div>}
   </>;
 }
 
@@ -302,6 +315,7 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
   const [page,setPage] = useState(0);
   const [listingPage,setListingPage] = useState(0);
   const [query,setQuery] = useState('');
+  const accountView = useListView('admin-users');
   const [list,setList] = useState<AccountList>();
   const [detail,setDetail] = useState<AccountDetail>();
   const [version,setVersion] = useState(0);
@@ -553,6 +567,7 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
         {campaign && <section className="admin-metric-group"><h3>Acties</h3>{campaign}</section>}
       </div>}
       {section === 'users' && <>
+        <ListView view={accountView} />
         <label>Zoek op naam of e-mailadres<input type="search" value={query} onChange={event => { setQuery(event.target.value); setPage(0); }} /></label>
         <div className="admin-filters">
           <label>Accountstatus<select value={filter} onChange={event => { setFilter(event.target.value); setPage(0); }}>
@@ -572,7 +587,7 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
             <option value="name">Naam A–Z</option>
           </select></label>
         </div>
-        {list ? (list.accounts.length ? <ul className="account-rows admin-users-list">
+        {list ? (list.accounts.length ? <ul className="account-rows admin-users-list list-view-collection" data-list-view={accountView.mode}>
           {list.accounts.map(person => <li key={person.id}><button type="button" onClick={() => select(person.id)}>
             {person.admin ? <ShieldCheck size={20} aria-hidden /> : <Tag size={20} aria-hidden />}
             <span><strong>{person.name}</strong><small>{person.email}{person.blocked && ' · Geblokkeerd'}</small></span>

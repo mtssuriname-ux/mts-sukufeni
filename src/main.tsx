@@ -49,6 +49,7 @@ import { MySearchRequests, NewSearchRequest, RequestConfirmation, RequestOffer, 
 import { Opportunities, type Opportunity } from './Opportunities';
 import { Chat, ChatInbox } from './Chat';
 import { SellerCard, type SellerSummary } from './SellerCard';
+import { ListView, useListView } from './ListView';
 import { SearchFeed, type FeedAction } from './SearchFeed';
 import { DiscoveryHome, listingPhoto, rememberListing } from './Discovery';
 import { ListingPhoto } from './ListingPhoto';
@@ -478,6 +479,7 @@ function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, mine, c
 function SavedListings({ userId, trail, onSimilar }: { userId: string; trail: Crumb[]; onSimilar: (filters: DiscoveryFilters) => void }) {
   const t = useT();
   const [kind, setKind] = useState<SavedKind>('listing');
+  const view = useListView('favorites');
   const [collection, setCollection] = useState<SavedCollection>();
   const [selected, setSelected] = useState<{ id: string; kind: SavedKind }>();
   const [error, setError] = useState('');
@@ -525,17 +527,18 @@ function SavedListings({ userId, trail, onSimilar }: { userId: string; trail: Cr
       <button disabled={removing} aria-pressed={kind === 'listing'} onClick={() => setKind('listing')}>Advertenties</button>
       <button disabled={removing} aria-pressed={kind === 'seller'} onClick={() => setKind('seller')}>Verkopers</button>
     </div>
+    <ListView view={view} />
     {error && <p className="error" role="alert">{error}</p>}
     {!collection && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>{t("Probeer opnieuw")}</button>}
     {!collection && !error && <p role="status">Opgeslagen items laden…</p>}
     {entries?.length === 0 && <p>Je hebt nog geen {kind === 'listing' ? 'advertenties' : 'verkopers'} opgeslagen.</p>}
-    {kind === 'seller' && !!collection?.sellers.length && <ul className="listing-list">{collection.sellers.map(seller => <li key={seller.id}>
+    {kind === 'seller' && !!collection?.sellers.length && <ul className="listing-list list-view-collection saved-results" data-list-view={view.mode}>{collection.sellers.map(seller => <li key={seller.id}>
       <SellerCard seller={seller} actions={<>
         <button className="secondary" disabled={removing} onClick={() => openSaved(seller.id)}>Bekijk advertenties</button>
         <button className="text-button" disabled={removing} onClick={() => void remove(seller.id)}>Verwijderen</button>
       </>} />
     </li>)}</ul>}
-    {kind === 'listing' && !!collection?.listings.length && <ul className="listing-list">{collection.listings.map(({ id, title, seller_name }) => <li key={id} className="saved-entry">
+    {kind === 'listing' && !!collection?.listings.length && <ul className="listing-list list-view-collection saved-results" data-list-view={view.mode}>{collection.listings.map(({ id, title, seller_name }) => <li key={id} className="saved-entry">
       {title ? <button className="secondary" disabled={removing} onClick={() => openSaved(id)}>
         {title}<small className="saved-seller-name">{seller_name || 'Verkoper'}</small>
       </button> : <p>Advertentie niet beschikbaar</p>}
@@ -562,7 +565,9 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   const [open, setOpen] = useState<Listing | null>(preview ?? null);
   const [editing, setEditing] = useState(false);
   const [chatListing, setChatListing] = useState<{ id: string; startOffer: boolean }>();
-  const [layout, setLayout] = useState<'compact' | 'grid' | 'feed'>('compact');
+  const view = useListView(mine ? 'my-listings' : savedSelection ? 'saved-seller' : 'search');
+  const businessView = useListView('businesses');
+  const layout = view.mode;
   const dealsLabel = useDealsLabel();
   const districtLabel = useCopyText('search-district');
   const searchPlaceholder = useCopyText("search-placeholder");
@@ -912,6 +917,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     {!browse && <Breadcrumb trail={trail} />}
     <h1 tabIndex={-1} ref={listHeading}>{mine ? <EditableCopy id="profile-listings-title" /> : savedSelection?.kind === 'listing' ? t('Advertentie') :
       savedSelection ? t('Advertenties van deze verkoper') : <EditableCopy id={searchType === 'businesses' ? 'business-directory-title' : 'search-title'} />}</h1>
+    {!browse && (mine || savedSelection?.kind === 'seller') && <ListView view={view} />}
     {mine && userId && <SellerSlots key={userId} />}
     {savedRequest && openRequests && <RequestConfirmation request={savedRequest} openRequests={openRequests} />}
     {browse && <form className="market-search-form" onSubmit={event => { event.preventDefault(); applySearch(); }}>
@@ -931,6 +937,8 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
         </ul>}
       </div>
       <MarketplaceTabs value={searchType} onChange={switchSearchType} directory />
+      <ListView view={searchType === 'businesses' ? businessView : view} expanded={searchType !== 'businesses'}
+        label={<EditableCopy id="search-view" />} />
       <div className="market-search-tools">
         {searchType !== 'businesses' && <CategoryBrowser label="Categorieën" choose={next => {
           const type = next.category === 'Diensten' ? 'services' : 'products';
@@ -990,9 +998,6 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
             <option value="price-desc">{t('Prijs hoog naar laag')}</option>
             {userId && <option value="personal">{t("Voor jou")}</option>}
           </select></label>
-          <label><EditableCopy id="search-view" inLabel /><select value={layout} onChange={event => setLayout(event.target.value as typeof layout)}>
-            <option value="compact">{t('Compacte lijst')}</option><option value="grid">{t('Raster')}</option><option value="feed">{t('Uitgebreide lijst')}</option>
-          </select></label>
           <div className="search-filter-actions">
             <button className="primary" type="submit">{t('Toepassen')}</button>
             <button className="secondary" type="button" onClick={clearFilters}>{t('Wis filters')}</button>
@@ -1000,7 +1005,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
         </div>
       </details>}
     </form>}
-    {browse && searchType === 'businesses' ? <BusinessDirectory key={revision} q={params.q} district={params.district} /> : <>
+    {browse && searchType === 'businesses' ? <BusinessDirectory key={revision} q={params.q} district={params.district} layout={businessView.mode} /> : <>
     {error ? <><p className="error" role="alert">{error}</p><button className="secondary" onClick={() => { search(params); setRevision(value => value + 1); }}>{t("Probeer opnieuw")}</button></> :
       items === null ? <div>
         <p role="status">{t("Advertenties laden…")}</p>
@@ -1022,7 +1027,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       ? layout === 'compact' ? <div className="market-results site-layout-search-results"><LayoutHandle region="search-results" />{items.map(item => <ListingRow key={item.id} item={item}
           open={() => openListing(item)} buttonRef={returnCard.current === item.id ? selectedCard : undefined} />)}</div>
         : <SearchFeed items={items} userId={userId} signIn={onSignIn} open={openListing} selected={returnCard.current} selectedRef={selectedCard} grid={layout === 'grid'} />
-      : <ul className="listing-list results-enter">{items.map(item => <li key={item.id}>
+      : <ul className="listing-list results-enter list-view-collection" data-list-view={layout}>{items.map(item => <li key={item.id}>
         <button className="listing" ref={returnCard.current === item.id ? selectedCard : undefined} onClick={() => openListing(item)}>
           <img src={listingPhoto(item)} alt="" loading="lazy" />
           <span><strong>{item.title}</strong><ListingCategoryBadge item={item} /><b><DisplayPrice item={item} /></b>{item.demo && <small className="fixture-label">Voorbeeld</small>}<span>{item.seller_name || 'Verkoper'} · {item.district} · {item.condition}{mine && ` · ${listingStatusLabels[item.status]}`}</span><ListingViewedCount item={item} /></span>

@@ -1,3 +1,4 @@
+import { ListView, useListView } from './ListView';
 import { ReportQueue } from './UserReport';
 import { SlotRequests } from './Slots';
 import { say } from './Feni';
@@ -20,6 +21,7 @@ type Report = {
 const reasons = { fraude: 'Mogelijke oplichting', verboden: 'Verboden artikel', misleidend: 'Misleidende informatie', anders: 'Andere reden' };
 
 export function Moderation() {
+  const view = useListView('reports');
   const [reviewed, setReviewed] = useState(false);
   const [reports, setReports] = useState<Report[]>();
   const [error, setError] = useState('');
@@ -54,16 +56,17 @@ export function Moderation() {
 
   return <section>
     <h1>Moderatie</h1>
-    {!reviewed && <SlotRequests />}
+    <ListView view={view} />
+    {!reviewed && <SlotRequests layout={view.mode} />}
     <div className="segments" aria-label="Meldingen filteren">
       <button type="button" disabled={busy} aria-pressed={!reviewed} onClick={() => setReviewed(false)}>Open</button>
       <button type="button" disabled={busy} aria-pressed={reviewed} onClick={() => setReviewed(true)}>Afgehandeld</button>
     </div>
-    <ReportQueue key={String(reviewed)} reviewed={reviewed}/>
+    <ReportQueue key={String(reviewed)} reviewed={reviewed} layout={view.mode} />
     {error && <p className="error" role="alert">{error}</p>}
     {!reports && !error && <p role="status">Meldingen laden…</p>}
     {reports?.length === 0 && <p>Geen {reviewed ? 'afgehandelde' : 'open'} advertentiemeldingen.</p>}
-    <ul className="listing-list">{reports?.map(report => <li key={report.listing_id + report.reporter_id}>
+    <ul className="listing-list list-view-collection" data-list-view={view.mode}>{reports?.map(report => <li key={report.listing_id + report.reporter_id}>
       <article className="offer-form">
         <strong>{report.title}</strong>
         {report.description && <p className="listing-description">{report.description}</p>}

@@ -48,9 +48,10 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 ## Zoeken · Vind een artikel <!-- search -->
 1. Vul een zoekwoord in, bijvoorbeeld laptop. Tik op het vergrootglas.
 2. Kies Producten, Diensten of Bedrijven. Bij advertenties geeft een gekleurde badge de categorie aan. Bij Bedrijven zie je het logo of de profielfoto naast de naam. Als de afbeelding ontbreekt of niet laadt, zie je een gebouwicoon. Je zoekwoord blijft staan. Scrol om meer resultaten te bekijken.
-3. Open Categorieën om te zoeken in product- en dienstcategorieën. Kies eventueel een district of open Meer filters.
-4. Tik bij Producten op Foto scannen om een artikel te herkennen en vraagprijzen te vergelijken.
-5. Zie je Plaats een zoekvraag bij Producten of Diensten? Daarmee bewaar je een openbare zoekvraag. Laat contactgegevens weg.
+3. Kies bij Weergave direct Compacte lijst, Raster of Uitgebreide lijst. Bij Bedrijven kies je tussen Compacte lijst en Raster. Je zoekopdracht en filters blijven actief.
+4. Open Categorieën om te zoeken in product- en dienstcategorieën. Kies eventueel een district of open Meer filters.
+5. Tik bij Producten op Foto scannen om een artikel te herkennen en vraagprijzen te vergelijken.
+6. Zie je Plaats een zoekvraag bij Producten of Diensten? Daarmee bewaar je een openbare zoekvraag. Laat contactgegevens weg.
 
 ## Filters · Verfijn je zoekopdracht <!-- filters -->
 1. Open Meer filters. Kies bij producten een categorie en eventueel een subcategorie. Bij diensten kies je een soort dienst.
@@ -108,6 +109,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Wil je iets nieuws plaatsen? Ga naar Home en kies Ik wil verkopen.
 4. Producten en diensten delen samen 50 basisplaatsen. Open Extra plaatsen verdienen bij de teller. Je krijgt 25 extra plaatsen voor een bevestigd e-mailadres, 5 voor een profielfoto of bedrijfslogo en 10 voor een coverfoto. Gepauzeerde, verkochte, verwijderde en voorbeeldadvertenties tellen niet mee. Als je boven je limiet zit, blijven bestaande advertenties online.
 5. Limiet bereikt? Pauzeer een artikel of tik op Vraag 50 extra plaatsen aan. Controleer hier later de beslissing van de beheerder.
+6. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
 
 ## Je advertentie beheren <!-- manage -->
 1. Kies Advertentie bewerken om gegevens te wijzigen.
@@ -129,6 +131,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 2. Nog geen gesprekken? Open een advertentie en tik op Stuur bericht.
 3. Kies Passende advertenties voor zoekresultaten of Verkoopkansen om te ontdekken wat anderen zoeken.
 4. Gebruik Zoek in je berichten om te zoeken op gesprekspartner, advertentietitel of berichttekst. Kies Ongelezen om alleen nieuwe berichten te zien.
+5. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
 
 ## Gesprek · Berichten en afspraken <!-- chat -->
 1. Typ je vraag en tik op de verzendknop. Houd afspraken over de prijs in het gesprek.
@@ -147,11 +150,13 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Log in en tik op een match om de advertentie te openen.
 2. Controleer of prijs en district bij je passen. Neem daarna contact op met de verkoper.
 3. Geen matches? Bekijk je zoekvragen via Profiel en controleer of ze nog actief zijn.
+4. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
 
 ## Berichten · Verdien met Verkoopkansen <!-- opportunities -->
 1. Bekijk wat kopers zoeken. Log in om de gebruikersnaam te zien als een koper die deelt. Controleer de categorie en het district.
 2. Kun jij dat leveren? Tik op Plaats passend aanbod. Controleer de ingevulde gegevens en voeg je eigen foto en prijs toe.
 3. Kies Deze keer niet om een vraag over te slaan. Een zoekvraag is nog geen verkoop.
+4. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
 
 ## Inloggen <!-- login -->
 1. Vul je e-mailadres en wachtwoord in. Tik op Log in.
@@ -232,6 +237,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Log in en kies Berichten → Modulemeldingen om nieuwe aanvragen en updates over je eigen aanvragen te zien.
 2. Kies Markeer getoonde meldingen als gelezen om de teller voor deze meldingen bij te werken.
 3. Ben je beheerder, kies Open moduleaanvragen bij een nieuwe aanvraag om die te behandelen.
+4. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
 
 ## Profiel beheren <!-- profile-management -->
 1. Tik op Mijn advertenties om ook gepauzeerde en verkochte advertenties te beheren.
@@ -263,11 +269,13 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 6. Kies op de website Websitebezoek en selecteer de laatste 7 of 30 dagen. Kies Bekijk per dag voor de cijfers per Surinaamse kalenderdag.
 7. Kies Bekijk advertentiemeldingen om meldingen te beoordelen. In Werkoverzicht zie je geregistreerde activiteiten. De superbeheerder ziet hier het werk van alle beheerders.
 8. Als superbeheerder open je Instellingen voor de CME-koers en het beheer van de uitnodigingsactie.
+9. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
 
 ## Nieuwe registraties <!-- admin-registrations -->
 1. Tik op een melding over een nieuwe aanmelding of kies in het Beheerdashboard voor Nieuwe registraties.
 2. Bekijk de datum en de statusicoontjes voor profielfoto en e-mail. Groen met een vinkje betekent afgerond. Rood met een kruisje betekent dat de stap nog nodig is. Kies de naam om het account te openen. Kies Herinnering sturen om voor een gebruiker een e-mail klaar te zetten.
-3. Kies Markeer getoonde meldingen als gelezen als je ze hebt bekeken. Voor webpush open je Profiel → Pushmeldingen, vink je Nieuwe aanmeldingen aan en kies je Voorkeuren opslaan.
+3. Kies Markeer als gelezen bij de registratie die je hebt bekeken. Nieuw verdwijnt bij die registratie en de teller wordt bijgewerkt. Kies Markeer getoonde meldingen als gelezen om alle ongelezen registraties op deze pagina af te vinken.
+4. Voor webpush open je Profiel → Pushmeldingen, vink je Nieuwe aanmeldingen aan en kies je Voorkeuren opslaan.
 
 ## Beheerdashboard · Account beheren <!-- admin-user -->
 1. Bekijk de status van de gebruiker, hoe vaak advertenties zijn bekeken en het bezoek aan diens openbare profiel of winkel.
@@ -315,6 +323,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Tik op een bewaard artikel of een verkoper om het aanbod te bekijken.
 2. Verwijder een favoriet als je die niet meer wilt bewaren. De advertentie zelf blijft bestaan.
 3. Nog niets bewaard? Open een advertentie en tik op het hartje.
+4. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
 
 ## Advertenties van een verkoper <!-- seller -->
 1. Tik op een artikel om de prijs en details te zien.
@@ -330,6 +339,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 2. Al geslaagd? Kies Ik heb het gevonden. Feni viert het met je. Wil je stoppen met zoeken? Kies Sluit zoekvraag.
 3. Tik op Plaats een zoekvraag om een nieuwe openbare zoekvraag toe te voegen.
 4. Vink Toon mijn gebruikersnaam aan ingelogde gebruikers aan om je gebruikersnaam bij die zoekvraag te tonen. Vink het uit om je gebruikersnaam daar te verbergen.
+5. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
 
 ## Pushmeldingen op dit apparaat <!-- push -->
 1. Kies berichten en biedingen, passende advertenties of verkoopkansen. Bij berichten horen ook deals en beoordelingen.
@@ -372,7 +382,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Tik op Melding versturen. Om contact te stoppen kies je apart Blokkeer gebruiker in het gesprek.
 ## Openbaar profiel · Bekijken en delen <!-- public-profile -->
 1. Open de korte profiellink, bijvoorbeeld sukufeni.com/gebruikersnaam. Je ziet de openbare naam, foto of logo, omslagfoto en de ingevulde omschrijving.
-2. Wissel bij Producten en Diensten tussen de actieve advertenties. Heeft de verkoper alleen diensten, dan opent Diensten automatisch. Gebruik het zoekveld en de filters onder Producten en Diensten om een artikel of dienst te vinden.
+2. Wissel bij Producten en Diensten tussen de actieve advertenties. Heeft de verkoper alleen diensten, dan opent Diensten automatisch. Gebruik het zoekveld en de filters onder Producten en Diensten om een artikel of dienst te vinden. Kies bij Weergave tussen Compacte lijst en Raster.
 3. Bij ondernemers zie je het openbare telefoonnummer en de ingestelde knoppen voor WhatsApp, Facebook of Website. Kies Stuur bericht om over een actieve advertentie contact op te nemen.
 4. Tik op Delen op de omslag voor de openbare profiellink. Ontvangers kunnen de winkel zonder SukuFeni-account bekijken.
 5. Tik op de profielfoto of omslagfoto om die te vergroten. Gebruik plus en min om te zoomen.

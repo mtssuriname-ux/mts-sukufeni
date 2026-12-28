@@ -144,7 +144,10 @@ export function Support({ staff = false, account, clearAccount }: {
 
   if (opened) return <SupportThread key={opened} id={opened} staff={staff} back={() => { setOpened(undefined); refresh(); }} />;
   return <section className="support-screen" data-guide={staff ? 'admin-tickets' : 'support'}>
-    {!staff && <h1>Hulp en klachten</h1>}
+    {!staff && <>
+      <h1>Hulp en klachten</h1>
+      <p>Stuur een vraag, verzoek of klacht naar SukuFeni. Alleen jij en de beheerders kunnen je tickets en antwoorden lezen.</p>
+    </>}
     {!staff && (creating
       ? <form className="support-form dashboard-panel" onSubmit={create}>
         <label>Type<select name="category">{Object.entries(supportCategories).map(([id,label]) => <option value={id} key={id}>{label}</option>)}</select></label>
@@ -168,7 +171,7 @@ export function Support({ staff = false, account, clearAccount }: {
         <button className="text-button" type="button" onClick={refresh}>Vernieuwen</button>
       </div>
       {!queue && !error && <p role="status">Tickets laden…</p>}
-      {queue?.items.length === 0 && <p>Geen tickets gevonden.</p>}
+      {queue?.items.length === 0 && <p>{staff ? 'Geen tickets gevonden.' : 'Je hebt geen tickets met deze status.'}</p>}
       {!!queue?.items.length && <ul className="account-rows list-view-collection support-tickets" data-list-view={view.mode}>
         {queue.items.map(ticket => <li key={ticket.id}>
           <button type="button" onClick={() => { setError(''); setOpened(ticket.id); }}>

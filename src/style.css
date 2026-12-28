@@ -277,7 +277,9 @@ textarea {
 
 .request-confirmation {
   display: block;
+  margin-block: .7rem 1rem;
 }
+.request-confirmation p { margin: .3rem 0 0; }
 
 .match-notice {
   display: flex;

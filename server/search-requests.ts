@@ -23,7 +23,7 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
 
   const body = await request.json().catch(() => null);
   const { id, operation } = body ?? {};
-  if (operation === 'create' || operation === 'extend' || (operation === 'visibility' && body.showFirstName === true)) {
+  if (operation === 'create' || operation === 'reopen' || operation === 'extend' || (operation === 'visibility' && body.showFirstName === true)) {
     const gate = await requireAdult(sql, user.id);
     if (gate) return gate;
   }
@@ -57,6 +57,23 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
       RETURNING ${columns}`;
     return changed ? json(changed) : json({message:'Deze zoekvraag is niet meer beschikbaar.'},404);
   }
+  if (operation === 'reopen' && typeof id === 'string' && uuid.test(id)) {
+    try {
+      const [reopened] = await sql`
+        UPDATE public.search_requests SET closed_as = NULL,
+          expires_at = CASE WHEN expires_at <= now() THEN now() + interval '720 hours' ELSE expires_at END
+        WHERE owner_id = ${user.id} AND id = ${id} AND merged_into IS NULL AND public.safe_market_query(query)
+          AND (closed_as = 'fulfilled' OR (closed_as IS NULL AND expires_at > now()))
+        RETURNING ${columns}`;
+      return reopened ? json(reopened) : json({ message: 'Deze zoekvraag kan niet worden heropend.' }, 404);
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === '23505') {
+        return json({ message: 'Je hebt al een zoekvraag met dezelfde zoekterm. Gebruik die bij Mijn zoekvragen.' }, 409);
+      }
+      throw error;
+    }
+  }
+
   if (typeof id !== 'string' || !uuid.test(id) || !['extend', 'fulfilled', 'cancelled'].includes(operation)) {
     return json({ message: 'Ongeldige zoekvraag of actie.' }, 400);
   }

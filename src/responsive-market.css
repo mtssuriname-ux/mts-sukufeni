@@ -22,7 +22,7 @@
 .market-layout-options svg { flex: none; width: 17px; height: 17px; }
 @media (max-width: 510px) {
   .top .brand .market-layout-trigger { width: 38px; }
-  .top .brand .top-profile > span { display: none; }
+  .top .brand .top-profile > span:not(.top-profile-avatar) { display: none; }
 }
 @media (max-width: 410px) {
   .top .brand:has(.market-layout-trigger) :is(.currency-selector, .language-selector) {

@@ -24,7 +24,7 @@ export function ProfileImage({ src, className, label, onOpen }: {
 }
 
 export function ProfileAvatar({ src, className, fallback }: { src?: string; className: string; fallback: ReactNode }) {
-  return <span className={'profile-avatar ' + className} aria-hidden="true">
+  return <span className={'avatar-with-fallback ' + className} aria-hidden="true">
     {fallback}
     {src && <ProfileImage key={src} className="profile-avatar-image" src={src} label="" />}
   </span>;

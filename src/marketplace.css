@@ -263,7 +263,7 @@ span.listing-category-badge {
 .price-origin { display:block; margin-top:.3rem; color:#42574c; font-size:.82rem; font-weight:400; line-height:1.3; }
 @media (max-width:450px) {
   .brand .top-profile { padding:.3rem; justify-content:center; min-width:44px; }
-  .top-profile span { display:none; }
+  .top-profile > span:not(.top-profile-avatar) { display:none; }
   .brand .top-version { flex-basis:36px; }
 }
 

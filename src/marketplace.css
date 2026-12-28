@@ -1,4 +1,25 @@
 .market-search h1, .market-seller h1, .market-account h1 { margin: 5px 0 16px; font-size: 1.55rem; line-height: 1.1; letter-spacing: -.025em; }
+.market-search-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .45rem .6rem;
+  margin-bottom: .65rem;
+}
+.market-search .market-search-heading h1 { margin: 0; }
+.market-search-requests.secondary {
+  width: auto;
+  min-height: 44px;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .35rem .6rem;
+  font-size: .92rem;
+  overflow-wrap: anywhere;
+}
+.market-search-requests svg { width: 17px; height: 17px; flex: none; }
 .market-search-form, .market-seller form, .market-account form { gap: 10px; }
 .market-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 .market-tabs button { background: #eef4eb; color: #104832; border: 1px solid #d3ded2; border-radius: 8px; padding: 7px 10px; font-size: .82rem; font-weight: 700; }
@@ -72,6 +93,9 @@
 .profile-cover-action button { min-height: 44px; font-size: .83rem; padding-inline: .55rem; }
 .profile-cover-action svg { width: 16px; height: 16px; }
 .profile-storefront-identity h1 { margin: 5px 0 2px; font-size: clamp(1.34rem, 6vw, 1.82rem); letter-spacing: -.025em; }
+.owner-storefront .profile-identity-heading { display: flex; align-items: center; gap: .45rem; }
+.profile-identity-heading h1 { min-width: 0; }
+.profile-identity-edit { flex: none; }
 .profile-storefront-identity small, .profile-media-row small { display: block; color: #426052; font-size: .79rem; }
 .profile-storefront-identity p { margin: 7px 0 0; font-size: .9rem; white-space: pre-wrap; }
 .profile-storefront-message { min-height: 48px; font-size: .94rem; margin-top: 12px; }

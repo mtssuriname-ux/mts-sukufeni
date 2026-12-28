@@ -184,6 +184,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
   const [showOwnerTools, setShowOwnerTools] = useState(ownerToolsInitiallyOpen);
   const ownerToolsId = useId();
   const [categoryRevision, setCategoryRevision] = useState(0);
+  const editProfileLabel = useCopyText('profile-edit');
   const ownsProfile = !!userId && ownUsername === username;
   const managing = ownsProfile && !!ownerCatalog;
   const selection = ownerCatalog?.kind ?? localKind;
@@ -264,7 +265,13 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
         action={<CopyAction copyId="store-share" type="button" className="secondary profile-share" aria-label={t(business ? 'Winkel delen' : 'Profiel delen')}
             onClick={share}><Share2 aria-hidden /> <EditableCopy id="store-share" insideAction /></CopyAction>} />
       <div className="profile-storefront-identity">
-        <h1>{name}</h1>
+        <div className="profile-identity-heading">
+          <h1>{name}</h1>
+          {managing && editProfile && <CopyAction copyId="profile-edit" type="button" editWhole
+            className="secondary profile-icon-button profile-identity-edit" title={editProfileLabel} labelSuffix="" onClick={editProfile}>
+            <Pencil aria-hidden />
+          </CopyAction>}
+        </div>
         {header.district && <small>{header.district}</small>}
         {(!managing || emailVerified) && <small className="profile-public-url">{publicUrl.replace(/^https:\/\/(?:www\.)?/, '')}</small>}
         {header.appearance?.bio && <p>{header.appearance.bio}</p>}

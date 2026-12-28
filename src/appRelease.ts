@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Ontvang een dagoverzicht met nieuwe verkoopkansen. Je kunt e-mail en appmeldingen apart instellen bij Verkoopkansen.',
+    'Profielfoto’s verschijnen nu in de profielknop, in Gesprekken en bij zoekers die hun gebruikersnaam delen.',
   ],
 };
 

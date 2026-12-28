@@ -128,7 +128,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 2. Tik alleen op Verwijderen als het artikel uit Mijn advertenties en de zoekresultaten mag verdwijnen.
 
 ## Berichten · Gesprekken <!-- chats -->
-1. Tik onderaan op Berichten. Je komt meteen bij Gesprekken. Het getal bij het gespreksicoon telt ongelezen gesprekken. Een groen gemarkeerd gesprek heeft een badge met het aantal ongelezen berichten. Tik op het gesprek om het te lezen.
+1. Tik onderaan op Berichten. Je komt meteen bij Gesprekken. Het getal bij het gespreksicoon telt ongelezen gesprekken. Een groen gemarkeerd gesprek heeft een badge met het aantal ongelezen berichten. Tik op het gesprek om het te lezen. Als je gesprekspartner een profielfoto en zichtbare gebruikersnaam heeft, zie je de foto in de lijst.
 2. Nog geen gesprekken? Open een advertentie en tik op Stuur bericht.
 3. Kies Passende advertenties voor zoekresultaten of Verkoopkansen om te ontdekken wat anderen zoeken.
 4. Gebruik Zoek in je berichten om te zoeken op gesprekspartner, advertentietitel of berichttekst. Kies Ongelezen om alleen nieuwe berichten te zien.
@@ -154,7 +154,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 4. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
 
 ## Verkoopkansen <!-- opportunities -->
-1. Open Verkoopkansen op Home en bekijk waar kopers naar zoeken.
+1. Open Verkoopkansen op Home en bekijk waar kopers naar zoeken. Een zoeker die zijn gebruikersnaam deelt, kan met zijn profielfoto in de lijst verschijnen.
 2. Zoek op trefwoord of filter op categorie of district. Bij Budget tot zie je hoeveel de koper maximaal wil betalen, als die een budget heeft opgegeven. Kies bij Weergave voor een compacte lijst of een raster.
 3. Kies Stuur bericht om de zoeker privé te spreken. Wil je direct een advertentie koppelen? Kies Ik heb het, controleer de gegevens en vul je aanbod aan. Met Bied het aan plaats je de advertentie. De koper ziet die bij Passende advertenties.
 4. Kies Ik heb het niet om de zoekvraag over te slaan. Bij Overgeslagen kun je die met Toon weer terugzetten.
@@ -203,7 +203,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Kies Ticket sluiten als het verzoek is afgehandeld. Open je een account via Gebruikers, dan toont Bekijk supporttickets alleen de tickets van dat account.
 
 ## Profiel · Mijn overzicht <!-- profile -->
-1. Tik rechtsboven op Profiel en kies Profiel bekijken. Tik op het potlood naast je naam om direct Profiel bewerken te openen. In het menu Profiel kun je ook uitloggen.
+1. Tik rechtsboven op Profiel en kies Profiel bekijken. Je profielfoto verschijnt op de profielknop zodra je ze opslaat. Tik op het potlood naast je naam om direct Profiel bewerken te openen. In het menu Profiel kun je ook uitloggen.
 2. Kies Openbaar profiel om je pagina te zien zoals bezoekers die zien. De openbare link gebruikt je gebruikersnaam op sukufeni.com.
 3. Tik op Delen en kies Kopieer link of Delen via…. Bevestig eerst je e-mailadres als dat gevraagd wordt.
 4. Kies boven het aanbod voor Meer, rechts van de beschikbare modules. Daar staan Profiel bewerken, Advertentie maken, Modules, Upgraden en je overige instellingen.

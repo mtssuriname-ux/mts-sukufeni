@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 're
 import { CheckCircle2, ChevronRight, EllipsisVertical, MessageCircle, Paperclip, Search, Send, Tag, X } from 'lucide-react';
 import { call, errorText, post } from './client';
 import type { Listing } from './catalog';
+import { ProfileAvatar, profilePhotoUrl } from './ProfileAppearance';
 import { listingLink } from './listingLink';
 
 type OfferStatus = 'pending' | 'countered' | 'accepted' | 'declined' | 'withdrawn';
@@ -29,6 +30,7 @@ type Conversation = {
   id: string;
   title: string;
   partner?: string | null;
+  avatar_revision?: number | null;
   preview?: string | null;
   latest_mine?: boolean;
   search_preview?: string | null;
@@ -412,7 +414,9 @@ function ConversationRow({ thread, open }: { thread: Conversation; open: (id: st
   const initials = thread.partner?.trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toUpperCase();
   return <li>
     <button type="button" className="inbox-row chat-notice" data-unread={count > 0} onClick={() => open(thread.id)}>
-      <span className="inbox-avatar" aria-hidden>{initials || <MessageCircle size={20} />}</span>
+      <ProfileAvatar className="inbox-avatar"
+        src={thread.partner && thread.avatar_revision != null ? profilePhotoUrl(thread.partner, 'avatar', thread.avatar_revision) : undefined}
+        fallback={initials || <MessageCircle size={20} />} />
       <span className="inbox-content">
         <strong>{thread.partner || thread.title}</strong>
         {thread.partner && <span className="inbox-subject">{thread.title}</span>}

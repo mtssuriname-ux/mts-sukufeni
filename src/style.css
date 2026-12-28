@@ -690,6 +690,9 @@ textarea {
   font-size: .85rem;
   letter-spacing: normal;
 }
+.avatar-with-fallback { position: relative; overflow: hidden; flex: none; }
+.profile-avatar-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.top-profile-avatar { display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; }
 .top-profile svg { width: 1.05rem; height: 1.05rem; flex: none; color: var(--yellow); }
 .top-profile span { white-space: nowrap; }
 .profile-quick-menu { position: relative; }

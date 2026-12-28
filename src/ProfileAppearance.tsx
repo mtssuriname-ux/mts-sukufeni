@@ -23,6 +23,13 @@ export function ProfileImage({ src, className, label, onOpen }: {
   </button>;
 }
 
+export function ProfileAvatar({ src, className, fallback }: { src?: string; className: string; fallback: ReactNode }) {
+  return <span className={'avatar-with-fallback ' + className} aria-hidden="true">
+    {fallback}
+    {src && <ProfileImage key={src} className="profile-avatar-image" src={src} label="" />}
+  </span>;
+}
+
 export function ProfileCover({ name, company, avatar, cover, action, expandable = false }: {
   name: string; company?: boolean; avatar?: string; cover?: string; action?: ReactNode; expandable?: boolean;
 }) {
@@ -191,6 +198,7 @@ export function ProfileAppearanceEditor({ username, name, company, onBack }: {
     try {
       const saved = await call<ProfileAppearanceData>('profile-appearance', { method: 'POST', body: form });
       setInfo(saved); setPending({}); setBio(saved.bio); setMessage('Profiel opgeslagen.');
+      window.dispatchEvent(new Event('sukufeni:profile-appearance-saved'));
     } catch (error) {
       setError(errorText(error));
     } finally {

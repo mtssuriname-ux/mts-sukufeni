@@ -59,9 +59,11 @@ export async function opportunities(request: Request, url: URL, sql: Sql) {
           AND (${query}='' OR strpos(lower(query),lower(${query}))>0)
       ), entries AS (
         SELECT r.id,r.query,r.category,r.district,r.created_at,r.budget_amount::text AS budget_amount,r.budget_currency,
-          CASE WHEN r.show_first_name AND ${!!user} THEN n.username END AS "firstName"
+          CASE WHEN r.show_first_name AND ${!!user} THEN n.username END AS "firstName",
+          CASE WHEN a.avatar_path IS NOT NULL THEN a.revision END AS avatar_revision
         FROM filtered r
         LEFT JOIN public.market_public_names n ON ${!!user} AND r.show_first_name AND n.owner_id=r.owner_id
+        LEFT JOIN public.market_profile_appearance a ON a.user_id::text=n.owner_id
         ORDER BY (r.id=${featured}::uuid) DESC NULLS LAST,r.created_at DESC,r.id DESC LIMIT 50 OFFSET ${page*50}
       )
       SELECT (SELECT count(*)::int FROM eligible WHERE skipped) AS "skippedCount",

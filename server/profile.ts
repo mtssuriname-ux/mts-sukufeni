@@ -11,12 +11,14 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 
 function ownProfile(sql: Sql, owner: string) {
   return sql`SELECT u.id AS owner_id, u.name, n.username, coalesce(p.district,'') AS district,
+    CASE WHEN a.avatar_path IS NOT NULL THEN a.revision END AS avatar_revision,
     public.market_management_role(u.id) IS NOT NULL AS admin,
     coalesce(p.confirmed_name = u.name, false) AS "nameConfirmed",
     CASE WHEN b.user_id IS NOT NULL THEN json_build_object('business_name', b.business_name,
       'phone', b.phone, 'facebook', b.facebook, 'website', b.website, 'whatsapp_enabled', b.whatsapp_enabled) END AS business
     FROM neon_auth."user" u LEFT JOIN public.market_public_names n ON n.owner_id=u.id::text
     LEFT JOIN public.market_profiles p ON p.owner_id=u.id::text
+    LEFT JOIN public.market_profile_appearance a ON a.user_id=u.id
     LEFT JOIN public.market_business_profiles b ON b.user_id=u.id WHERE u.id=${owner}`;
 }
 

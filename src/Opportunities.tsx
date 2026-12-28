@@ -4,11 +4,12 @@ import { ListView, useListView } from './ListView';
 import { useEffect, useRef, useState } from 'react';
 import { categories, districts } from './catalog';
 import { call, errorText, post } from './client';
+import { ProfileAvatar, profilePhotoUrl } from './ProfileAppearance';
 import { Options } from './Seller';
 import { useT } from './Locale';
 import './opportunities.css';
 
-export type Opportunity = { firstName?: string | null; id: string; query: string; category: string; district: string; created_at: string; budget_amount?: string | null; budget_currency?: Currency | null };
+export type Opportunity = { firstName?: string | null; avatar_revision?: number | null; id: string; query: string; category: string; district: string; created_at: string; budget_amount?: string | null; budget_currency?: Currency | null };
 type Result = { entries: Opportunity[]; skippedCount: number; availableCount: number; total: number };
 const date = new Intl.DateTimeFormat('nl-SR', { dateStyle: 'medium', timeZone: 'America/Paramaribo' });
 
@@ -122,7 +123,9 @@ export function Opportunities({ signedIn, signIn, respond, featured, message }: 
     {!loading && !!result?.entries.length && <ul className="listing-list list-view-collection opportunity-results" data-list-view={view.mode}>{result.entries.map(item =>
       <li id={'opportunity-' + item.id} tabIndex={featured === item.id ? -1 : undefined}
         className={'opportunity-card opportunity-request' + (featured === item.id ? ' opportunity-featured' : '')} key={item.id}>
-        <span className="opportunity-card-icon"><Tags aria-hidden /></span>
+        <ProfileAvatar className="opportunity-card-icon" fallback={<Tags aria-hidden />}
+          src={signedIn && item.firstName && item.avatar_revision != null
+            ? profilePhotoUrl(item.firstName, 'avatar', item.avatar_revision) : undefined} />
         <div className="opportunity-card-main">
           <p className="request-by">{signedIn && item.firstName ? '@' + item.firstName : t('Een koper')} {t('zoekt')}</p>
           <h2>{item.query}</h2>

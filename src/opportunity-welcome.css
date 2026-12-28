@@ -48,6 +48,7 @@ dialog.opportunity-welcome {
 }
 .opportunity-welcome-hero h2:focus { outline: none; }
 .opportunity-welcome-hero p { margin: 0; color: #f0f8f1; }
+.opportunity-welcome-empty { margin: 0; color: #486257; }
 .opportunity-welcome-body { display: grid; gap: .62rem; padding: 1.05rem 1.35rem; }
 .opportunity-welcome .opportunity-welcome-card {
   display: grid;
@@ -95,5 +96,6 @@ dialog.opportunity-welcome {
     border-radius: 20px 20px 0 0;
   }
   .opportunity-welcome-hero { padding: .95rem 1.05rem 1.1rem; }
-  .opportunity-welcome-body { padding: .85rem 1.05rem max(.7rem, env(safe-area-inset-bottom)); }
+  .opportunity-welcome-empty { margin: 0; color: #486257; }
+.opportunity-welcome-body { padding: .85rem 1.05rem max(.7rem, env(safe-area-inset-bottom)); }
 }

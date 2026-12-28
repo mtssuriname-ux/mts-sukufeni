@@ -1413,8 +1413,8 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const guestOnHome = loaded && guestConfirmed && !offline && !user && onHome;
   const showRafflePoster = guestOnHome && raffleStatus === 'open' && offerRafflePoster;
   const showAccountWelcome = guestOnHome && !showRafflePoster && welcomeVisit && !welcomeDismissed;
-  const showOpportunityWelcome = !preview && loaded && !offline && onHome && !opportunityWelcomeDismissed &&
-    !showRafflePoster && !showAccountWelcome && (!!user || guestConfirmed);
+  const showOpportunityWelcome = !preview && loaded && !offline && homeVisible && !opportunityWelcomeDismissed &&
+    !showRafflePoster && !showAccountWelcome;
   useSiteTraffic(preview || android || page === 'kerstloting-beheer' || page === 'admin-users' || page === 'moderation' || sharedId || homeListing || profileListing ? null :
     publicUsername ? 'public-profile:' + publicUsername : page);
   const compactMarketplace = !!publicUsername || page === 'kerstloting' || page === 'kerstloting-beheer' || (page === 'search' && !sharedId) || page === 'sell' || page === 'profile' || page === 'admin-users';
@@ -1458,7 +1458,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
       {!publicUsername && <>
         <CurrencySelector />
         <LanguageSelector />
-        <ReleaseNotes showInstalledNotes={loaded && onHome && (!welcomeVisit || !!user)} offline={offline} />
+        <ReleaseNotes showInstalledNotes={loaded && onHome && !showOpportunityWelcome && (!welcomeVisit || !!user)} offline={offline} />
       </>}
       <ProfileQuickMenu key={user?.id ?? 'guest'} signedIn={!!user} active={page === 'profile' && !publicUsername}
         notices={profileNotices} signingOut={signingOut} view={() => go('profile')} edit={() => go('profile-edit')} manage={canManage ? () => go('admin-users') : undefined}

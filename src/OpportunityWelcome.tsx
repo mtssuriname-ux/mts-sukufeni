@@ -14,7 +14,7 @@ export function OpportunityWelcome({ onShown, onOpen }: {
   onShown: () => void; onOpen: (featured?: string) => void;
 }) {
   const t = useT();
-  const [entry, setEntry] = useState<Featured>();
+  const [entry, setEntry] = useState<Featured | null>();
   const modal = useRef<HTMLDialogElement>(null);
   const shown = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -24,32 +24,38 @@ export function OpportunityWelcome({ onShown, onOpen }: {
   useEffect(() => {
     const controller = new AbortController();
     call<Featured | null>('opportunities', { signal: controller.signal }, { view: 'featured' })
-      .then(result => { if (!controller.signal.aborted && result) setEntry(result); })
+      .then(result => { if (!controller.signal.aborted) setEntry(result); })
       .catch(() => {});
     return () => controller.abort();
   }, []);
 
   useEffect(() => {
-    if (!entry) return;
     const dialog = modal.current;
     if (!dialog) return;
+    const observer = new MutationObserver(show);
+    let ready = false;
+
     function show() {
-      if (shown.current || document.hidden || document.querySelector('dialog[open]')) return;
-      dialog?.showModal();
+      if (!ready || shown.current || document.hidden || document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) return;
+      dialog!.showModal();
       shown.current = true;
       heading.current?.focus();
+      observer.disconnect();
     }
-    const timer = window.setTimeout(show, 450);
+
+    const timer = window.setTimeout(() => {
+      ready = true;
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'aria-modal'] });
+      show();
+    }, 450);
     document.addEventListener('visibilitychange', show);
-    document.addEventListener('close', show, true);
     return () => {
       window.clearTimeout(timer);
+      observer.disconnect();
       document.removeEventListener('visibilitychange', show);
-      document.removeEventListener('close', show, true);
     };
-  }, [entry]);
+  }, []);
 
-  if (!entry) return null;
   return createPortal(<dialog ref={modal} className="opportunity-welcome" data-guide="opportunity-welcome"
     aria-labelledby={title} aria-describedby={description} onClose={event => {
       if (event.currentTarget === event.target) onShown();
@@ -67,7 +73,7 @@ export function OpportunityWelcome({ onShown, onOpen }: {
       <p id={description}>{t('Heb je het of ken je iemand die het heeft? Stuur een bericht.')}</p>
     </header>
     <div className="opportunity-welcome-body">
-      <button className="opportunity-welcome-card" type="button" onClick={() => onOpen(entry.id)}>
+      {entry && <button className="opportunity-welcome-card" type="button" onClick={() => onOpen(entry.id)}>
         <span className="opportunity-welcome-card-icon"><Tags aria-hidden /></span>
         <span className="opportunity-welcome-copy">
           <small>{t('Uitgelichte zoekvraag')}</small>
@@ -77,7 +83,8 @@ export function OpportunityWelcome({ onShown, onOpen }: {
             <span className="opportunity-welcome-budget">{t('Budget tot')} {formatMoney(Number(entry.budget_amount), entry.budget_currency)}</span>}
         </span>
         <ChevronRight aria-hidden />
-      </button>
+      </button>}
+      {entry === null && <p className="opportunity-welcome-empty">{t('Er zijn op dit moment geen zoekvragen voor je beschikbaar.')}</p>}
       <button className="opportunity-welcome-all" type="button" onClick={() => onOpen()}>{t('Bekijk verkoopkansen')} <ChevronRight aria-hidden /></button>
       <button className="opportunity-welcome-later" type="button" onClick={() => modal.current?.close()}>{t('Nu niet')}</button>
     </div>

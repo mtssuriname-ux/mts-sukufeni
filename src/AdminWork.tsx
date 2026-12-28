@@ -5,11 +5,11 @@ import { notificationDate } from './AdminNotificationStatus';
 
 const categories = { website: 'Websitebeheer', issue: 'Probleem opgelost', customer: 'Klantverzoek' };
 const labels: Record<string, string> = {
-  ...categories, email: 'Herinnering', role: 'Beheerdersrol', moderation: 'Advertentiemelding', module: 'Moduleaanvraag',
+  ...categories, email: 'Herinnering', role: 'Beheerdersrol', moderation: 'Advertentiemelding', module: 'Moduleaanvraag', ticket_reply: 'Ticket beantwoord', ticket_close: 'Ticket gesloten',
 };
 type Work = {
-  items: { id: string; actor_name: string; kind: string; summary: string; minutes: number | null; created_at: string }[];
-  totals: { actor: string; name: string; minutes: number | null; actions: number }[];
+  items: { id: string; actor_name: string; kind: string; summary: string; created_at: string }[];
+  totals: { actor: string; name: string; actions: number; breakdown: Record<string, number> }[];
   more: boolean;
 };
 
@@ -37,7 +37,7 @@ export function AdminWork() {
     if (busy) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
-    const work = { kind: fields.get('kind'), summary: String(fields.get('summary')).trim(), minutes: Number(fields.get('minutes')) };
+    const work = { kind: fields.get('kind'), summary: String(fields.get('summary')).trim() };
     const key = JSON.stringify(work);
     if (submission.current?.key !== key) submission.current = { key, id: crypto.randomUUID() };
     setError('');
@@ -49,7 +49,7 @@ export function AdminWork() {
       form.reset();
       setPage(0);
       setVersion(current => current + 1);
-      setStatus('Werk geregistreerd.');
+      setStatus('Taak geregistreerd.');
     } catch (reason) { setError(errorText(reason)); }
     finally { setBusy(false); }
   }
@@ -57,12 +57,11 @@ export function AdminWork() {
   return <div data-guide="admin-work">
     <ListView view={view} />
     <form className="dashboard-panel admin-work-form" onSubmit={save}>
-      <h3>Werk registreren</h3>
-      <label>Categorie<select name="kind">{Object.entries(categories).map(([id, label]) =>
+      <h3>Taak registreren</h3>
+      <label>Taaktype<select name="kind">{Object.entries(categories).map(([id, label]) =>
         <option value={id} key={id}>{label}</option>)}</select></label>
       <label>Resultaat<textarea name="summary" maxLength={500} required rows={3} /></label>
-      <label>Bestede minuten<input name="minutes" type="number" min="1" max="720" required /></label>
-      <button className="primary" type="submit" disabled={busy}>{busy ? 'Opslaan…' : 'Werk opslaan'}</button>
+      <button className="primary" type="submit" disabled={busy}>{busy ? 'Opslaan…' : 'Taak opslaan'}</button>
     </form>
     <label>Periode<select value={days} onChange={event => {
       setDays(event.target.value); setPage(0); setData(undefined); setError('');
@@ -73,17 +72,19 @@ export function AdminWork() {
     {status && <p role="status">{status}</p>}
     {!data && !error && <p role="status">Werkoverzicht laden…</p>}
     {data && <>
-      <h3>Totaal per beheerder</h3>
+      <h3>Taken per beheerder</h3>
       {data.totals.length ? <ul className="account-rows admin-work-rows list-view-collection" data-list-view={view.mode}>{data.totals.map(total =>
         <li key={total.actor}><strong>{total.name}</strong>
-          <span>{total.actions} {total.actions === 1 ? 'activiteit' : 'activiteiten'} · {Math.floor((total.minutes ?? 0) / 60)} u {(total.minutes ?? 0) % 60} min geregistreerd</span></li>
-      )}</ul> : <p>Geen werk geregistreerd in deze periode.</p>}
+          <span>{total.actions} {total.actions === 1 ? 'taak' : 'taken'}</span>
+          <small>{Object.entries(total.breakdown ?? {}).map(([kind, count]) => (labels[kind] ?? kind) + ': ' + count).join(' · ')}</small>
+        </li>
+      )}</ul> : <p>Geen taken geregistreerd in deze periode.</p>}
       {data.items.length > 0 && <>
-        <h3>Activiteiten</h3>
+        <h3>Uitgevoerde taken</h3>
         <ul className="account-rows admin-work-rows list-view-collection" data-list-view={view.mode}>{data.items.map(item =>
           <li key={item.id}><strong>{labels[item.kind] ?? item.kind} · {item.actor_name}</strong>
             <span>{item.summary}</span>
-            <small>{notificationDate(item.created_at)}{item.minutes !== null && ' · ' + item.minutes + ' min'}</small></li>
+            <small>{notificationDate(item.created_at)}</small></li>
         )}</ul>
       </>}
       {(page > 0 || data.more) && <div className="admin-actions">

@@ -96,7 +96,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Kies voor een product de conditie, het district en de betaalmethode. Voeg eventueel een openbare Notitie voor de koper toe, bijvoorbeeld over schade of wat erbij zit.
 2. Controleer bij een dienst het voorbeeld. Log in als daarom wordt gevraagd.
 3. Kies bij Betaalmethode voor Alle betaalmethoden als je contant, via de bank en via Mope accepteert. Tik op Plaats advertentie.
-4. Beheer de advertentie onder Mijn advertenties. Kies Bewaar als concept als je later verder wilt. Seksspeeltjes, vergelijkbare producten voor seksuele stimulatie, pornografisch materiaal en seksueel expliciete advertentiefoto’s zijn verboden. Via Meld advertentie kun je een verboden artikel doorgeven.
+4. Beheer de advertentie onder Mijn advertenties. Kies Bewaar als concept om direct naar Mijn concepten te gaan. Seksspeeltjes, vergelijkbare producten voor seksuele stimulatie, pornografisch materiaal en seksueel expliciete advertentiefoto’s zijn verboden. Wapens, munitie, realistische vuurwapenreplica’s en recreatieve drugs, waaronder cannabis, zijn ook verboden. Via Meld advertentie kun je een verboden artikel doorgeven.
 
 ## E-mailadres bevestigen <!-- email-confirmation -->
 1. Open Bevestig je e-mailadres vanuit de welkomstherinnering, open Account bevestigen in je profiel of tik op de deelknop van je eigen winkel. Log in als daarom wordt gevraagd.
@@ -175,6 +175,26 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Krijg je Bevestig dat je 18+ bent te zien bij het plaatsen, sturen of handelen? Vink Ik verklaar dat ik 18 jaar of ouder ben aan als dit klopt.
 2. Kies Bevestig 18+. Na Je verklaring is opgeslagen kies je Verder en probeer je de actie opnieuw. Je hoeft geen identiteitsbewijs te uploaden.
 3. Kies Terug als je de verklaring niet wilt invullen. Je kunt advertenties blijven bekijken. Ben je jonger dan 18? Een ouder of voogd kan via een eigen account handelen.
+
+## Mijn concepten <!-- drafts -->
+1. Kies Bewaar als concept bij het verkopen. Mijn concepten opent direct. Je vindt dit overzicht ook via het menu Profiel en bij Mijn advertenties.
+2. Kies Verder werken om je gegevens en foto weer te openen. Met Nieuwe advertentie begin je een ander concept.
+3. Kies Verwijderen en daarna Concept verwijderen om alleen dit concept te wissen. Je concepten staan in deze browser of app op dit apparaat.
+
+## Hulp en klachten <!-- support -->
+1. Log in en kies in het menu Profiel voor Hulp en klachten. Kies Nieuw ticket.
+2. Kies Vraag, Verzoek of Klacht, vul Onderwerp en Bericht in en kies Ticket indienen. Laat wachtwoorden en betaalgegevens weg.
+3. Open het ticket hier opnieuw om de status en het antwoord van SukuFeni te zien. Kies Vernieuwen om de nieuwste berichten op te halen.
+
+## Ticketgesprek <!-- support-thread -->
+1. Open een ticket en lees het gesprek. Gebruik Oudere berichten als er meer berichten zijn.
+2. Typ bij Antwoord en kies Antwoord versturen. Via Vernieuwen haal je nieuwe antwoorden op.
+3. Is het ticket gesloten? Gebruikers kunnen zo nodig een Nieuw ticket indienen. Beheerders kunnen Ticket heropenen kiezen.
+
+## Beheerdashboard · Supporttickets <!-- admin-tickets -->
+1. Kies Supporttickets in het Beheerdashboard. Gebruik Status om Open, Beantwoord of Gesloten te bekijken.
+2. Open het ticket en kies Antwoord versturen. De gebruiker ziet het antwoord bij Hulp en klachten. Het Werkoverzicht registreert het antwoord als taak.
+3. Kies Ticket sluiten als het verzoek is afgehandeld. Open je een account via Gebruikers, dan toont Bekijk supporttickets alleen de tickets van dat account.
 
 ## Profiel · Mijn overzicht <!-- profile -->
 1. Tik rechtsboven op Profiel en kies Profiel bekijken. Vanuit hetzelfde menu kun je ook Profiel bewerken of Uitloggen kiezen.
@@ -287,7 +307,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 2. Als superbeheerder vul je bij Extra advertentieplaatsen het gewenste totale aantal extra plaatsen in en kies Plaatsen opslaan.
 3. Als superbeheerder kies je Blokkeren om het account af te sluiten of Deblokkeren om weer toegang te geven.
 4. Als superbeheerder kies je Account verwijderen. Typ VERWIJDEREN en bevestig alleen als het account en de bijbehorende gegevens definitief weg mogen.
-5. Open Meldingsstatus voor de e-mailherinnering en recente pushmeldingen van dit account.
+5. Open Verstuurde herinneringen om soort, tijdstip en afzender van geregistreerde verzendingen te bekijken. Meldingsstatus toont de huidige status en recente pushmeldingen.
 6. Tik bij Advertenties op de titel om de foto en gegevens te bekijken.
 7. Bekijk de statusicoontjes voor profielfoto en e-mailverificatie.
 
@@ -309,9 +329,9 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Open hetzelfde account om Beheerdersrol intrekken te kiezen en te bevestigen. Eerder werk blijft in het werkoverzicht.
 
 ## Werkoverzicht <!-- admin-work -->
-1. Open Beheer → Werkoverzicht. Kies voor handmatig werk een Categorie en vul Resultaat en Bestede minuten in. Kies Werk opslaan.
-2. Kies een Periode voor Totaal per beheerder en Activiteiten. Herinneringen die de maildienst accepteert en afgehandelde meldingen en moduleaanvragen verschijnen automatisch. Registreer de bestede tijd zelf als die moet meetellen.
-3. Als superbeheerder zie je de werkzaamheden en geregistreerde tijd van alle beheerders voor je uitbetalingsberekening.
+1. Open Beheer → Werkoverzicht. Kies bij Taak registreren een Taaktype, vul Resultaat in en kies Taak opslaan.
+2. Kies een Periode. Taken per beheerder toont aantallen per taaktype en Uitgevoerde taken toont de onderliggende lijst.
+3. Geaccepteerde herinneringen, ticketantwoorden, gesloten tickets en afgehandelde advertentie- en modulemeldingen worden automatisch vastgelegd. De superbeheerder ziet de taken van alle beheerders.
 
 ## Meldingsstatus per gebruiker <!-- admin-notification-status -->
 1. Open een gebruiker in het Beheerdashboard en klap Meldingsstatus uit. Kies Status vernieuwen om de gegevens opnieuw op te halen.
@@ -335,7 +355,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 2. Gebruik Favorieten bovenaan om terug te gaan naar je bewaarde verkopers.
 
 ## Plaats een zoekvraag <!-- new-request -->
-1. Vul bij Wat zoek je? een korte omschrijving in. Laat je naam, adres en contactgegevens weg. Gebruik zoekvragen niet voor seksspeeltjes of pornografisch materiaal.
+1. Vul bij Wat zoek je? een korte omschrijving in. Laat je naam, adres en contactgegevens weg. Gebruik zoekvragen niet voor seksspeeltjes, pornografisch materiaal, wapens, munitie of recreatieve drugs.
 2. Kies Plaats een zoekvraag. Log in als daarom wordt gevraagd en bevestig daarna opnieuw. Je omschrijving blijft staan.
 3. Kies Mijn zoekvragen na het opslaan. Je vraag is 30 dagen zichtbaar bij Verkoopkansen. Matches vind je bij Berichten → Passende advertenties. Bij een foutmelding kun je je omschrijving aanpassen en opnieuw proberen.
 

@@ -60,25 +60,11 @@ export async function preparePhoto(file: File) {
 
 export type Draft = { id: string; step: number; photo?: File; fields: Record<string, string> };
 
-export async function localDraft(owner: string, draft?: Draft | null, publishedId?: string): Promise<Draft | undefined> {
-  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+export function openDraftDatabase() {
+  return new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(previewResponder ? 'sukufeni-raffle-preview' : 'baiseri', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore('drafts');
+    request.onupgradeneeded = () => { request.result.createObjectStore('drafts'); };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(new Error('Concepten zijn niet beschikbaar op dit apparaat.'));
   });
-  try {
-    return await new Promise((resolve, reject) => {
-      const tx = db.transaction('drafts', draft === undefined ? 'readonly' : 'readwrite');
-      const entries = tx.objectStore('drafts');
-      const request = draft == null ? entries.get(owner) : entries.put(draft, owner);
-      if (draft === null) request.onsuccess = () => {
-        if (!publishedId || request.result?.id === publishedId) entries.delete(owner);
-      };
-      tx.oncomplete = () => resolve(draft === undefined ? request.result : undefined);
-      tx.onabort = () => reject(new Error('Het concept kon niet worden verwerkt.'));
-    });
-  } finally {
-    db.close();
-  }
 }

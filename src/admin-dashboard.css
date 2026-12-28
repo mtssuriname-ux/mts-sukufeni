@@ -117,3 +117,14 @@ main.admin-workspace { width: min(100%, 990px); }
   .admin-users-list button > .admin-profile-status { grid-column: 2; grid-row: 2; margin-inline-start: 0; }
   .admin-users-list button > svg:last-child { grid-column: 3; grid-row: 1 / span 2; }
 }
+
+[data-list-view="grid"].admin-users-list > li {
+  display: grid; align-content: start; gap: .45rem; padding: .65rem;
+  border: 1px solid var(--surface-border); border-radius: 12px; background: white;
+}
+[data-list-view="grid"].admin-users-list > li > button.admin-user-card { background: #eff6f0; box-shadow: none; }
+[data-list-view="grid"].admin-users-list > li > .admin-reminder-open { justify-self: start; }
+[data-list-view="grid"].admin-users-list > li > .admin-reminder-status { padding: 0; }
+.admin-users-list .admin-card-listings { color: var(--green); font-weight: 700; }
+.admin-reminder-history summary { cursor: pointer; font-weight: 700; }
+.admin-reminder-history .account-rows > li { display: grid; gap: .17rem; padding: .45rem 0; border-bottom: 1px solid var(--surface-border); }

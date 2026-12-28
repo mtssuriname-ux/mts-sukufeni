@@ -7,7 +7,7 @@ import { isCurrency } from '../src/currency.js';
 import { isPosPayment, posMaxLines, posPageSize, surinameDay, type PosPaymentPart } from '../src/pos.js';
 import { isPosPeriod, posSalesWindow } from '../src/posPeriods.js';
 import { requireAdult } from './market-rules.js';
-import { prohibitedAdultOfferMessage } from '../src/marketRules.js';
+import { prohibitedAdultOfferMessage, prohibitedTradeMessage } from '../src/marketRules.js';
 import { currentUser } from './auth.js';
 
 type Sql = NeonQueryFunction<false, false>;
@@ -162,8 +162,10 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
     if (online && input.active) {
       const gate = await requireAdult(sql, seller);
       if (gate) return gate;
-      const [restricted] = await sql`SELECT public.market_prohibited_adult_text(${name}) AS prohibited`;
+      const [restricted] = await sql`SELECT public.market_prohibited_adult_text(${name}) AS prohibited,
+        public.market_prohibited_trade_text(${name}) AS goods`;
       if (restricted.prohibited) return fail(prohibitedAdultOfferMessage, 422);
+      if (restricted.goods) return fail(prohibitedTradeMessage, 422);
     }
     const stock = itemKind === 'service' ? 0 : input.stock;
     if (stock < (existing?.reserved ?? 0)) return fail('De voorraad kan niet lager zijn dan het gereserveerde aantal.',409);

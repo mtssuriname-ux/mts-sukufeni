@@ -1,13 +1,13 @@
-import { LogOut, Pencil, ShieldCheck, UserRound } from 'lucide-react';
+import { Boxes, LogOut, MessageCircle, Pencil, ShieldCheck, UserRound } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useT } from './Locale';
 import { CopyAction, EditableCopy } from './SiteCopyEditor';
 
 export type ProfileNotice = { id: string; label: ReactNode; icon: ReactNode; count: number; open: () => void };
 
-export function ProfileQuickMenu({ signedIn, active, notices, signingOut, view, edit, manage, logout }: {
+export function ProfileQuickMenu({ signedIn, active, notices, signingOut, view, edit, manage, drafts, support, logout }: {
   signedIn: boolean; active: boolean; notices: ProfileNotice[]; signingOut: boolean;
-  view: () => void; edit: () => void; manage?: () => void; logout: () => void;
+  view: () => void; edit: () => void; manage?: () => void; drafts: () => void; support: () => void; logout: () => void;
 }) {
   const t = useT();
   const id = useId();
@@ -64,6 +64,8 @@ export function ProfileQuickMenu({ signedIn, active, notices, signingOut, view, 
         <UserRound aria-hidden />{t('Profiel bekijken')}
       </button>
       {manage && <button type="button" onClick={() => choose(manage)}><ShieldCheck aria-hidden />{t('Beheerdashboard')}</button>}
+      <button type="button" onClick={() => choose(drafts)}><Boxes aria-hidden />Mijn concepten</button>
+      <button type="button" onClick={() => choose(support)}><MessageCircle aria-hidden />Hulp en klachten</button>
       <CopyAction copyId="profile-edit" type="button" onClick={() => choose(edit)}>
         <Pencil aria-hidden /><EditableCopy id="profile-edit" insideAction />
       </CopyAction>

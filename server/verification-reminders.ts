@@ -139,7 +139,7 @@ export async function verificationReminder(sql: Sql, id: string, actor: string, 
       ), content_key = excluded.content_key, locked_until = excluded.locked_until, send_status = NULL,
       kind = excluded.kind
     WHERE r.locked_until <= now() AND (r.sent_at IS NULL OR r.sent_at <= now() - interval '24 hours')
-    RETURNING attempt_id
+    RETURNING attempt_id, actor
   `;
   if (!attempt) return fail('De accountstatus is gewijzigd of er loopt al een verzendpoging. Open de herinnering opnieuw.', 409);
   const result = await sendSukuFeniMail(email, message, 'sukufeni-verification-reminder/' + attempt.attempt_id);
@@ -153,12 +153,19 @@ export async function verificationReminder(sql: Sql, id: string, actor: string, 
     WITH sent AS (
       UPDATE public.market_verification_reminders SET sent_at = now(), send_status = NULL, provider_id = ${result.providerId ?? null}
       WHERE user_id = ${id}::uuid AND attempt_id = ${attempt.attempt_id}::uuid
-      RETURNING actor, sent_at, attempt_id
+      RETURNING sent_at
+    ), history AS (
+      INSERT INTO public.market_reminder_history (id,user_id,actor,actor_name,kind,sent_at)
+      SELECT ${attempt.attempt_id}::uuid, target.id, ${attempt.actor}::uuid, u.name, ${kind}, coalesce((SELECT sent_at FROM sent),now())
+      FROM neon_auth."user" target LEFT JOIN neon_auth."user" u ON u.id=${attempt.actor}::uuid
+      WHERE target.id=${id}::uuid
+      ON CONFLICT (id) DO NOTHING RETURNING id,actor,actor_name,sent_at
     ), logged AS (
       INSERT INTO public.market_admin_work (id, actor, actor_name, kind, summary, created_at)
-      SELECT s.attempt_id, s.actor, coalesce(u.name, 'Voormalige beheerder'), 'email',
-        left(${reminderLabels[kind]} || ' · ' || ${account.name}, 500), s.sent_at
-      FROM sent s LEFT JOIN neon_auth."user" u ON u.id=s.actor ON CONFLICT (id) DO NOTHING
-    ) SELECT sent_at::text AS "sentAt" FROM sent`;
+      SELECT h.id, h.actor, coalesce(h.actor_name, 'Voormalige beheerder'), 'email',
+        left(${reminderLabels[kind]} || ' · ' || ${account.name}, 500), h.sent_at
+      FROM history h ON CONFLICT (id) DO NOTHING
+    ) SELECT sent_at::text AS "sentAt" FROM history
+      UNION ALL SELECT sent_at::text AS "sentAt" FROM public.market_reminder_history WHERE id=${attempt.attempt_id}::uuid`;
   return sent ? reply(sent) : fail('Verzending is aangeboden. Open de herinnering opnieuw voor de bijgewerkte status.', 409);
 }

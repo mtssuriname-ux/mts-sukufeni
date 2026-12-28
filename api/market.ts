@@ -1,5 +1,6 @@
+import { support } from '../server/support.js';
 import { declareAdult, requireAdult } from '../server/market-rules.js';
-import { prohibitedAdultOfferMessage } from '../src/marketRules.js';
+import { prohibitedAdultOfferMessage, prohibitedTradeMessage } from '../src/marketRules.js';
 import { managementRole } from '../server/admin-work.js';
 import { sellerPos } from '../server/pos.js';
 import { pickupOrders } from '../server/pickup.js';
@@ -112,10 +113,11 @@ async function saveListing(request: Request, editing: boolean) {
     return existing.owner_id === user.id && existing.status !== 'removed' ? json({ id }) : fail('Advertentie niet gevonden.', 404);
   }
 
-  const [restricted] = await sql`SELECT public.market_prohibited_adult_text(concat_ws(' ',
-    ${title}::text, ${description ?? existing?.description ?? ''}::text,
-    ${service ? '' : sellerNote ?? existing?.seller_note ?? ''}::text)) AS prohibited`;
-  if (restricted.prohibited) return fail(prohibitedAdultOfferMessage, 422);
+  const content = [title, description ?? existing?.description ?? '', service ? '' : sellerNote ?? existing?.seller_note ?? ''].join(' ');
+  const [restricted] = await sql`SELECT public.market_prohibited_adult_text(${content}) AS adult,
+    public.market_prohibited_trade_text(${content}) AS goods`;
+  if (restricted.adult) return fail(prohibitedAdultOfferMessage, 422);
+  if (restricted.goods) return fail(prohibitedTradeMessage, 422);
 
   const targetMatches = targetRequest ? sql`EXISTS (
     SELECT FROM public.search_requests r
@@ -203,7 +205,7 @@ async function saveListing(request: Request, editing: boolean) {
   if (editing) {
     // Keep both blobs if the database outcome is unknown. Either may still be referenced.
     const updated = await updateListing(blob.pathname).catch(async error => {
-      if (error?.code==='23505' || error?.code==='PBA03' || error?.code==='PBA07' || error?.constraint==='listing_storefront_category_owner') await del(blob.pathname).catch(()=>{});
+      if (error?.code==='23505' || error?.code==='PBA03' || error?.code==='PBA07' || error?.code==='PBA08' || error?.constraint==='listing_storefront_category_owner') await del(blob.pathname).catch(()=>{});
       throw error;
     });
     if (!updated) {
@@ -327,6 +329,7 @@ export default {
       if (action === 'user-reports') return await reports(request,database());
       if (action === 'site-copy') return await siteCopyRequest(request, url, database());
       if (action === 'site-view') return await recordSiteView(request, url, database());
+      if (action === 'support') return await support(request, url, database());
       if (action === 'admin-dashboard') return await adminDashboard(request, url, database());
       if (action === 'photo-market-check') return await photoMarket(request, url, database());
       if (action === 'profile-dashboard') return await profileDashboard(request, database());
@@ -466,6 +469,7 @@ export default {
       if (error instanceof Error && 'code' in error) {
         if (error.code === '23503' && 'constraint' in error && error.constraint === 'listing_storefront_category_owner')
           return fail('Deze dienstcategorie is niet meer beschikbaar. Kies een andere categorie.', 409);
+        if (error.code==='PBA08') return fail(prohibitedTradeMessage,422);
         if (error.code==='PBA07') return fail(prohibitedAdultOfferMessage,422);
         if (error.code==='PBA06') return fail('De koppeling is gewijzigd of het artikel heeft geen geldige vaste prijs. Open het artikel opnieuw.',409);
         if (error.code==='PBA03') return fail('Deze verkoop staat vast. Bekijk het gesprek bij Meldingen.',409);

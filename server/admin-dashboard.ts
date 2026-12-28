@@ -22,6 +22,7 @@ async function listingSummary(sql: Sql, owner: string) {
   const [metrics] = await sql`
     SELECT count(*) FILTER (WHERE status='active')::int AS active,
            count(*) FILTER (WHERE status='sold')::int AS sold,
+           count(*) FILTER (WHERE status='paused')::int AS paused,
            count(*)::int AS total, coalesce(sum(view_count),0)::float8 AS views
     FROM public.listings WHERE owner_id=${owner} AND status<>'removed' AND NOT is_example
   `;
@@ -61,11 +62,11 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
     }
     if (input?.action === 'save-work') {
       const summary = typeof input.summary === 'string' ? input.summary.trim() : '';
-      if (!['website', 'issue', 'customer'].includes(input.kind) || !summary || summary.length > 500 ||
-          !Number.isInteger(input.minutes) || input.minutes < 1 || input.minutes > 720 ||
+      if (!['website', 'issue', 'customer'].includes(input?.kind) || !summary || summary.length > 500 ||
+          (input.minutes !== undefined && (!Number.isInteger(input.minutes) || input.minutes < 1 || input.minutes > 720)) ||
           typeof input.id !== 'string' || !uuid.test(input.id))
-        return fail('Kies een categorie en geef het resultaat en het aantal minuten op.', 400);
-      return await addAdminWork(sql, user.id, input.kind, summary, input.minutes, input.id)
+        return fail('Kies een taaktype en geef het resultaat op.', 400);
+      return await addAdminWork(sql, user.id, input.kind, summary, input.id, input.minutes)
         ? respond({ ok: true }) : fail('Werkregistratie opslaan is niet gelukt.', 409);
     }
     if (input?.action === 'set-support-role') {
@@ -140,6 +141,12 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
   }
   if (url.searchParams.get('section') === 'seller-modules') return respond(await pendingSellerModules(sql));
   if (url.searchParams.get('section') === 'registrations') return respond(await registrationPage(sql, user.id, page));
+  if (url.searchParams.get('section') === 'reminder-history') {
+    if (!id || !uuid.test(id)) return fail('Account niet gevonden.', 404);
+    const rows = await sql`SELECT id,kind,actor_name,sent_at FROM public.market_reminder_history
+      WHERE user_id=${id}::uuid ORDER BY sent_at DESC,id DESC LIMIT 21 OFFSET ${page*20}`;
+    return respond({ items: rows.slice(0,20), more: rows.length > 20 });
+  }
   if (url.searchParams.get('section') === 'notification-status') {
     if (!id || !uuid.test(id)) return fail('Account niet gevonden.', 404);
     const status = await accountNotificationStatus(sql, id);
@@ -151,6 +158,8 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
       SELECT u.id, u.name, u.email, u."emailVerified" AS verified,
       (appearance.avatar_path IS NOT NULL) AS "hasPhoto", coalesce(profile.confirmed_name=u.name,false) AS "nameConfirmed", coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires">now()),false) AS blocked,
         u."createdAt" AS registered, (a.user_id IS NOT NULL OR staff.user_id IS NOT NULL) AS admin,
+        (SELECT public_name.username FROM public.market_public_names public_name WHERE public_name.owner_id=u.id::text) AS username,
+        EXISTS (SELECT FROM public.market_adult_attestations age WHERE age.user_id=u.id) AS "adultConfirmed",
         staff.user_id IS NOT NULL AS "supportAdmin", a.user_id IS NOT NULL AS "superAdmin", coalesce(c.extra,0) AS extra, s.capacity, r.reminder,
         EXISTS (SELECT 1 FROM public.market_business_profiles b WHERE b.user_id=u.id) AS business
       FROM neon_auth."user" u LEFT JOIN public.market_admins a ON a.user_id=u.id
@@ -185,12 +194,17 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
     sql`SELECT u.id,u.name,u.email,u."emailVerified" AS verified,
       (appearance.avatar_path IS NOT NULL) AS "hasPhoto", coalesce(profile.confirmed_name=u.name,false) AS "nameConfirmed",
       coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires">now()),false) AS blocked,
-      (a.user_id IS NOT NULL OR staff.user_id IS NOT NULL) AS admin, r.reminder
+      (a.user_id IS NOT NULL OR staff.user_id IS NOT NULL) AS admin, r.reminder,
+      ads.active AS "activeListings", ads.total AS "totalListings"
       FROM neon_auth."user" u LEFT JOIN public.market_admins a ON a.user_id=u.id
       LEFT JOIN public.market_support_admins staff ON staff.user_id=u.id
       LEFT JOIN public.market_profile_appearance appearance ON appearance.user_id=u.id
       LEFT JOIN public.market_profiles profile ON profile.owner_id=u.id::text
       LEFT JOIN public.market_verification_reminder_status r ON r.user_id=u.id
+      CROSS JOIN LATERAL (
+        SELECT count(*)::int AS total,count(*) FILTER (WHERE status='active')::int AS active
+        FROM public.listings WHERE owner_id=u.id::text AND NOT is_example AND status<>'removed'
+      ) ads
       WHERE (strpos(lower(concat_ws(' ',u.name,u.email)),lower(${query}))>0 OR ${query}='')
         AND CASE ${filter}::text
           WHEN 'blocked' THEN u.banned AND (u."banExpires" IS NULL OR u."banExpires">now())

@@ -37,14 +37,14 @@ export async function setSupportRole(sql: Sql, actor: string, target: string, gr
   return row?.allowed === true;
 }
 
-export async function addAdminWork(sql: Sql, actor: string, kind: string, summary: string, minutes: number, id: string) {
+export async function addAdminWork(sql: Sql, actor: string, kind: string, summary: string, id: string, minutes?: number) {
   const [row] = await sql`
     INSERT INTO public.market_admin_work (id, actor, actor_name, kind, summary, minutes)
-    SELECT ${id}::uuid, u.id, u.name, ${kind}, ${summary}, ${minutes}
+    SELECT ${id}::uuid, u.id, u.name, ${kind}, ${summary}, ${minutes ?? null}
     FROM neon_auth."user" u WHERE u.id = ${actor}::uuid AND public.market_management_role(u.id) IS NOT NULL
     ON CONFLICT (id) DO NOTHING RETURNING id`;
   return !!row || !!(await sql`SELECT 1 FROM public.market_admin_work WHERE id=${id}::uuid
-    AND actor=${actor}::uuid AND kind=${kind} AND summary=${summary} AND minutes=${minutes}`).length;
+    AND actor=${actor}::uuid AND kind=${kind} AND summary=${summary} AND minutes IS NOT DISTINCT FROM ${minutes ?? null}::integer`).length;
 }
 
 export async function adminWork(sql: Sql, actor: string, onlyOwn: boolean, days: number, page: number) {
@@ -53,17 +53,22 @@ export async function adminWork(sql: Sql, actor: string, onlyOwn: boolean, days:
       SELECT (date_trunc('day', now() AT TIME ZONE 'America/Paramaribo') - make_interval(days => ${days}::integer - 1))
         AT TIME ZONE 'America/Paramaribo' AS since
     ), entries AS (
-      SELECT id::text, actor, actor_name, kind, summary, minutes, created_at
+      SELECT id::text, actor, actor_name, kind, summary, created_at
       FROM public.market_admin_work, bounds
       WHERE created_at >= since AND (NOT ${onlyOwn} OR actor = ${actor}::uuid)
     ), totals AS (
       SELECT actor, coalesce(max(u.name), (array_agg(actor_name ORDER BY created_at DESC))[1]) AS name,
-        sum(minutes)::int AS minutes, count(*)::int AS actions
+        count(*)::int AS actions
       FROM entries e LEFT JOIN neon_auth."user" u ON u.id=e.actor GROUP BY actor
+    ), counts AS (
+      SELECT actor,jsonb_object_agg(kind, amount) AS breakdown
+      FROM (SELECT actor,kind,count(*)::int AS amount FROM entries GROUP BY actor,kind) grouped GROUP BY actor
+    ), people AS (
+      SELECT totals.*, counts.breakdown FROM totals JOIN counts USING (actor)
     ), page AS (
       SELECT * FROM entries ORDER BY created_at DESC, id DESC LIMIT 26 OFFSET ${page * 25}
     )
     SELECT coalesce((SELECT json_agg(page ORDER BY created_at DESC, id DESC) FROM page), '[]') AS items,
-           coalesce((SELECT json_agg(totals ORDER BY name, actor) FROM totals), '[]') AS totals`;
+           coalesce((SELECT json_agg(people ORDER BY name, actor) FROM people), '[]') AS totals`;
   return { items: rows[0].items.slice(0, 25), more: rows[0].items.length > 25, totals: rows[0].totals };
 }

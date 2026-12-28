@@ -1,7 +1,7 @@
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { categories, districts } from '../src/catalog.js';
 import { requireAdult } from './market-rules.js';
-import { prohibitedAdultOfferMessage } from '../src/marketRules.js';
+import { prohibitedAdultOfferMessage, prohibitedTradeMessage } from '../src/marketRules.js';
 import { currentUser } from './auth.js';
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
@@ -36,8 +36,9 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
       return json({ message: 'Controleer je zoekterm, categorie en district.' }, 400);
     }
     const [check] = await sql`SELECT public.safe_market_query(${query}) AS safe,
-      public.market_prohibited_adult_text(${query}) AS prohibited`;
+      public.market_prohibited_adult_text(${query}) AS prohibited, public.market_prohibited_trade_text(${query}) AS goods`;
     if (check.prohibited) return json({ message: prohibitedAdultOfferMessage }, 422);
+    if (check.goods) return json({ message: prohibitedTradeMessage }, 422);
     if (!check.safe) return json({ message: "Laat contactgegevens, links en lange nummers weg. Je zoekvraag is openbaar." }, 400);
     const [saved] = await sql`
       INSERT INTO public.search_requests (owner_id, query, district, category, show_first_name)

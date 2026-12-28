@@ -1,3 +1,5 @@
+import { Drafts } from './Drafts';
+import { Support } from './Support';
 import { AdultConfirmation } from './AdultConfirmation';
 import { adultStatement } from './marketRules';
 import { fullNameError, hasFullName } from './fullName';
@@ -45,7 +47,7 @@ import { Bell, Bookmark, Boxes, ChartNoAxesColumn, ScanLine, ChevronDown, Chevro
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, conditions, districts, initialDiscovery, listingStatusLabels, payments, searchPricePattern, serviceCategoryGroups, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
-import { call, errorText, post } from './client';
+import { call, errorText, post, type Draft } from './client';
 import { Options, Seller } from './Seller';
 import { MySearchRequests, NewSearchRequest, RequestConfirmation, RequestOffer, type SearchRequest } from './SearchRequests';
 import { Opportunities, type Opportunity } from './Opportunities';
@@ -65,7 +67,7 @@ import './marketplace.css';
 import './interaction.css';
 
 type User = { id: string; name: string; email: string; emailVerified?: boolean };
-type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'saved' | 'requests' | 'new-request' | 'profile-edit' | 'push' | 'moderation' | 'admin-users' | 'photo-scan' | 'kerstloting' | 'kerstloting-beheer';
+type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'drafts' | 'support' | 'saved' | 'requests' | 'new-request' | 'profile-edit' | 'push' | 'moderation' | 'admin-users' | 'photo-scan' | 'kerstloting' | 'kerstloting-beheer';
 const tabs = [
   { page: 'home', copyId: 'nav-home', Icon: Home },
   { page: 'search', copyId: 'nav-search', Icon: Search },
@@ -108,6 +110,12 @@ function ProfileManagement({ id, email, navigate, onLogout, openItem, counts, op
     <CopyAction copyId="profile-listings-title" type="button" className="owner-menu-row" onClick={() => navigate('mine')}>
       <Tag aria-hidden /><EditableCopy id="profile-listings-title" insideAction /><ChevronRight aria-hidden />
     </CopyAction>
+    <button className="owner-menu-row" type="button" onClick={() => navigate('drafts')}>
+      <Boxes aria-hidden />Mijn concepten<ChevronRight aria-hidden />
+    </button>
+    <button className="owner-menu-row" type="button" onClick={() => navigate('support')}>
+      <MessageCircle aria-hidden />Hulp en klachten<ChevronRight aria-hidden />
+    </button>
     <details className="owner-menu-group">
       <CopySummary copyId="profile-activity" className="owner-menu-row"><Bell aria-hidden /><EditableCopy id="profile-activity" insideAction /><ChevronDown aria-hidden /></CopySummary>
       <div className="owner-menu-panel">
@@ -550,8 +558,8 @@ function SavedListings({ userId, trail, onSimilar }: { userId: string; trail: Cr
   </section>;
 }
 
-function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests, trail, filters = initialDiscovery, preview, previewCollection, mineSelection, openPhotoScan, onSimilar }: {
-  mine?: boolean; userId?: string; onSignIn?: () => void; savedSelection?: { id: string; kind: SavedKind }; openRequests?: () => void; trail: Crumb[];
+function Listings({ mine = false, onDrafts, userId, onSignIn, savedSelection, openRequests, trail, filters = initialDiscovery, preview, previewCollection, mineSelection, openPhotoScan, onSimilar }: {
+  mine?: boolean; onDrafts?: () => void; userId?: string; onSignIn?: () => void; savedSelection?: { id: string; kind: SavedKind }; openRequests?: () => void; trail: Crumb[];
   onSimilar?: (filters: DiscoveryFilters) => void;
   filters?: DiscoveryFilters; preview?: Listing; previewCollection?: Listing[]; mineSelection?: string; openPhotoScan?: (filters: DiscoveryFilters) => void;
 }) {
@@ -921,6 +929,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     <h1 tabIndex={-1} ref={listHeading}>{mine ? <EditableCopy id="profile-listings-title" /> : savedSelection?.kind === 'listing' ? t('Advertentie') :
       savedSelection ? t('Advertenties van deze verkoper') : <EditableCopy id={searchType === 'businesses' ? 'business-directory-title' : 'search-title'} />}</h1>
     {!browse && (mine || savedSelection?.kind === 'seller') && <ListView view={view} />}
+    {mine && onDrafts && <button className="secondary" type="button" onClick={onDrafts}>Mijn concepten</button>}
     {mine && userId && <SellerSlots key={userId} />}
     {savedRequest && openRequests && <RequestConfirmation request={savedRequest} openRequests={openRequests} />}
     {browse && <form className="market-search-form" onSubmit={event => { event.preventDefault(); applySearch(); }}>
@@ -1142,6 +1151,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const [profileCatalogKind, setProfileCatalogKind] = useState<CatalogKind>();
   const [posPublishItem, setPosPublishItem] = useState<PosPublishItem>();
   const [profileSellKind, setProfileSellKind] = useState<CatalogKind>();
+  const [startingDraft, setStartingDraft] = useState<Draft>();
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity>();
   const [photoOffer,setPhotoOffer] = useState<PhotoOffer>();
   const [alertTab, setAlertTab] = useState<typeof alertTabs[number]['id']>(
@@ -1202,6 +1212,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     setProfileRegister(false);
     if (next === 'profile' && page !== 'profile') setProfileCatalogKind(undefined);
     setProfileSellKind(undefined);
+    setStartingDraft(undefined);
     setPosPublishItem(undefined);
     if (publicUsername) {
       history.replaceState(null, '', next==='kerstloting'?rafflePath:'/');
@@ -1348,6 +1359,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const requestTrail = [homeCrumb, { label: 'Plaats een zoekvraag' }];
   const sellTrail = [
     homeCrumb,
+    ...(startingDraft ? [{ label: 'Mijn concepten', onClick: () => go('drafts') }] : []),
     ...(profileSellKind ? [profileCrumb] : []),
     ...(selectedOpportunity ? [{ label: 'Verkoopkansen', onClick: () => openAlerts('opportunities') }] : []),
     ...(photoOffer ? [{ label: 'Foto scannen', onClick: () => go('photo-scan') }] : []),
@@ -1383,7 +1395,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         <ReleaseNotes showInstalledNotes={loaded && onHome && (!welcomeVisit || !!user)} offline={offline} />
       </>}
       <ProfileQuickMenu key={user?.id ?? 'guest'} signedIn={!!user} active={page === 'profile' && !publicUsername}
-        notices={profileNotices} signingOut={signingOut} view={() => go('profile')} edit={() => go('profile-edit')} manage={canManage ? () => go('admin-users') : undefined} logout={() => void logout()} />
+        notices={profileNotices} signingOut={signingOut} view={() => go('profile')} edit={() => go('profile-edit')} manage={canManage ? () => go('admin-users') : undefined} drafts={() => go('drafts')} support={() => go('support')} logout={() => void logout()} />
       </div>
     </div></header>
     {import.meta.env.VITE_SUKUFENI_REVIEW === '1' && <p className="market-review-banner" role="status">Testomgeving · Voorbeeldgegevens</p>}
@@ -1506,12 +1518,15 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         </>}
         {page === 'requests' && user && <><Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Mijn zoekvragen' }]} /><MySearchRequests onCreate={() => go('new-request')} /></>}
         {page === 'saved' && user && <SavedListings onSimilar={browse} userId={user.id} trail={[homeCrumb, profileCrumb, { label: 'Favorieten' }]} />}
-        {page === 'mine' && <><Listings mine mineSelection={mineSelection} userId={user?.id} trail={[homeCrumb, profileCrumb, { label: 'Mijn advertenties' }]} /></>}
+        {page === 'drafts' && <><Breadcrumb trail={[homeCrumb, ...(user ? [profileCrumb] : []), { label: 'Mijn concepten' }]} />
+          <Drafts key={user?.id ?? 'guest'} owner={user?.id ?? 'guest'} open={draft => { go('sell'); setStartingDraft(draft); }} create={() => go('sell')} /></>}
+        {page === 'support' && user && <><Breadcrumb trail={[homeCrumb,profileCrumb,{label:'Hulp en klachten'}]} /><Support /></>}
+        {page === 'mine' && <><Listings onDrafts={() => go('drafts')} mine mineSelection={mineSelection} userId={user?.id} trail={[homeCrumb, profileCrumb, { label: 'Mijn advertenties' }]} /></>}
         {page === 'photo-scan' && <>
           <Breadcrumb trail={[homeCrumb,{label:'Zoeken',onClick:() => { go('search'); setSearchFilters(searchFilters); }},{label:'Foto scannen'}]} />
           <PhotoScan initial={photoOffer} offer={details => { go('sell'); setPhotoOffer(details); }} />
         </>}
-        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} initialKind={profileSellKind} posItem={posPublishItem} photoOffer={photoOffer} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => raffleReturn.current === 'sell' ? go('kerstloting') : profileSellKind ? go('profile') : photoOffer ? go('photo-scan') : selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go(profileSellKind ? 'profile' : 'mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
+        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller key={startingDraft?.id ?? 'new'} startingDraft={startingDraft} onDrafts={() => go('drafts')} userId={user?.id} initialKind={profileSellKind} posItem={posPublishItem} photoOffer={photoOffer} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => startingDraft ? go('drafts') : raffleReturn.current === 'sell' ? go('kerstloting') : profileSellKind ? go('profile') : photoOffer ? go('photo-scan') : selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go(profileSellKind ? 'profile' : 'mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(sellTrail)} /><Account rafflePromo={showRafflePromo} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}</>}
         {page === 'notifications' && matchListing && <Listings onSimilar={browse} userId={user?.id} onSignIn={() => go('profile')} savedSelection={matchListing} trail={[
           homeCrumb,

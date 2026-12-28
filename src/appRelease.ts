@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Deel je persoonlijke code of link bij Mijn uitnodigingen. Nieuwe gebruikers krijgen 10 extra advertentieplaatsen zodra ze hun e-mailadres bevestigen.',
+    'Je ziet winkel- en profielstatistieken nu boven je aanbod. Je persoonlijke uitnodigingscode staat ook in het deelvenster van je eigen profiel.',
   ],
 };
 

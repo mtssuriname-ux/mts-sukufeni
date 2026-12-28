@@ -1,3 +1,4 @@
+import { Eye, UsersRound } from 'lucide-react';
 import { EditableCopy, useCopyText } from './SiteCopyEditor';
 import { useT } from './Locale';
 import type { Listing } from './catalog';
@@ -24,4 +25,24 @@ export function VisitorCounts({ scope, traffic }: { scope: keyof typeof scopeTex
     <span>{formatCount.format(traffic.visitors)} <EditableCopy id={traffic.visitors === 1 ? 'traffic-visitor' : 'traffic-visitors'} /> (<EditableCopy id="traffic-estimated" />)</span>
     <small><EditableCopy id="traffic-period" /></small>
   </span>;
+}
+
+export function StorefrontTraffic({ business, traffic }: { business: boolean; traffic: TrafficTotals }) {
+  const t = useT();
+  return <section className="storefront-traffic" aria-label={t(business ? 'Winkelstatistieken' : 'Profielstatistieken')}>
+    <div className="storefront-traffic-heading">
+      <h2>{t(business ? 'Winkelstatistieken' : 'Profielstatistieken')}</h2>
+      <span><EditableCopy id="traffic-period" /></span>
+    </div>
+    <dl className="storefront-traffic-metrics">
+      <div className="storefront-traffic-metric">
+        <dt><span className="storefront-traffic-icon" aria-hidden="true"><Eye size={18} /></span>{t('Keer bekeken')}</dt>
+        <dd>{formatCount.format(traffic.views)}</dd>
+      </div>
+      <div className="storefront-traffic-metric">
+        <dt><span className="storefront-traffic-icon storefront-traffic-icon-visitors" aria-hidden="true"><UsersRound size={18} /></span>{t('Bezoekers (geschat)')}</dt>
+        <dd>{formatCount.format(traffic.visitors)}</dd>
+      </div>
+    </dl>
+  </section>;
 }

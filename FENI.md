@@ -210,10 +210,12 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 5. Ben je beheerder? Beheer staat naast Openbaar profiel. Je kunt ook Beheerdashboard in het profielmenu rechtsboven kiezen. Vanuit het dashboard ga je met Mijn profiel terug.
 6. Tik boven het aanbod op een beschikbare module om die direct te openen. Bij Meer → Modules kun je modules aanvragen en de status bekijken.
 7. Zie je een cijfer bij Profiel? Open het menu. Onder Nieuwe meldingen zie je per onderdeel het aantal. Tik erop om rechtstreeks naar dat onderdeel te gaan.
+8. Boven je aanbod zie je Winkelstatistieken of Profielstatistieken. Bekijk daar Keer bekeken en Bezoekers (geschat) over de afgelopen 30 dagen.
 
 ## Profiellink delen <!-- profile-share -->
 1. Controleer de naam, omschrijving en afbeelding van je profiel in het deelvenster.
 2. Kies Kopieer link om de URL zelf door te sturen. Kies Delen via… als je apparaat een deelmenu heeft. Deelapps bepalen zelf hoe zij het linkvoorbeeld tonen.
+3. Deel je eigen winkel of profiel met een bevestigd e-mailadres. Onder Vrienden uitnodigen staat je persoonlijke code. Kies Kopieer uitnodigingslink of Deel via WhatsApp om vrienden direct naar registratie te sturen.
 
 ## Advertentie maken vanuit je profiel <!-- profile-listing-type -->
 1. Kies Product om een artikel aan te bieden.

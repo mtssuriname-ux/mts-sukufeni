@@ -5,12 +5,14 @@ import { call } from './client';
 import { formatMoney, isCurrency } from './currency';
 import { Guide } from './Guide';
 import { useT } from './Locale';
+import { OpportunityDigestList, type DailyOpportunityDigest } from './OpportunityDigest';
 import type { Opportunity } from './Opportunities';
 import './opportunity-welcome.css';
 
 type Featured = Pick<Opportunity, 'id' | 'query' | 'district' | 'budget_amount' | 'budget_currency'>;
 
-export function OpportunityWelcome({ onShown, onOpen }: {
+export function OpportunityWelcome({ onShown, onOpen, digest }: {
+  digest?: DailyOpportunityDigest;
   onShown: () => void; onOpen: (featured?: string) => void;
 }) {
   const t = useT();
@@ -22,12 +24,13 @@ export function OpportunityWelcome({ onShown, onOpen }: {
   const description = useId();
 
   useEffect(() => {
+    if (digest) return;
     const controller = new AbortController();
     call<Featured | null>('opportunities', { signal: controller.signal }, { view: 'featured' })
       .then(result => { if (!controller.signal.aborted) setEntry(result); })
       .catch(() => {});
     return () => controller.abort();
-  }, []);
+  }, [digest]);
 
   useEffect(() => {
     const dialog = modal.current;
@@ -69,11 +72,12 @@ export function OpportunityWelcome({ onShown, onOpen }: {
             type="button" onClick={() => modal.current?.close()}><X aria-hidden /></button>
         </div>
       </div>
-      <h2 id={title} ref={heading} tabIndex={-1}>{t('Wil je geld verdienen?')}</h2>
-      <p id={description}>{t('Heb je het of ken je iemand die het heeft? Stuur een bericht.')}</p>
+      <h2 id={title} ref={heading} tabIndex={-1}>{t(digest ? 'Nieuwe verkoopkansen' : 'Wil je geld verdienen?')}</h2>
+      <p id={description}>{t(digest ? 'Deze kopers zoeken iets dat jij misschien kunt aanbieden.' : 'Heb je het of ken je iemand die het heeft? Stuur een bericht.')}</p>
     </header>
     <div className="opportunity-welcome-body">
-      {entry && <button className="opportunity-welcome-card" type="button" onClick={() => onOpen(entry.id)}>
+      {digest && <OpportunityDigestList entries={digest.entries} open={onOpen} />}
+      {entry && !digest && <button className="opportunity-welcome-card" type="button" onClick={() => onOpen(entry.id)}>
         <span className="opportunity-welcome-card-icon"><Tags aria-hidden /></span>
         <span className="opportunity-welcome-copy">
           <small>{t('Uitgelichte zoekvraag')}</small>
@@ -84,7 +88,7 @@ export function OpportunityWelcome({ onShown, onOpen }: {
         </span>
         <ChevronRight aria-hidden />
       </button>}
-      {entry === null && <p className="opportunity-welcome-empty">{t('Er zijn op dit moment geen zoekvragen voor je beschikbaar.')}</p>}
+      {!digest && entry === null && <p className="opportunity-welcome-empty">{t('Er zijn op dit moment geen zoekvragen voor je beschikbaar.')}</p>}
       <button className="opportunity-welcome-all" type="button" onClick={() => onOpen()}>{t('Bekijk verkoopkansen')} <ChevronRight aria-hidden /></button>
       <button className="opportunity-welcome-later" type="button" onClick={() => modal.current?.close()}>{t('Nu niet')}</button>
     </div>

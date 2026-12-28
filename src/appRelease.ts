@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Bewerk je zoekvraag met het potlood in Mijn zoekvragen. Je kunt ook achteraf een maximumbudget toevoegen, wijzigen of weghalen.',
+    'Ontvang een dagoverzicht met nieuwe verkoopkansen. Je kunt e-mail en appmeldingen apart instellen bij Verkoopkansen.',
   ],
 };
 

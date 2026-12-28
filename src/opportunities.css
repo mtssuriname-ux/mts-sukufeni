@@ -50,3 +50,12 @@
 .opportunity-page .opportunity-featured { outline: 2px solid #b68e2b; outline-offset: 2px; scroll-margin: 1rem; }
 .opportunity-actions .opportunity-message { display: inline-flex; align-items: center; gap: .33rem; }
 .opportunity-message svg { width: 16px; height: 16px; flex: none; }
+.opportunity-digest-panel { margin-block: 1rem; }
+.opportunity-digest-panel details { margin-top: .65rem; }
+.opportunity-digest-panel form { max-width: 32rem; }
+.opportunity-digest-panel summary { cursor: pointer; min-height: 44px; color: var(--green); font-weight: 700; }
+.opportunity-digest-list { padding: 0; margin: 0; list-style: none; }
+.opportunity-digest-list li { padding: .3rem 0; border-bottom: 1px solid #c9dbcd; }
+.opportunity-digest-list small { display: inline-block; margin-inline: .6rem 0; }
+.opportunity-digest-list .text-button { text-align: start; padding-inline: 0; }
+.opportunity-welcome-body .opportunity-digest-list { max-height: 40vh; overflow: auto; }

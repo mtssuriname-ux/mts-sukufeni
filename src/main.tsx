@@ -51,6 +51,7 @@ import { categories, conditions, districts, initialDiscovery, listingStatusLabel
 import { call, errorText, post, type Draft } from './client';
 import { Options, Seller } from './Seller';
 import { MySearchRequests, NewSearchRequest, RequestOffer, type SearchRequest } from './SearchRequests';
+import { OpportunityDigestPanel, readOpportunityDigest, useOpportunityDigest } from './OpportunityDigest';
 import { OpportunityWelcome } from './OpportunityWelcome';
 import { Opportunities, type Opportunity } from './Opportunities';
 import { Chat, ChatInbox } from './Chat';
@@ -1139,6 +1140,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const [welcomeVisit] = useState(() => !preview && shouldOfferAccountWelcome());
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
   const [opportunityWelcomeDismissed, setOpportunityWelcomeDismissed] = useState(false);
+  const [dismissedDigest, setDismissedDigest] = useState<string>();
   const [offerRafflePoster, setOfferRafflePoster] = useState(shouldOfferRafflePoster);
   const [profileRegister, setProfileRegister] = useState(false);
   const [authDialog, setAuthDialog] = useState(false);
@@ -1323,8 +1325,19 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     if (tab === 'chats') setConversation(readUuid(thread));
   }
 
+  function dismissOpportunityWelcome() {
+    if (dailyDigest) {
+      setDismissedDigest(dailyDigest.id);
+      void readOpportunityDigest(dailyDigest.id);
+    } else setOpportunityWelcomeDismissed(true);
+  }
+
   function openWelcomeOpportunities(featured?: string) {
-    setOpportunityWelcomeDismissed(true);
+    dismissOpportunityWelcome();
+    openOpportunity(featured);
+  }
+
+  function openOpportunity(featured?: string) {
     openAlerts('opportunities');
     if (!featured) return;
     const url = new URL(location.href);
@@ -1413,8 +1426,10 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const guestOnHome = loaded && guestConfirmed && !offline && !user && onHome;
   const showRafflePoster = guestOnHome && raffleStatus === 'open' && offerRafflePoster;
   const showAccountWelcome = guestOnHome && !showRafflePoster && welcomeVisit && !welcomeDismissed;
-  const showOpportunityWelcome = !preview && loaded && !offline && homeVisible && !opportunityWelcomeDismissed &&
-    !showRafflePoster && !showAccountWelcome;
+  const daily = useOpportunityDigest(!preview && homeVisible && loaded && !offline, user?.id).data;
+  const dailyDigest = daily?.app && daily.digest?.unread && daily.digest.id !== dismissedDigest ? daily.digest : undefined;
+  const showOpportunityWelcome = !preview && loaded && !offline && homeVisible &&
+    (user ? !!dailyDigest : !opportunityWelcomeDismissed) && !showRafflePoster && !showAccountWelcome;
   useSiteTraffic(preview || android || page === 'kerstloting-beheer' || page === 'admin-users' || page === 'moderation' || sharedId || homeListing || profileListing ? null :
     publicUsername ? 'public-profile:' + publicUsername : page);
   const compactMarketplace = !!publicUsername || page === 'kerstloting' || page === 'kerstloting-beheer' || (page === 'search' && !sharedId) || page === 'sell' || page === 'profile' || page === 'admin-users';
@@ -1625,6 +1640,10 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         {page === 'opportunities' && <>
           <div hidden={authDialog}>
             <Breadcrumb trail={[homeCrumb, { label: 'Verkoopkansen' }]} />
+            {user && !preview && <OpportunityDigestPanel key={user.id} userId={user.id} open={openOpportunity} />}
+            {!user && location.hash === '#meldingsinstellingen' && <button type="button" className="secondary" onClick={() => setAuthDialog(true)}>
+              Log in voor meldingsinstellingen
+            </button>}
             <Opportunities featured={featuredOpportunity} message={openRequestConversation} signedIn={!!user} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }}
               respond={item => { go('sell'); setSelectedOpportunity(item); }} />
             {user && <CopyAction copyId="messages-configure-push" className="text-button" onClick={() => go('push')}><EditableCopy id="messages-configure-push" insideAction /></CopyAction>}
@@ -1714,7 +1733,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     }} />}
     {showAccountWelcome && <AccountWelcome onDone={finishAccountWelcome} />}
     {showOpportunityWelcome &&
-      <OpportunityWelcome onShown={() => setOpportunityWelcomeDismissed(true)} onOpen={openWelcomeOpportunities} />}
+      <OpportunityWelcome digest={dailyDigest} onShown={dismissOpportunityWelcome} onOpen={openWelcomeOpportunities} />}
     {user && !preview && <><AdultConfirmation key={user.id} /><FeniIntro key={user.id} owner={user.id}/></>}
     {!publicUsername && <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, copyId, Icon }) => <CopyAction key={page} copyId={copyId} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
       <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge((counts.chats ?? 0) + (counts['module-notices'] ?? 0) + (counts.raffle ?? 0))}</span><EditableCopy id={copyId} insideAction />

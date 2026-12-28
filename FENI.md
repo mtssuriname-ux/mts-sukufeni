@@ -160,9 +160,9 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 4. Kies Ik heb het niet om de zoekvraag over te slaan. Bij Overgeslagen kun je die met Toon weer terugzetten.
 
 ## Welkomstmelding · Verkoopkansen <!-- opportunity-welcome -->
-1. Tik op de uitgelichte zoekvraag om die te openen. Kies daar Stuur bericht om na het inloggen met de zoeker te praten. Als SukuFeni om een 18+-bevestiging vraagt, kun je daarmee het versturen afronden.
-2. Kies Bekijk verkoopkansen voor alle beschikbare zoekvragen.
-3. Kies Nu niet om verder te gaan op Home. De melding verschijnt voor bezoekers en ingelogde gebruikers wanneer Home opnieuw wordt geladen. Als er een geschikte zoekvraag is, zie je die in de melding. Na Nu niet vind je Verkoopkansen nog steeds op Home.
+1. Tik op een zoekvraag om die te openen. Kies daar Stuur bericht om met de zoeker te praten.
+2. Kies Bekijk verkoopkansen voor alle beschikbare zoekvragen. Bij Meldingsinstellingen kun je Dagoverzicht per e-mail en Dagoverzicht in de app apart aan- of uitzetten.
+3. Kies Nu niet om verder te gaan op Home. Als je bent ingelogd, zie je een dagoverzicht zodra er nieuwe kansen voor je zijn. Zoekvragen die je al hebt overgeslagen of beantwoord, verschijnen daarin niet opnieuw.
 
 ## Inloggen <!-- login -->
 1. Vul je e-mailadres en wachtwoord in. Tik op Log in.
@@ -385,7 +385,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 7. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
 
 ## Pushmeldingen op dit apparaat <!-- push -->
-1. Kies Berichten, biedingen, deals, beoordelingen en bestellingen, Passende advertenties of Nieuwe verkoopkansen.
+1. Kies Berichten, biedingen, deals, beoordelingen en bestellingen, Passende advertenties of Dagoverzicht verkoopkansen.
 2. Schakel de meldingen in en geef toestemming als je apparaat daarom vraagt.
 3. Tik op Stuur testmelding. De test controleert alleen de weergave op je telefoon. Android controleert ook periodiek op gemiste meldingen. Tik op een melding om de juiste rubriek te openen. Bij Android-meldingen kun je de afzender, advertentie en een kort berichtfragment zien. Op het vergrendelscherm blijft de melding algemeen.
 4. Beheerders kunnen op de website Nieuwe aanmeldingen inschakelen. Kies Voorkeuren opslaan en Test aanmeldingsmelding. Als je verbinding is verlopen, kies Schakel pushmeldingen in om die te herstellen.

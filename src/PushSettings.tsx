@@ -140,7 +140,7 @@ export function PushSettings() {
             onChange={event => setPrefs({ ...prefs, registrationAlerts: event.target.checked })} /> Nieuwe aanmeldingen</label>}
           <label className="checkbox"><input type="checkbox" checked={prefs.chatAlerts} onChange={e => setPrefs({...prefs,chatAlerts:e.target.checked})}/> Berichten, biedingen, deals en beoordelingen</label>
           <label className="checkbox"><input type="checkbox" checked={prefs.buyerMatches} onChange={e => setPrefs({ ...prefs, buyerMatches: e.target.checked })} /> Passende advertenties</label>
-          <label className="checkbox"><input type="checkbox" checked={prefs.sellerOpportunities} onChange={e => setPrefs({ ...prefs, sellerOpportunities: e.target.checked })} /> Nieuwe verkoopkansen</label>
+          <label className="checkbox"><input type="checkbox" checked={prefs.sellerOpportunities} onChange={e => setPrefs({ ...prefs, sellerOpportunities: e.target.checked })} /> Dagoverzicht verkoopkansen</label>
           {prefs.sellerOpportunities && <>
             <label className="checkbox"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /> Alle categorieën</label>
             {!all && categorized.map(category => <label key={category} className="checkbox">

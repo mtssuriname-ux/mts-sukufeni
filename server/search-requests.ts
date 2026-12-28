@@ -24,15 +24,18 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
 
   const body = await request.json().catch(() => null);
   const { id, operation } = body ?? {};
-  if (operation === 'create' || operation === 'reopen' || operation === 'extend' || (operation === 'visibility' && body.showFirstName === true)) {
+  if (operation === 'create' || operation === 'edit' || operation === 'reopen' || operation === 'extend' || (operation === 'visibility' && body.showFirstName === true)) {
     const gate = await requireAdult(sql, user.id);
     if (gate) return gate;
   }
-  if (operation === 'create') {
+  if (operation === 'create' || operation === 'edit') {
+    if (operation === 'edit' && (typeof id !== 'string' || !uuid.test(id))) {
+      return json({ message: 'Ongeldige zoekvraag.' }, 400);
+    }
     const query = typeof body.query === 'string' ? body.query.trim().replace(/\s+/g, ' ') : '';
     const { district, category } = body;
     if (!query || query.length > 100 ||
-      (district !== '' && !districts.includes(district)) ||
+      typeof district !== 'string' || (district !== '' && !districts.includes(district)) ||
       typeof category !== 'string' || (category !== '' && !Object.hasOwn(categories, category))) {
       return json({ message: 'Controleer je zoekterm, categorie en district.' }, 400);
     }
@@ -48,10 +51,38 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
     if (check.prohibited) return json({ message: prohibitedAdultOfferMessage }, 422);
     if (check.goods) return json({ message: prohibitedTradeMessage }, 422);
     if (!check.safe) return json({ message: "Laat contactgegevens, links en lange nummers weg. Je zoekvraag is openbaar." }, 400);
+    const budget = hasBudget ? budgetAmount : null;
+    const currency = hasBudget ? body.budgetCurrency : null;
+    if (operation === 'edit') {
+      const visibility = typeof body.showFirstName === 'boolean' ? body.showFirstName : null;
+      try {
+        const [changed] = await sql`
+          WITH updated AS (
+            UPDATE public.search_requests r SET query=${query}, district=${district}, category=${category},
+              budget_amount=${budget}, budget_currency=${currency},
+              show_first_name=COALESCE(${visibility}::boolean,r.show_first_name)
+            WHERE r.id=${id} AND r.owner_id=${user.id} AND r.merged_into IS NULL AND r.closed_as IS NULL
+            RETURNING r AS updated_request, r.*
+          ), matched AS (
+            INSERT INTO public.search_match_notifications (request_id, listing_id)
+            SELECT u.id,l.id FROM updated u
+            JOIN public.listings l ON public.matches_search_request(u.updated_request,l)
+            ON CONFLICT (request_id, listing_id) DO NOTHING
+          )
+          SELECT ${columns} FROM updated
+        `;
+        return changed ? json(changed) : json({ message: 'Deze zoekvraag kan niet worden aangepast.' }, 404);
+      } catch (error) {
+        if (error instanceof Error && 'code' in error && error.code === '23505') {
+          return json({ message: 'Je hebt al een zoekvraag met deze zoekterm.' }, 409);
+        }
+        throw error;
+      }
+    }
     const [saved] = await sql`
       INSERT INTO public.search_requests (owner_id, query, district, category, show_first_name, budget_amount, budget_currency)
       VALUES (${user.id}, ${query}, ${district}, ${category}, ${body.showFirstName === true},
-        ${hasBudget ? budgetAmount : null}, ${hasBudget ? body.budgetCurrency : null})
+        ${budget}, ${currency})
       ON CONFLICT (owner_id, query_key) WHERE closed_as IS NULL
       DO UPDATE SET budget_amount = COALESCE(EXCLUDED.budget_amount, search_requests.budget_amount),
         budget_currency = COALESCE(EXCLUDED.budget_currency, search_requests.budget_currency)

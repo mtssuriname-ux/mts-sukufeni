@@ -83,7 +83,7 @@ const targets: Record<string, string[]> = {
   'support-thread': ['.support-thread', '.support-form textarea', '.support-close'],
   'admin-tickets': ['.support-tools select', '.support-tickets button', ''],
   mine: ['button.listing'], seller: ['button.listing','.breadcrumb button'],
-  requests: ['.request-confirmation, .request-entry', '.listing-list li .primary', '.request-reopen, .listing-actions .secondary', '.requests-create', '.request-entry input[type=checkbox]'],
+  requests: ['.request-confirmation, .request-entry', '.request-edit', '.listing-list li .primary', '.request-reopen, .listing-actions .secondary', '.requests-create', '.request-entry input[type=checkbox]'],
   chats: ['.chat-notice, .offer-notice, .alert-tabs + button', '', '.alert-tabs button:nth-child(2)', '.inbox-search input'],
   matches: ['.match-notice, .alert-tabs + button'], opportunities: ['.opportunity-hero', '.opportunity-query input', '.opportunity-have', '.opportunity-skip, .opportunity-tabs'],
   push: ['.push-settings input', '.push-settings .primary', '.push-settings .secondary'],

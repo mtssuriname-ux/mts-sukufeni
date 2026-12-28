@@ -1,6 +1,9 @@
 import { prohibitedAdultOfferMessage, prohibitedTradeMessage } from './marketRules';
 import { formatMoney, isCurrency, type Currency } from './currency';
 import { CurrencyChoices } from './Pricing';
+import { Pencil } from 'lucide-react';
+import { categories, districts } from './catalog';
+import { Options } from './Seller';
 import { ListView, useListView } from './ListView';
 import { EditableCopy } from './SiteCopyEditor';
 import { useT } from './Locale';
@@ -28,8 +31,9 @@ function scopeLabel(district: string, category: string) {
   return [category || 'Alle categorieën', district || 'Alle districten'].join(' · ');
 }
 
-export function RequestOffer({ scope, userId, signIn, onSaved, editable = false }: {
+export function RequestOffer({ scope, userId, signIn, onSaved, editable = false, existing, onCancel }: {
   scope: Scope; userId?: string; signIn?: () => void; onSaved: (request: SearchRequest) => void; editable?: boolean;
+  existing?: SearchRequest; onCancel?: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -37,13 +41,15 @@ export function RequestOffer({ scope, userId, signIn, onSaved, editable = false 
   const submission = useRef<AbortController | undefined>(undefined);
   useEffect(() => () => submission.current?.abort(), [userId]);
 
-  const [showFirstName,setShowFirstName] = useState(false);
-  const [budgetAmount, setBudgetAmount] = useState('');
-  const [budgetCurrency, setBudgetCurrency] = useState<Currency>('SRD');
+  const [showFirstName,setShowFirstName] = useState(existing?.show_first_name ?? false);
+  const [budgetAmount, setBudgetAmount] = useState(existing?.budget_amount ?? '');
+  const [budgetCurrency, setBudgetCurrency] = useState<Currency>(existing?.budget_currency ?? 'SRD');
+  const [draftCategory, setDraftCategory] = useState(scope.category);
+  const [draftDistrict, setDraftDistrict] = useState(scope.district);
   const [draftQuery, setDraftQuery] = useState(scope.q);
-  const query = editable ? draftQuery.trim() : scope.q;
+  const query = editable || existing ? draftQuery.trim() : scope.q;
   async function save() {
-    if (!query || busy) return;
+    if (!query || submission.current) return;
     if (!userId) {
       signIn?.();
       return;
@@ -54,8 +60,13 @@ export function RequestOffer({ scope, userId, signIn, onSaved, editable = false 
     setBusy(true);
     try {
       const saved = await call<SearchRequest>('search-requests', {
-        ...post({ operation: 'create', showFirstName, query, district: scope.district, category: scope.category, budgetAmount, budgetCurrency }),
-        confirmAdult: 'Na je bevestiging plaatsen we deze zoekvraag en openen we Mijn zoekvragen.', signal: controller.signal,
+        ...post({
+          operation: existing ? 'edit' : 'create', id: existing?.id, showFirstName, query,
+          district: existing ? draftDistrict : scope.district, category: existing ? draftCategory : scope.category, budgetAmount, budgetCurrency,
+        }),
+        confirmAdult: existing ? 'Na je bevestiging slaan we je zoekvraag op.' :
+          'Na je bevestiging plaatsen we deze zoekvraag en openen we Mijn zoekvragen.',
+        signal: controller.signal,
       });
       if (!controller.signal.aborted) onSaved(saved);
     } catch (error) {
@@ -69,13 +80,22 @@ export function RequestOffer({ scope, userId, signIn, onSaved, editable = false 
   }
 
   return <form className="request-offer" onSubmit={event => { event.preventDefault(); void save(); }}>
-    {editable && <label><EditableCopy id="search-request-question" inLabel />
-      <input required maxLength={100} value={draftQuery} disabled={busy} onChange={event => setDraftQuery(event.target.value)}
+    {(editable || existing) && <label><EditableCopy id="search-request-question" inLabel />
+      <input autoFocus={!!existing} required maxLength={100} value={draftQuery} disabled={busy} onChange={event => setDraftQuery(event.target.value)}
         placeholder="Bijvoorbeeld een laptop of een schilder" />
     </label>}
-    <p>Na plaatsing is je zoekvraag 30 dagen zichtbaar voor anderen bij Verkoopkansen. Laat je naam, adres en contactgegevens weg.</p>
+    {existing ? <small className="field-hint">Laat je naam, adres en contactgegevens weg.</small> :
+      <p>Na plaatsing is je zoekvraag 30 dagen zichtbaar voor anderen bij Verkoopkansen. Laat je naam, adres en contactgegevens weg.</p>}
     <small className="field-hint">{prohibitedAdultOfferMessage} {prohibitedTradeMessage}</small>
-    {!editable && <p><strong>{scope.q}</strong><br />{scopeLabel(scope.district, scope.category)}</p>}
+    {!editable && !existing && <p><strong>{scope.q}</strong><br />{scopeLabel(scope.district, scope.category)}</p>}
+    {existing && <div className="request-edit-scope">
+      <label>Categorie<select value={draftCategory} disabled={busy} onChange={event => setDraftCategory(event.target.value)}>
+        <Options choices={Object.keys(categories)} empty="Alle categorieën" />
+      </select></label>
+      <label>District<select value={draftDistrict} disabled={busy} onChange={event => setDraftDistrict(event.target.value)}>
+        <Options choices={districts} empty="Alle districten" />
+      </select></label>
+    </div>}
     <fieldset className="request-budget">
       <legend>Maximumbudget (optioneel)</legend>
       <label>Bedrag<input inputMode="decimal" maxLength={12} pattern="[0-9]{1,9}([.,][0-9]{1,2})?"
@@ -86,9 +106,12 @@ export function RequestOffer({ scope, userId, signIn, onSaved, editable = false 
     </fieldset>
     <label className="checkbox"><input type="checkbox" checked={showFirstName} disabled={busy}
       onChange={e=>setShowFirstName(e.target.checked)}/> Toon mijn gebruikersnaam aan ingelogde gebruikers</label>
-    <button className={editable ? 'primary' : 'secondary'} type="submit" disabled={busy || !query}>
-      {busy ? 'Opslaan…' : 'Plaats een zoekvraag'}
-    </button>
+    <div className={existing ? 'request-edit-actions' : undefined}>
+      <button className={editable || existing ? 'primary' : 'secondary'} type="submit" disabled={busy || !query}>
+        {busy ? 'Opslaan…' : existing ? 'Wijzigingen opslaan' : 'Plaats een zoekvraag'}
+      </button>
+      {existing && <button className="secondary" type="button" disabled={busy} onClick={onCancel}>Annuleren</button>}
+    </div>
     {error && <p className="error" role="alert">{error}</p>}
   </form>;
 }
@@ -111,8 +134,8 @@ export function NewSearchRequest({ userId, signIn, onSaved }: {
   </section>;
 }
 
-export function MySearchRequests({ onCreate, openMatches, confirmed }: {
-  onCreate: () => void; openMatches: () => void; confirmed?: SearchRequest;
+export function MySearchRequests({ onCreate, openMatches, confirmed, userId }: {
+  userId: string; onCreate: () => void; openMatches: () => void; confirmed?: SearchRequest;
 }) {
   const view = useListView('requests');
   const t = useT();
@@ -120,6 +143,19 @@ export function MySearchRequests({ onCreate, openMatches, confirmed }: {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [editingId, setEditingId] = useState<string>();
+  const [updatedId, setUpdatedId] = useState<string>();
+  const editButton = useRef<HTMLButtonElement | null>(null);
+  function closeEditor() {
+    setEditingId(undefined);
+    requestAnimationFrame(() => editButton.current?.focus());
+  }
+  function savedEdit(changed: SearchRequest) {
+    setRequests(current => current?.map(entry => entry.id === changed.id ? changed : entry));
+    setUpdatedId(changed.id);
+    closeEditor();
+    window.dispatchEvent(new Event('baiseri-refresh'));
+  }
   const updateRequest = useRef<AbortController | undefined>(undefined);
   useEffect(() => () => updateRequest.current?.abort(), []);
 
@@ -173,24 +209,38 @@ export function MySearchRequests({ onCreate, openMatches, confirmed }: {
     {requests && <button className="secondary requests-create" onClick={onCreate}>Plaats een zoekvraag</button>}
     {!!entries?.length && <ul className="listing-list list-view-collection" data-list-view={view.mode}>{entries.map(entry => <li key={entry.id} className="empty request-entry">
       <p className="request-by">{entry.status==='active'?'Jij zoekt':'Je zocht'}</p>
-      <h2>{entry.query}</h2>
+      <div className="request-title">
+        <h2>{entry.query}</h2>
+        {(entry.status === 'active' || entry.status === 'expired') && <button className="secondary request-edit"
+          type="button" disabled={busy || !requests || editingId !== undefined} aria-expanded={editingId === entry.id}
+          aria-label={t('Bewerk zoekvraag')} title={t('Bewerk zoekvraag')} onClick={event => {
+            editButton.current = event.currentTarget;
+            setError('');
+            setUpdatedId(undefined);
+            setEditingId(entry.id);
+          }}><Pencil aria-hidden /></button>}
+      </div>
+      {updatedId === entry.id && <p className="request-updated" role="status">Zoekvraag bijgewerkt.</p>}
+      {editingId === entry.id ? <RequestOffer key={entry.id} existing={entry} userId={userId}
+        scope={{ q: entry.query, category: entry.category, district: entry.district }} onSaved={savedEdit} onCancel={closeEditor} /> : <>
       <p>{scopeLabel(entry.district, entry.category)}</p>
       {entry.budget_amount != null && isCurrency(entry.budget_currency) && <p>Budget tot <strong>{formatMoney(Number(entry.budget_amount), entry.budget_currency)}</strong></p>}
       <p><strong>{labels[entry.status]}</strong>{entry.status === 'active' && ' · Openbaar bij Verkoopkansen tot ' + date.format(new Date(entry.expires_at))}</p>
       {(entry.status==='active'||entry.status==='expired') && <label className="checkbox">
-        <input type="checkbox" checked={entry.show_first_name} disabled={busy || !requests}
+        <input type="checkbox" checked={entry.show_first_name} disabled={busy || !requests || editingId !== undefined}
           onChange={e=>void update(entry.id,'visibility',e.target.checked)}/> Toon mijn gebruikersnaam aan ingelogde gebruikers
       </label>}
       {entry.status === 'expired' && <>
         <p>Zoek je dit nog?</p>
-        <button className="primary" disabled={busy || !requests} onClick={() => void update(entry.id, 'extend')}>Verleng met 30 dagen</button>
+        <button className="primary" disabled={busy || !requests || editingId !== undefined} onClick={() => void update(entry.id, 'extend')}>Verleng met 30 dagen</button>
       </>}
-      {entry.status === 'fulfilled' && <button type="button" className="secondary request-reopen" disabled={busy || !requests}
+      {entry.status === 'fulfilled' && <button type="button" className="secondary request-reopen" disabled={busy || !requests || editingId !== undefined}
         onClick={() => void update(entry.id, 'reopen')}>Ik zoek dit nog steeds</button>}
       {(entry.status === 'active' || entry.status === 'expired') && <div className="listing-actions">
-        <button className="secondary" disabled={busy || !requests} onClick={() => void update(entry.id, 'fulfilled')}>Ik heb het gevonden</button>
-        <button className="text-button centered" disabled={busy || !requests} onClick={() => void update(entry.id, 'cancelled')}>Sluit zoekvraag</button>
+        <button className="secondary" disabled={busy || !requests || editingId !== undefined} onClick={() => void update(entry.id, 'fulfilled')}>Ik heb het gevonden</button>
+        <button className="text-button centered" disabled={busy || !requests || editingId !== undefined} onClick={() => void update(entry.id, 'cancelled')}>Sluit zoekvraag</button>
       </div>}
+      </>}
     </li>)}</ul>}
   </section>;
 }

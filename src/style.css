@@ -1028,7 +1028,13 @@ button.account-confirm { background:#922a26; border-color:#922a26; }
 }
 
 .request-entry .request-by, .opportunity-card .request-by { color:var(--green); font-weight:700; margin:0 0 .25rem; }
-.request-entry .request-by + h2 { margin-top:0; }
+.request-title { display: flex; align-items: center; gap: 9px; }
+.request-title h2 { min-width: 0; margin: 0; }
+.request-title .request-edit { flex: none; width: 44px; min-height: 44px; padding: 0; }
+.request-edit svg { width: 17px; height: 17px; }
+.request-updated { color: var(--green); font-weight: 700; }
+.request-edit-scope, .request-edit-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.request-edit-scope label { min-width: min(100%, 12rem); flex: 1; }
 .request-entry .checkbox, .request-offer .checkbox { margin:.7rem 0; font-size:.94rem; line-height:1.35; }
 
 .listing-share, .chat-attachment { display:flex; align-items:center; gap:.55rem; flex-wrap:wrap; }

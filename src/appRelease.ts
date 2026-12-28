@@ -7,8 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'De welkomstmelding verschijnt ook als er op dit moment geen uitgelichte zoekvraag voor je beschikbaar is.',
-    'Op Home zie je Verkoopkansen vóór het venster Wat is nieuw.',
+    'Bewerk je zoekvraag met het potlood in Mijn zoekvragen. Je kunt ook achteraf een maximumbudget toevoegen, wijzigen of weghalen.',
   ],
 };
 

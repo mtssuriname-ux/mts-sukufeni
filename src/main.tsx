@@ -1586,7 +1586,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         </>}
         {page === 'requests' && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Mijn zoekvragen' }]} />
-          {user ? <MySearchRequests key={user.id} confirmed={confirmedRequest} onCreate={() => go('new-request')}
+          {user ? <MySearchRequests key={user.id} userId={user.id} confirmed={confirmedRequest} onCreate={() => go('new-request')}
             openMatches={() => openAlerts('matches')} /> :
             loaded && <Account rafflePromo={showRafflePromo} onUser={setUser} />}
         </>}

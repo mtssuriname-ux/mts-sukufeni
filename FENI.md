@@ -377,11 +377,12 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Mijn zoekvragen <!-- requests -->
 1. Open Mijn zoekvragen bovenaan bij Zoeken of via het menu Profiel. Bij Actief zie je tot wanneer je vraag voor anderen zichtbaar is bij Verkoopkansen. Met Passende advertenties open je de gevonden advertenties in Berichten.
-2. Is je vraag verlopen? Kies Verleng met 30 dagen om ze weer zichtbaar te maken.
-3. Al geslaagd? Kies Ik heb het gevonden. Per ongeluk op Ik heb het gevonden getikt? Kies Ik zoek dit nog steeds om dezelfde zoekvraag weer zichtbaar te maken. Wil je stoppen met zoeken? Kies Sluit zoekvraag.
-4. Tik op Plaats een zoekvraag om een nieuwe openbare zoekvraag toe te voegen.
-5. Vink Toon mijn gebruikersnaam aan ingelogde gebruikers aan om je gebruikersnaam bij die zoekvraag te tonen. Vink het uit om je gebruikersnaam daar te verbergen.
-6. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
+2. Kies naast je zoekvraag het potlood Bewerk zoekvraag. Pas je omschrijving, categorie, district of maximumbudget aan en kies Wijzigingen opslaan. Laat Bedrag leeg om het budget te verwijderen.
+3. Is je vraag verlopen? Kies Verleng met 30 dagen om ze weer zichtbaar te maken.
+4. Al geslaagd? Kies Ik heb het gevonden. Per ongeluk op Ik heb het gevonden getikt? Kies Ik zoek dit nog steeds om dezelfde zoekvraag weer zichtbaar te maken. Wil je stoppen met zoeken? Kies Sluit zoekvraag.
+5. Tik op Plaats een zoekvraag om een nieuwe openbare zoekvraag toe te voegen.
+6. Vink Toon mijn gebruikersnaam aan ingelogde gebruikers aan om je gebruikersnaam bij die zoekvraag te tonen. Vink het uit om je gebruikersnaam daar te verbergen.
+7. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
 
 ## Pushmeldingen op dit apparaat <!-- push -->
 1. Kies Berichten, biedingen, deals, beoordelingen en bestellingen, Passende advertenties of Nieuwe verkoopkansen.

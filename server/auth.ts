@@ -2,6 +2,8 @@ import { businessError, readBusiness, saveBusiness } from './business-profiles.j
 import { randomUUID } from 'node:crypto';
 import { claimUsername, releaseUsername, username, usernameError, usernameTaken } from './usernames.js';
 import { neon } from '@neondatabase/serverless';
+import { recordAdultAttestation } from './market-rules.js';
+import { adultConfirmationMessage } from '../src/marketRules.js';
 import { personName, nameError } from './names.js';
 const routes: Record<string, string> = {
   session: 'get-session',
@@ -27,6 +29,7 @@ export async function auth(request: Request, action: string) {
     const data = body ? await new Response(body).json().catch(() => null) : null;
     const name = personName(data?.name);
     if (!name) return Response.json({ message: nameError }, { status:400 });
+    if (data.adult !== true) return Response.json({ message: adultConfirmationMessage }, { status:400 });
     if (data.business !== undefined) {
       business = readBusiness(data.business);
       if (!business || !data.username) return Response.json({ message: businessError }, { status: 400 });
@@ -80,14 +83,17 @@ export async function auth(request: Request, action: string) {
           "emailVerified" AS verified
         FROM neon_auth."user" WHERE id=${user.id}
       `;
-      if (claim && row && !row.blocked) {
-        const assign = sql`
-          UPDATE public.market_usernames n SET user_id=u.id,claim_token=NULL,reserved_until=NULL
-          FROM neon_auth."user" u WHERE u.id=${user.id} AND lower(u.email)=${claim.email}
-            AND n.username=${claim.username} AND n.claim_token=${claim.token}::uuid
-        `;
-        if (business) await sql.transaction([assign, saveBusiness(sql, user.id, business)]);
-        else await assign;
+      if (action === 'register' && row && !row.blocked) {
+        const attestation = recordAdultAttestation(sql, user.id);
+        if (!claim) await attestation;
+        else {
+          const assign = sql`
+            UPDATE public.market_usernames n SET user_id=u.id,claim_token=NULL,reserved_until=NULL
+            FROM neon_auth."user" u WHERE u.id=${user.id} AND lower(u.email)=${claim.email}
+              AND n.username=${claim.username} AND n.claim_token=${claim.token}::uuid
+          `;
+          await sql.transaction([attestation, assign, ...(business ? [saveBusiness(sql, user.id, business)] : [])]);
+        }
       }
       if (!row || row.blocked) {
         const responseHeaders = { 'cache-control': 'no-store' };

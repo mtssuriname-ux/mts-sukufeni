@@ -1,3 +1,5 @@
+import { adultRequiredCode, adultRequiredEvent } from './marketRules';
+
 type PreviewAsset = (action: string, params: Record<string,string>) => string | undefined;
 let previewAsset: PreviewAsset | undefined;
 
@@ -20,7 +22,10 @@ export async function call<T>(action: string, options?: RequestInit, params?: Re
   const response = await fetch(endpoint(action, params), options);
   if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('De verbinding is niet gelukt. Probeer opnieuw.');
   const result = await response.json();
-  if (!response.ok) throw new Error(result.message || 'Probeer opnieuw.');
+  if (!response.ok) {
+    if (response.status === 403 && result.code === adultRequiredCode) window.dispatchEvent(new Event(adultRequiredEvent));
+    throw new Error(result.message || 'Probeer opnieuw.');
+  }
   return result;
 }
 

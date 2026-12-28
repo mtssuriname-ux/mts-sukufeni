@@ -1,5 +1,7 @@
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { categories, districts } from '../src/catalog.js';
+import { requireAdult } from './market-rules.js';
+import { prohibitedAdultOfferMessage } from '../src/marketRules.js';
 import { currentUser } from './auth.js';
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
@@ -20,7 +22,12 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
   }
 
   const body = await request.json().catch(() => null);
-  if (body?.operation === 'create') {
+  const { id, operation } = body ?? {};
+  if (operation === 'create' || operation === 'extend' || (operation === 'visibility' && body.showFirstName === true)) {
+    const gate = await requireAdult(sql, user.id);
+    if (gate) return gate;
+  }
+  if (operation === 'create') {
     const query = typeof body.query === 'string' ? body.query.trim().replace(/\s+/g, ' ') : '';
     const { district, category } = body;
     if (!query || query.length > 100 ||
@@ -28,7 +35,9 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
       typeof category !== 'string' || (category !== '' && !Object.hasOwn(categories, category))) {
       return json({ message: 'Controleer je zoekterm, categorie en district.' }, 400);
     }
-    const [check] = await sql`SELECT public.safe_market_query(${query}) AS safe`;
+    const [check] = await sql`SELECT public.safe_market_query(${query}) AS safe,
+      public.market_prohibited_adult_text(${query}) AS prohibited`;
+    if (check.prohibited) return json({ message: prohibitedAdultOfferMessage }, 422);
     if (!check.safe) return json({ message: "Laat contactgegevens, links en lange nummers weg. Je zoekvraag is openbaar." }, 400);
     const [saved] = await sql`
       INSERT INTO public.search_requests (owner_id, query, district, category, show_first_name)
@@ -40,7 +49,6 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
     return json(saved);
   }
 
-  const { id, operation } = body ?? {};
   if (operation === 'visibility' && typeof id === 'string' && uuid.test(id) && typeof body.showFirstName === 'boolean') {
     const [changed] = await sql`
       UPDATE public.search_requests SET show_first_name = ${body.showFirstName}
@@ -58,6 +66,7 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
         THEN now() + interval '720 hours' ELSE expires_at END,
       closed_as = CASE WHEN ${operation} = 'extend' THEN closed_as ELSE ${operation} END
     WHERE owner_id = ${user.id} AND id = ${id} AND merged_into IS NULL AND (closed_as IS NULL OR closed_as = ${operation})
+      AND (${operation} <> 'extend' OR public.safe_market_query(query))
     RETURNING ${columns}
   `;
   return updated ? json(updated) : json({ message: 'Deze zoekvraag is niet beschikbaar voor die actie.' }, 404);

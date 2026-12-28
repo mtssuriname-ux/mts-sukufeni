@@ -1,3 +1,4 @@
+import { adultContentPolicy } from './marketRules';
 import { phone, android } from './PhoneAlerts';
 import { useState, type FormEvent } from 'react';
 import { call, errorText, localDraft, post } from './client';
@@ -81,8 +82,9 @@ export function Policies() {
   return <div className="account-info">
     <details data-policy="privacy">
       <summary>Privacy bij SukuFeni</summary>
-      <small>SukuFeni · 13 december 2026</small>
+      <small>SukuFeni · 28 december 2026</small>
       <p>We bewaren je officiële naam en e-mailadres voor je account. Jij en bevoegde beheerders hebben daar toegang toe. Andere gebruikers zien je gebruikersnaam bij advertenties en gesprekken. Je advertentiefoto, prijs, district, verkoopgegevens en beoordelingen kunnen openbaar zijn.</p>
+      <p>We bewaren bij je account wanneer je hebt verklaard dat je 18 jaar of ouder bent. Voor deze verklaring vragen we geen geboortedatum of identiteitsbewijs.</p>
       <p>Een bewaarde zoekvraag kan met categorie en district onder Verkoopkansen verschijnen, standaard zonder naam. Per zoekvraag kies je of ingelogde gebruikers je gebruikersnaam zien. Zet geen contactgegevens in je zoektekst of foto's.</p>
       <p>We bewaren favorieten, biedingen, berichten en meldingen voor de werking van de marktplaats. Gesprekken zijn zichtbaar voor de deelnemers. Beheerders kunnen gemelde advertenties en meldingen beoordelen. Om dubbele bezoeken aan advertenties te herkennen gebruiken we per advertentie een afgeschermde code voor je account of browser.</p>
       <p>Voor bezoekstatistieken gebruikt de website een willekeurige browsercode die na 30 dagen wordt vernieuwd. De telling bewaart de code, de datum en hoe vaak de website of een openbaar profiel is bekeken. Alleen opgetelde aantallen zijn zichtbaar. Het aantal unieke browsers is een schatting van het aantal bezoekers. De website slaat deze telling over als je browser Do Not Track of Global Privacy Control doorgeeft.</p>
@@ -91,8 +93,10 @@ export function Policies() {
     </details>
     <details data-policy="terms">
       <summary>Gebruiksvoorwaarden</summary>
-      <small>SukuFeni · 13 december 2026</small>
+      <small>SukuFeni · 28 december 2026</small>
       <p>Gebruik je eigen naam en een bereikbaar e-mailadres. Houd wachtwoorden en codes privé. Bied alleen artikelen aan die je mag verkopen. Gebruik foto's waarvoor je toestemming hebt en vermeld de juiste prijs, conditie en eventuele gebreken.</p>
+      <p>Je moet 18 jaar of ouder zijn om een account aan te maken of actief te handelen. Advertenties bekijken kan zonder account. Ben je jonger dan 18? Een ouder of voogd kan via een eigen account zelf de advertentie, het contact en de overdracht regelen.</p>
+      <p>{adultContentPolicy} Beheerders kunnen aanbiedingen die deze regels overtreden verwijderen.</p>
       <p>Fraude, spam, misleiding, intimidatie, verboden artikelen en het delen van andermans privégegevens zijn niet toegestaan. We controleren advertentietekst automatisch op signalen van misbruik. Beheerders kunnen advertenties verbergen.</p>
       <p>SukuFeni brengt kopers en verkopers in contact. Jullie regelen zelf betaling, controle en overdracht. Een geaccepteerd bod of bevestigde e-mail is geen betalingsbewijs of identiteitsbewijs.</p>
       <p>Gebruik Meld advertentie bij een verdachte aanbieding. Blokkeer ongewenst contact in het gesprek. Controleer het artikel en de betaling vóór overdracht en spreek af op een veilige plek.</p>

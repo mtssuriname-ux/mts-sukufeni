@@ -96,7 +96,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Kies voor een product de conditie, het district en de betaalmethode. Voeg eventueel een openbare Notitie voor de koper toe, bijvoorbeeld over schade of wat erbij zit.
 2. Controleer bij een dienst het voorbeeld. Log in als daarom wordt gevraagd.
 3. Kies bij Betaalmethode voor Alle betaalmethoden als je contant, via de bank en via Mope accepteert. Tik op Plaats advertentie.
-4. Beheer de advertentie onder Mijn advertenties. Kies Bewaar als concept als je later verder wilt.
+4. Beheer de advertentie onder Mijn advertenties. Kies Bewaar als concept als je later verder wilt. Seksspeeltjes, vergelijkbare producten voor seksuele stimulatie, pornografisch materiaal en seksueel expliciete advertentiefoto’s zijn verboden. Via Meld advertentie kun je een verboden artikel doorgeven.
 
 ## E-mailadres bevestigen <!-- email-confirmation -->
 1. Open Bevestig je e-mailadres vanuit de welkomstherinnering, open Account bevestigen in je profiel of tik op de deelknop van je eigen winkel. Log in als daarom wordt gevraagd.
@@ -168,8 +168,13 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Vul bij Volledige naam je echte voor- en achternaam in, met minstens twee woorden. Vul je e-mailadres in. Kies een openbare gebruikersnaam en een wachtwoord van minstens acht tekens.
 2. Kies Particulier of Ondernemer / professional en tik op Verder.
 3. Vul als ondernemer je bedrijfsnaam in. Voeg eventueel een zakelijk contactnummer, Facebookpagina of website toe. Vink aan dat SukuFeni deze bedrijfsgegevens openbaar mag tonen.
-4. Open Privacy bij SukuFeni en Gebruiksvoorwaarden onderaan. Beide teksten staan onder de naam SukuFeni. Bevestig je akkoord en kies Account aanmaken.
+4. Open Privacy bij SukuFeni en Gebruiksvoorwaarden onderaan. Vink Ik verklaar dat ik 18 jaar of ouder ben en je akkoord met de voorwaarden aan. Kies Account aanmaken. Advertenties bekijken kan zonder account.
 5. Staat er dat je e-mailadres al in gebruik is? Kies Ik heb al een account of gebruik Wachtwoord vergeten.
+
+## Bevestig dat je 18+ bent <!-- adult-confirmation -->
+1. Krijg je Bevestig dat je 18+ bent te zien bij het plaatsen, sturen of handelen? Vink Ik verklaar dat ik 18 jaar of ouder ben aan als dit klopt.
+2. Kies Bevestig 18+. Na Je verklaring is opgeslagen kies je Verder en probeer je de actie opnieuw. Je hoeft geen identiteitsbewijs te uploaden.
+3. Kies Terug als je de verklaring niet wilt invullen. Je kunt advertenties blijven bekijken. Ben je jonger dan 18? Een ouder of voogd kan via een eigen account handelen.
 
 ## Profiel · Mijn overzicht <!-- profile -->
 1. Tik rechtsboven op Profiel en kies Profiel bekijken. Vanuit hetzelfde menu kun je ook Profiel bewerken of Uitloggen kiezen.
@@ -330,7 +335,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 2. Gebruik Favorieten bovenaan om terug te gaan naar je bewaarde verkopers.
 
 ## Plaats een zoekvraag <!-- new-request -->
-1. Vul bij Wat zoek je? een korte omschrijving in. Laat je naam, adres en contactgegevens weg.
+1. Vul bij Wat zoek je? een korte omschrijving in. Laat je naam, adres en contactgegevens weg. Gebruik zoekvragen niet voor seksspeeltjes of pornografisch materiaal.
 2. Kies Plaats een zoekvraag. Log in als daarom wordt gevraagd en bevestig daarna opnieuw. Je omschrijving blijft staan.
 3. Kies Mijn zoekvragen na het opslaan. Je vraag is 30 dagen zichtbaar bij Verkoopkansen. Matches vind je bij Berichten → Passende advertenties. Bij een foutmelding kun je je omschrijving aanpassen en opnieuw proberen.
 

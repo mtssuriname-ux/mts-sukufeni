@@ -1,3 +1,5 @@
+import { AdultConfirmation } from './AdultConfirmation';
+import { adultStatement } from './marketRules';
 import { fullNameError, hasFullName } from './fullName';
 import { CategoryBrowser } from './CategoryBrowser';
 import { MarketplaceLayout } from './MarketplaceLayout';
@@ -199,7 +201,7 @@ function Account({ onUser, startRegister = false, rafflePromo }: {
     setBusy(true);
     try {
       if (register) {
-        await call('register', post({ ...account, referral: pendingReferral(), ...(businessAccount && { business: { ...business, enable_whatsapp: !!business.whatsapp_enabled, confirmed } }) }));
+        await call('register', post({ ...account, adult: form.get('adult') === 'on', referral: pendingReferral(), ...(businessAccount && { business: { ...business, enable_whatsapp: !!business.whatsapp_enabled, confirmed } }) }));
         clearReferral();
         window.dispatchEvent(new Event('sukufeni:account-registered'));
       }
@@ -243,6 +245,7 @@ function Account({ onUser, startRegister = false, rafflePromo }: {
       {register && registerStep === 1 && <AccountType business={businessAccount} onChange={setBusinessAccount} />}
       {register && registerStep === 2 && <>
         {businessAccount && <BusinessFields value={business} onChange={setBusiness} confirmed={confirmed} onConfirm={setConfirmed} />}
+        <label className="checkbox market-confirm"><input name="adult" required type="checkbox" />{adultStatement}</label>
         <label className="checkbox market-confirm"><input required type="checkbox" />Ik ga akkoord met de gebruiksvoorwaarden en heb de privacyinformatie gelezen.</label>
       </>}
       {message && <p role="status">{message}</p>}
@@ -1603,7 +1606,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
       if (action === 'open') go('kerstloting');
     }} />}
     {showAccountWelcome && <AccountWelcome onDone={finishAccountWelcome} />}
-    {user && !preview && <FeniIntro key={user.id} owner={user.id}/>}
+    {user && !preview && <><AdultConfirmation key={user.id} /><FeniIntro key={user.id} owner={user.id}/></>}
     {!publicUsername && <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, copyId, Icon }) => <CopyAction key={page} copyId={copyId} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
       <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge((counts.chats ?? 0) + (counts['module-notices'] ?? 0) + (counts.raffle ?? 0))}</span><EditableCopy id={copyId} insideAction />
     </CopyAction>)}<Feni onCounts={setCounts} key={user?.id ?? 'guest'} userId={user?.id}

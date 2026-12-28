@@ -51,7 +51,8 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Kies bij Weergave direct Compacte lijst, Raster of Uitgebreide lijst. Bij Bedrijven kies je tussen Compacte lijst en Raster. Je zoekopdracht en filters blijven actief.
 4. Open Categorieën om te zoeken in product- en dienstcategorieën. Kies eventueel een district of open Meer filters.
 5. Tik bij Producten op Foto scannen om een artikel te herkennen en vraagprijzen te vergelijken.
-6. Zie je Plaats een zoekvraag bij Producten of Diensten? Vul bij Maximumbudget eventueel in wat je maximaal wilt betalen. Na plaatsing ga je naar Mijn zoekvragen. Laat contactgegevens weg.
+6. Tik bovenaan op Mijn zoekvragen om je eigen zoekvragen te bekijken of er een te plaatsen.
+7. Zie je Plaats een zoekvraag bij Producten of Diensten? Vul bij Maximumbudget eventueel in wat je maximaal wilt betalen. Na plaatsing ga je naar Mijn zoekvragen. Laat contactgegevens weg.
 
 ## Filters · Verfijn je zoekopdracht <!-- filters -->
 1. Open Meer filters. Kies bij producten een categorie en eventueel een subcategorie. Bij diensten kies je een soort dienst.
@@ -149,7 +150,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 ## Berichten · Passende advertenties <!-- matches -->
 1. Log in en tik op een match om de advertentie te openen.
 2. Controleer of prijs en district bij je passen. Neem daarna contact op met de verkoper.
-3. Geen matches? Bekijk je zoekvragen via Profiel en controleer of ze nog actief zijn.
+3. Geen matches? Kies Profiel → Mijn zoekvragen en controleer of ze nog actief zijn.
 4. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
 
 ## Verkoopkansen <!-- opportunities -->
@@ -370,7 +371,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Bevestig dat je 18+ bent als de app daarom vraagt. Na plaatsing opent Mijn zoekvragen automatisch. Bij een foutmelding kun je je omschrijving aanpassen en opnieuw proberen.
 
 ## Mijn zoekvragen <!-- requests -->
-1. Bij Actief zie je tot wanneer je vraag voor anderen zichtbaar is bij Verkoopkansen. Met Passende advertenties open je de gevonden advertenties in Berichten.
+1. Open Mijn zoekvragen bovenaan bij Zoeken of via het menu Profiel. Bij Actief zie je tot wanneer je vraag voor anderen zichtbaar is bij Verkoopkansen. Met Passende advertenties open je de gevonden advertenties in Berichten.
 2. Is je vraag verlopen? Kies Verleng met 30 dagen om ze weer zichtbaar te maken.
 3. Al geslaagd? Kies Ik heb het gevonden. Per ongeluk op Ik heb het gevonden getikt? Kies Ik zoek dit nog steeds om dezelfde zoekvraag weer zichtbaar te maken. Wil je stoppen met zoeken? Kies Sluit zoekvraag.
 4. Tik op Plaats een zoekvraag om een nieuwe openbare zoekvraag toe te voegen.

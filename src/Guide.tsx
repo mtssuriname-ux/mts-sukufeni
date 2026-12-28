@@ -31,7 +31,7 @@ const targets: Record<string, string[]> = {
   'admin-block': ['', '[data-guide=admin-block] input[name=pause]', '[data-guide=admin-block] button[type=submit]'],
   'referral-payment': ['', '[data-guide=referral-payment] input[name=reference]'],
   'app-release': ['', '.release-actions button:last-child', '.release-close'],
-  search: ['.market-query input', '.market-tabs button', '.list-view-options button[aria-pressed]', '.market-search-tools select', '.market-scan', '.request-offer button[type=submit]'],
+  search: ['.market-query input', '.market-tabs button', '.list-view-options button[aria-pressed]', '.market-search-tools select', '.market-scan', '.market-search-requests', '.request-offer button[type=submit]'],
   'photo-scan': ['.scan-actions label', '.scan-form input', '.scan-form .primary', '.scan-requests button'],
   filters: ['.market-more-filters summary', '.market-price-filter', '.feed-filter-fields select[name=sort], .feed-filter-fields select', '.search-filter-actions .secondary'],
   listing: ['.listing-image', '.listing-favorite', '.listing-contact button', '.listing-report button', '.listing-facts', '.listing-similar', '.listing-share button'],

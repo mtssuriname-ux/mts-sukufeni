@@ -1,13 +1,13 @@
-import { Boxes, LogOut, MessageCircle, Pencil, ShoppingBag, ShieldCheck, UserRound } from 'lucide-react';
+import { Boxes, ClipboardList, LogOut, MessageCircle, Pencil, ShoppingBag, ShieldCheck, UserRound } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useT } from './Locale';
 import { CopyAction, EditableCopy } from './SiteCopyEditor';
 
 export type ProfileNotice = { id: string; label: ReactNode; icon: ReactNode; count: number; open: () => void };
 
-export function ProfileQuickMenu({ signedIn, active, notices, signingOut, view, edit, manage, drafts, support, orders, logout }: {
+export function ProfileQuickMenu({ signedIn, active, notices, signingOut, view, edit, manage, requests, requestsActive, drafts, support, orders, logout }: {
   signedIn: boolean; active: boolean; notices: ProfileNotice[]; signingOut: boolean;
-  view: () => void; edit: () => void; manage?: () => void; drafts: () => void; support: () => void; orders: () => void; logout: () => void;
+  view: () => void; edit: () => void; manage?: () => void; requests: () => void; requestsActive: boolean; drafts: () => void; support: () => void; orders: () => void; logout: () => void;
 }) {
   const t = useT();
   const id = useId();
@@ -63,6 +63,9 @@ export function ProfileQuickMenu({ signedIn, active, notices, signingOut, view, 
       <button type="button" aria-current={active ? 'page' : undefined} onClick={() => choose(view)}>
         <UserRound aria-hidden />{t('Profiel bekijken')}
       </button>
+      <CopyAction copyId="profile-requests" type="button" aria-current={requestsActive ? 'page' : undefined} onClick={() => choose(requests)}>
+        <ClipboardList aria-hidden /><EditableCopy id="profile-requests" insideAction />
+      </CopyAction>
       {manage && <button type="button" onClick={() => choose(manage)}><ShieldCheck aria-hidden />{t('Beheerdashboard')}</button>}
       <button type="button" onClick={() => choose(drafts)}><Boxes aria-hidden />Mijn concepten</button>
       <button type="button" onClick={() => choose(support)}><MessageCircle aria-hidden />Hulp en klachten</button>

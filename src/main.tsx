@@ -44,7 +44,7 @@ import { Moderation } from './Moderation';
 import { ListingReport } from './ListingReport';
 import { StrictMode, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, Boxes, ChartNoAxesColumn, ScanLine, ChevronDown, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Pause, Pencil, Play, Search, Settings, Share2, ShieldCheck, ShoppingBag, SlidersHorizontal, Tag, Tags, Trash2, UserRoundPlus, Wallet, X } from 'lucide-react';
+import { Bell, Bookmark, Boxes, ChartNoAxesColumn, ClipboardList, ScanLine, ChevronDown, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Pause, Pencil, Play, Search, Settings, Share2, ShieldCheck, ShoppingBag, SlidersHorizontal, Tag, Tags, Trash2, UserRoundPlus, Wallet, X } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, conditions, districts, initialDiscovery, listingStatusLabels, payments, searchPricePattern, serviceCategoryGroups, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
@@ -559,8 +559,8 @@ function SavedListings({ userId, trail, onSimilar }: { userId: string; trail: Cr
   </section>;
 }
 
-function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, savedSelection, onRequestSaved, trail, filters = initialDiscovery, preview, previewCollection, mineSelection, openPhotoScan, onSimilar }: {
-  mine?: boolean; mineEdit?: boolean; onDrafts?: () => void; userId?: string; onSignIn?: () => void; savedSelection?: { id: string; kind: SavedKind }; onRequestSaved?: (request: SearchRequest) => void; trail: Crumb[];
+function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, savedSelection, onRequestSaved, openRequests, trail, filters = initialDiscovery, preview, previewCollection, mineSelection, openPhotoScan, onSimilar }: {
+  mine?: boolean; mineEdit?: boolean; onDrafts?: () => void; userId?: string; onSignIn?: () => void; savedSelection?: { id: string; kind: SavedKind }; onRequestSaved?: (request: SearchRequest) => void; openRequests?: () => void; trail: Crumb[];
   onSimilar?: (filters: DiscoveryFilters) => void;
   filters?: DiscoveryFilters; preview?: Listing; previewCollection?: Listing[]; mineSelection?: string; openPhotoScan?: (filters: DiscoveryFilters) => void;
 }) {
@@ -925,8 +925,13 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
   return <section data-guide={browse ? 'search' : savedSelection?.kind === 'seller' ? 'seller' : undefined}
     className={browse ? 'market-search' : undefined} data-screen-refresh {...listGesture}>
     {!browse && <Breadcrumb trail={trail} />}
-    <h1 tabIndex={-1} ref={listHeading}>{mine ? <EditableCopy id="profile-listings-title" /> : savedSelection?.kind === 'listing' ? t('Advertentie') :
-      savedSelection ? t('Advertenties van deze verkoper') : <EditableCopy id={searchType === 'businesses' ? 'business-directory-title' : 'search-title'} />}</h1>
+    <div className={browse ? 'market-search-heading' : undefined}>
+      <h1 tabIndex={-1} ref={listHeading}>{mine ? <EditableCopy id="profile-listings-title" /> : savedSelection?.kind === 'listing' ? t('Advertentie') :
+        savedSelection ? t('Advertenties van deze verkoper') : <EditableCopy id={searchType === 'businesses' ? 'business-directory-title' : 'search-title'} />}</h1>
+      {browse && openRequests && <CopyAction copyId="profile-requests" className="secondary market-search-requests" type="button" onClick={openRequests}>
+        <ClipboardList aria-hidden /><EditableCopy id="profile-requests" insideAction />
+      </CopyAction>}
+    </div>
     {!browse && (mine || savedSelection?.kind === 'seller') && <ListView view={view} />}
     {mine && onDrafts && <button className="secondary" type="button" onClick={onDrafts}>Mijn concepten</button>}
     {mine && userId && <SellerSlots key={userId} />}
@@ -1426,7 +1431,8 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         <ReleaseNotes showInstalledNotes={loaded && onHome && (!welcomeVisit || !!user)} offline={offline} />
       </>}
       <ProfileQuickMenu key={user?.id ?? 'guest'} signedIn={!!user} active={page === 'profile' && !publicUsername}
-        notices={profileNotices} signingOut={signingOut} view={() => go('profile')} edit={() => go('profile-edit')} manage={canManage ? () => go('admin-users') : undefined} drafts={() => go('drafts')} support={() => go('support')} orders={() => go('orders')} logout={() => void logout()} />
+        notices={profileNotices} signingOut={signingOut} view={() => go('profile')} edit={() => go('profile-edit')} manage={canManage ? () => go('admin-users') : undefined}
+        requests={() => go('requests')} requestsActive={page === 'requests' && !publicUsername} drafts={() => go('drafts')} support={() => go('support')} orders={() => go('orders')} logout={() => void logout()} />
       </div>
     </div></header>
     {import.meta.env.VITE_SUKUFENI_REVIEW === '1' && <p className="market-review-banner" role="status">Testomgeving · Voorbeeldgegevens</p>}
@@ -1533,6 +1539,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         </>}
         {page === 'search' && !sharedId && <>
           <div hidden={authDialog}><Listings onSimilar={browse} key={JSON.stringify(searchFilters)} filters={searchFilters} userId={user?.id} trail={searchTrail} onRequestSaved={openSavedRequest}
+            openRequests={() => go('requests')}
             openPhotoScan={filters => { go('photo-scan'); setSearchFilters(filters); }}
             onSignIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(searchTrail)} /><Account rafflePromo={showRafflePromo}

@@ -1,4 +1,3 @@
-import { unansweredOpportunity } from './opportunities.js';
 import { moduleEventLabels, sellerModules, type ModuleEvent, type SellerModule } from '../src/sellerModules.js';
 import { isRegistrationAdmin, recoverRegistrations } from './admin-registrations.js';
 import { wakeAndroid } from './firebase.js';
@@ -30,7 +29,7 @@ function config() {
   return publicKey && privateKey ? { publicKey, privateKey, subject: 'https://mts-baiseri.vercel.app' } : null;
 }
 
-function send(endpoint: string, p256dh: string, auth: string, kind: string, tag: string, thread?: string, extra?: { body: string; target: 'registrations' | 'module-notices' | 'admin-modules' | 'orders' }) {
+function send(endpoint: string, p256dh: string, auth: string, kind: string, tag: string, thread?: string, extra?: { body: string; target: 'registrations' | 'module-notices' | 'admin-modules' | 'orders' | 'opportunities' }) {
   const details = config();
   if (!details) throw Error('Push configuration missing');
   const body = extra?.body ?? labels[kind] ?? labels.message;
@@ -56,7 +55,7 @@ export function notifyModuleEvent(sql: Sql, eventId: string, sellerId: string, m
   })().catch(() => console.error('Module web push unavailable')));
 }
 
-async function drain(sql: Sql) {
+export async function drainPushQueue(sql: Sql) {
   if (!config()) return;
   const jobs = await sql`
     WITH available AS (
@@ -94,12 +93,15 @@ async function drain(sql: Sql) {
           SELECT 1 FROM public.search_match_notifications n JOIN public.search_requests r ON r.id = n.request_id
           JOIN public.listings l ON l.id = n.listing_id
           WHERE n.id = ${job.source_id} AND n.read_at IS NULL AND r.owner_id = d.owner_id AND public.matches_search_request(r,l)
-        )) OR (${job.kind} = 'opportunity' AND d.seller_opportunities AND EXISTS (
-          SELECT 1 FROM public.search_requests r WHERE r.id = ${job.source_id} AND r.closed_as IS NULL AND r.expires_at > now()
-          AND public.safe_market_query(r.query) AND NOT public.market_chat_blocked(r.owner_id,d.owner_id)
-          AND r.owner_id <> d.owner_id AND (cardinality(d.categories) = 0 OR r.category = ANY(d.categories))
-          AND NOT EXISTS (SELECT 1 FROM public.opportunity_skips s WHERE s.seller_id = d.owner_id AND s.request_id = r.id)
-          AND ${unansweredOpportunity(sql, job.owner_id)}
+        )) OR (${job.kind}='opportunity-digest' AND d.seller_opportunities AND EXISTS (
+          SELECT FROM public.market_opportunity_digests digest
+          JOIN neon_auth."user" u ON u.id=digest.user_id
+          LEFT JOIN public.market_opportunity_preferences prefs ON prefs.user_id=digest.user_id
+          JOIN public.search_requests r ON r.id=ANY(digest.request_ids)
+          WHERE digest.id=${job.source_id} AND digest.user_id::text=d.owner_id AND digest.read_at IS NULL
+          AND coalesce(prefs.app_enabled,true) AND NOT coalesce(u.banned,false)
+          AND (cardinality(d.categories)=0 OR r.category=ANY(d.categories))
+          AND public.market_digest_eligible(r,d.owner_id)
         )))
     `;
     if (!device || !(job.endpoint.startsWith('fcm:') || validEndpoint(job.endpoint))) {
@@ -121,6 +123,9 @@ async function drain(sql: Sql) {
           const account = device.username ? 'Nieuw account: @' + device.username : 'Nieuw account';
           await send(job.endpoint, device.p256dh, device.auth_key, job.kind, 'registration:' + job.source_id,
             undefined, { body: account + '. Totaal: ' + count + ' accounts.', target: 'registrations' });
+        } else if (job.kind === 'opportunity-digest') {
+          await send(job.endpoint, device.p256dh, device.auth_key, job.kind, 'opportunity-digest:' + job.source_id,
+            undefined, { body: 'Je dagoverzicht met nieuwe verkoopkansen staat klaar.', target: 'opportunities' });
         } else if (job.kind === 'pickup') {
           await send(job.endpoint, device.p256dh, device.auth_key, device.pickup_kind, 'pickup:' + job.source_id,
             device.pickup_thread, { body: labels[device.pickup_kind], target: 'orders' });
@@ -142,7 +147,7 @@ async function drain(sql: Sql) {
 }
 
 export function flushPush(sql: Sql) {
-  if (config()) waitUntil(drain(sql).catch(() => console.error('Push queue unavailable')));
+  if (config()) waitUntil(drainPushQueue(sql).catch(() => console.error('Push queue unavailable')));
 }
 
 export async function pushCron(request: Request, sql: Sql) {
@@ -159,7 +164,7 @@ export async function pushCron(request: Request, sql: Sql) {
   try {
     await recoverRegistrations(sql);
   } catch { console.error('Admin registration recovery will retry'); }
-  for (let batch = 0; batch < 4; batch++) await drain(sql);
+  for (let batch = 0; batch < 4; batch++) await drainPushQueue(sql);
   await sql`DELETE FROM public.push_queue WHERE created_at < now() - interval '14 days'`;
   return json({ ok: true });
 }

@@ -24,7 +24,7 @@ const targets: Record<string, string[]> = {
   home: ['.home-register', '.home-action.buy', '.home-action.sell', '.opportunities', '', '', '.currency-selector', '.intro-open', '.language-selector'],
   'category-browser': ['.market-category-shortcuts button', 'input[type=search]', '.market-layout-trigger', '.market-home-actions .opportunities'],
   'adult-confirmation': ['input[name=adult]', 'form .primary, .primary', 'form .secondary'],
-  'opportunity-welcome': ['.opportunity-welcome-card', '.opportunity-welcome-all', '.opportunity-welcome-later'],
+  'opportunity-welcome': ['.opportunity-welcome-card, .opportunity-digest-list button', '.opportunity-welcome-all', '.opportunity-welcome-later'],
   'account-welcome': ['.welcome-register', '.welcome-login', '.welcome-browse'],
   'intro-video': ['.intro-player video', '.intro-fullscreen', '.intro-close'],
   'new-request': ['.request-offer input:not([type=checkbox])', '.request-offer button[type=submit]', ''],

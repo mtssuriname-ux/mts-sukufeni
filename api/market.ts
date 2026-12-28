@@ -36,6 +36,7 @@ import { neon } from '@neondatabase/serverless';
 import { del, get, put } from '@vercel/blob';
 import { isMarketPhoto, marketPhotoImage } from '../server/market-image.js';
 import { auth, currentUser } from '../server/auth.js';
+import { opportunityDigest } from '../server/opportunity-digest.js';
 import { opportunities } from '../server/opportunities.js';
 import { notifications } from '../server/notifications.js';
 import { searchRequests } from '../server/search-requests.js';
@@ -355,6 +356,7 @@ export default {
       if (action === 'storefront-categories') return await storefrontCategories(request, database());
       if (action === 'profile-appearance') return await profileAppearance(request, database());
       if (action === 'push') return await pushSettings(request, database());
+      if (action === 'opportunity-digest') return await opportunityDigest(request, database());
       if (action === 'opportunities') return await opportunities(request, url, database());
       if (action === 'notifications') {
         const response = await notifications(request, database());

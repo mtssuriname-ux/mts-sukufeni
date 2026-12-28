@@ -1,4 +1,3 @@
-import { unansweredOpportunity } from './opportunities.js';
 import { orderNoticeLabels } from '../src/orderNotices.js';
 import { raffleEnabled } from './raffle.js';
 import { raffleCode } from '../src/raffle.js';
@@ -16,7 +15,7 @@ export const labels:Record<string,string>={
   accept:'Je bod is geaccepteerd.', decline:'Je bod is geweigerd.', withdraw:'Een bod is ingetrokken.',
   'deal-request':'De verkoper vraagt je de ontvangst te bevestigen.', 'deal-confirm':'De koper heeft de ontvangst bevestigd.',
   'deal-cancel':'De aanvraag voor deze verkoop is gesloten.', review:'Je hebt een nieuwe beoordeling.',
-  match:'Er is een passende advertentie voor je zoekvraag.', opportunity:'Ontdek een nieuwe verkoopkans.',
+  match:'Er is een passende advertentie voor je zoekvraag.', 'opportunity-digest':'Je dagoverzicht met nieuwe verkoopkansen staat klaar.',
   ...orderNoticeLabels, test:'Pushmeldingen werken op dit apparaat.'
 };
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store'}});
@@ -47,19 +46,22 @@ export async function alerts(request:Request,sql:NeonQueryFunction<false,false>,
         JOIN public.search_requests r ON r.id=n.request_id JOIN public.listings l ON l.id=n.listing_id
         WHERE r.owner_id=${user.id} AND n.read_at IS NULL AND public.matches_search_request(r,l)
       UNION ALL
-      SELECT 'opportunities',r.id,r.created_at,'opportunity',NULL FROM public.search_requests r
-        WHERE r.owner_id<>${user.id} AND r.closed_as IS NULL AND r.expires_at>now() AND public.safe_market_query(r.query)
-        AND NOT EXISTS(SELECT FROM public.opportunity_skips s WHERE s.seller_id=${user.id} AND s.request_id=r.id)
-        AND NOT EXISTS(SELECT FROM public.seen_opportunities v WHERE v.viewer=${user.id} AND v.request_id=r.id)
-        AND NOT public.market_chat_blocked(r.owner_id,${user.id})
-        AND ${unansweredOpportunity(sql, user.id)}
+      SELECT 'opportunities',d.id,d.created_at,'opportunity-digest',NULL
+      FROM public.market_opportunity_digests d
+      LEFT JOIN public.market_opportunity_preferences p ON p.user_id=d.user_id
+      WHERE d.user_id=${user.id}::uuid AND d.day=(now() AT TIME ZONE 'America/Paramaribo')::date
+        AND d.read_at IS NULL AND coalesce(p.app_enabled,true)
+        AND EXISTS (
+          SELECT FROM public.search_requests r
+          WHERE r.id=ANY(d.request_ids) AND public.market_digest_eligible(r,${user.id})
+        )
     ), latest AS (
       SELECT DISTINCT ON(tab) tab,id,kind,thread,created_at,count(*) OVER(PARTITION BY tab)::int AS total
         FROM events ORDER BY tab,created_at DESC,id DESC
     )
     SELECT a.*,
       CASE WHEN subject_request.id IS NULL OR m.sender_id<>c.buyer_id OR subject_request.show_first_name THEN sender.username END AS sender_name,
-      coalesce(l.title,subject_request.query,matched.title,opportunity.query) AS subject,
+      coalesce(l.title,subject_request.query,matched.title) AS subject,
       CASE WHEN a.kind='message' THEN left(m.body,180) END AS excerpt
     FROM latest a
     LEFT JOIN public.listing_messages m ON ${preview} AND a.tab='chats' AND m.id=a.id
@@ -68,8 +70,7 @@ export async function alerts(request:Request,sql:NeonQueryFunction<false,false>,
     LEFT JOIN public.listings l ON l.id=c.listing_id
     LEFT JOIN public.search_requests subject_request ON subject_request.id=c.request_id
     LEFT JOIN public.search_match_notifications n ON ${preview} AND a.tab='matches' AND n.id=a.id
-    LEFT JOIN public.listings matched ON matched.id=n.listing_id
-    LEFT JOIN public.search_requests opportunity ON ${preview} AND a.tab='opportunities' AND opportunity.id=a.id`;
+    LEFT JOIN public.listings matched ON matched.id=n.listing_id`;
   const options = new URL(request.url).searchParams;
   const wantsRegistrations = options.get('adminRegistrations') === '1';
   const wantsModuleNotices = options.get('moduleNotices') === '1';

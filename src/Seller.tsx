@@ -1,4 +1,5 @@
-import { adultContentPolicy } from './marketRules';
+import { readDrafts, removeDraft, saveDraft } from './drafts';
+import { adultContentPolicy, prohibitedTradeMessage } from './marketRules';
 import type { PosPublishItem } from './pos';
 import { CopyAction, EditableCopy, LayoutHandle } from './SiteCopyEditor';
 import { useT } from './Locale';
@@ -12,7 +13,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Box, Camera, ChevronRight, ImagePlus, Wrench } from 'lucide-react';
 import type { PhotoOffer } from './photo-market';
 import { categories, conditions, districts, legacyServiceCategories, payments, serviceCategoryGroups, type Listing } from './catalog';
-import { call, endpoint, errorText, localDraft, preparePhoto, type Draft } from './client';
+import { call, endpoint, errorText, preparePhoto, type Draft } from './client';
 
 import { listingPrice, servicePriceModes, type CatalogKind, type PriceMode, type StorefrontCategory } from './marketplace';
 
@@ -23,11 +24,11 @@ export function Options({ choices, empty }: { choices: readonly string[]; empty:
 
 const newServiceFields = { category: 'Diensten', price_mode: 'quote' };
 
-export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, photoOffer, initialKind, posItem }: {
-  userId: string | undefined; signIn: () => void; onBack: () => void; onPublished: () => void; listing?: Listing; prefill?: { title: string; category: string; district: string }; photoOffer?: PhotoOffer; initialKind?: CatalogKind; posItem?: PosPublishItem;
+export function Seller({ userId, signIn, onBack, onPublished, onDrafts, startingDraft, listing, prefill, photoOffer, initialKind, posItem }: {
+  userId: string | undefined; signIn: () => void; onBack: () => void; onPublished: () => void; onDrafts?: () => void; startingDraft?: Draft; listing?: Listing; prefill?: { title: string; category: string; district: string }; photoOffer?: PhotoOffer; initialKind?: CatalogKind; posItem?: PosPublishItem;
 }) {
   const t = useT();
-  const [draft, setDraft] = useState<Draft>((): Draft => listing ? { id: listing.id, step: 3, fields: {
+  const [draft, setDraft] = useState<Draft>((): Draft => startingDraft ?? (listing ? { id: listing.id, step: 3, fields: {
     title: listing.title, category: listing.category, subcategory: listing.subcategory,
     price: listing.price ?? '', currency: listing.currency ?? 'SRD', price_mode: listing.price_mode ?? 'fixed', negotiable: listing.negotiable ? 'on' : '', condition: listing.condition,
     district: listing.district, payment: listing.payment, description: listing.description, seller_note: listing.seller_note ?? '',
@@ -39,11 +40,10 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
       district:photoOffer.district,price:photoOffer.price,targetRequest:photoOffer.targetRequest ?? '',
     } : posItem ? { title: posItem.name, price: (posItem.price_cents/100).toFixed(2), currency: posItem.currency,
       pos_item: posItem.id, pos_revision: String(posItem.revision) } : prefill ?? (initialKind === 'services' ? newServiceFields : {}),
-  });
-  const [chooseType, setChooseType] = useState(!listing && !photoOffer && !prefill && !initialKind);
+  }));
+  const [chooseType, setChooseType] = useState(!startingDraft && !listing && !photoOffer && !prefill && !initialKind);
   const [servicePreview, setServicePreview] = useState(false);
-  const [saved, setSaved] = useState<Draft>();
-  const [deviceDraft, setDeviceDraft] = useState<Draft>();
+  const [hasDrafts, setHasDrafts] = useState(false);
   const [photoUrl, setPhotoUrl] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -55,7 +55,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
   const currencyField = <label><EditableCopy id="field-currency" inLabel /><select className="listing-currency" value={currency} onChange={event => update('currency', event.target.value)}><CurrencyChoices /></select></label>;
   const service = fields.category === 'Diensten';
   const subs = categories[fields.category] ?? [];
-  const owner = (userId ?? 'guest') + (posItem ? ':pos-publish:' + posItem.id : '');
+  const owner = userId ?? 'guest';
   const [storefrontCategories, setStorefrontCategories] = useState<StorefrontCategory[]>([]);
   const [storefrontError, setStorefrontError] = useState('');
   const [storefrontRetry, setStorefrontRetry] = useState(0);
@@ -72,17 +72,9 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
   useEffect(() => {
     if (listing) return;
     let active = true;
-    setSaved(undefined);
-    setDeviceDraft(undefined);
-    Promise.all([localDraft(owner), userId && !posItem ? localDraft('guest') : undefined])
-      .then(([account, device]) => {
-        const matches = (stored?: Draft) => !!stored && (stored.fields.pos_item ?? '') === (posItem?.id ?? '')
-          && (!initialKind || (stored.fields.category === 'Diensten') === (initialKind === 'services'));
-        if (active) { setSaved(matches(account) ? account : undefined); setDeviceDraft(matches(device) ? device : undefined); }
-      })
-      .catch(() => {});
+    readDrafts(owner).then(rows => { if (active) setHasDrafts(rows.length > 0); }).catch(() => {});
     return () => { active = false; };
-  }, [owner, listing, userId, initialKind, posItem?.id]);
+  }, [owner, listing]);
 
   useEffect(() => {
     if (!photo) return;
@@ -139,10 +131,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
       form.set('currency', currency);
       form.set('id', id);
       await call(listing ? 'edit' : 'publish', { method: 'POST', body: form });
-      if (!listing) {
-        await localDraft(owner, null, id).catch(() => {});
-        if (userId) await localDraft('guest', null, id).catch(() => {});
-      }
+      if (!listing) await removeDraft(owner, id).catch(() => {});
       onPublished();
     } catch (error) {
       say(listing ? 'Opslaan is niet gelukt. Controleer je gegevens.' : 'Plaatsen is niet gelukt. Kijk even naar de foutmelding.', 'oops');
@@ -153,13 +142,18 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
   }
 
   async function save(message = 'Concept bewaard op dit apparaat.') {
+    if (busy) return;
+    setBusy(true);
     setError('');
     try {
-      await localDraft(owner, draft);
-      setSaved(draft);
+      await saveDraft(owner, draft);
+      setHasDrafts(true);
       say(message);
+      onDrafts?.();
     } catch (error) {
       setError(errorText(error));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -173,13 +167,8 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
     }
   }
 
-  const resume = (value: Draft) => { setDraft(value); setChooseType(false); setServicePreview(false); };
-  const draftButtons = <>
-    {saved && (chooseType || saved.id !== id) && <button className="secondary market-more" type="button"
-      onClick={() => resume(saved)}>Ga verder met je concept</button>}
-    {deviceDraft && (chooseType || deviceDraft.id !== id) && deviceDraft.id !== saved?.id &&
-      <button className="secondary market-more" type="button" onClick={() => resume(deviceDraft)}>Open concept van dit apparaat</button>}
-  </>;
+  const draftButtons = hasDrafts && onDrafts && <button className="secondary market-more" type="button"
+    onClick={onDrafts}>Mijn concepten</button>;
   if (chooseType) return <section className="market-seller" data-guide="sell">
     <h1><EditableCopy id="sell-choose-title" /></h1>
     <div className="market-choices">
@@ -258,13 +247,13 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
 
         </>}
         {fields.targetRequest && <p className="slot-panel">Bij het plaatsen kan de koper je aanbod bij Passende advertenties zien.</p>}
-        {(listing || servicePreview) && <small className="field-hint">{adultContentPolicy}</small>}
+        {(listing || servicePreview) && <small className="field-hint">{adultContentPolicy} {prohibitedTradeMessage}</small>}
         {error && <p className="error" role="alert">{error}</p>}
         <CopyAction copyId={serviceSubmit} className="primary" disabled={busy}>{busy ? t('Even wachten…') : <EditableCopy id={serviceSubmit} insideAction />}</CopyAction>
         <div className="market-form-actions">
           <button type="button" className="text-button" disabled={busy} onClick={() => {
             if (servicePreview) setServicePreview(false);
-            else if (listing || prefill || photoOffer || initialKind) onBack();
+            else if (startingDraft || listing || prefill || photoOffer || initialKind) onBack();
             else setChooseType(true);
           }}>{t("Terug")}</button>
           {!listing && <CopyAction copyId="sell-draft" type="button" className="text-button" disabled={busy} onClick={() => void save()}><EditableCopy id="sell-draft" insideAction /></CopyAction>}
@@ -274,7 +263,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
   }
 
   return <section data-guide={listing ? 'edit' : step === 1 ? 'sell' : step === 2 ? 'details' : 'publish'}>
-    <button className="text-button back" type="button" disabled={busy} onClick={() => listing || (step === 1 && (prefill || photoOffer || initialKind)) ? onBack() : step === 1 ? setChooseType(true) : go(step - 1)}><ArrowLeft aria-hidden /> {t("Terug")}</button>
+    <button className="text-button back" type="button" disabled={busy} onClick={() => listing || (step === 1 && (startingDraft || prefill || photoOffer || initialKind)) ? onBack() : step === 1 ? setChooseType(true) : go(step - 1)}><ArrowLeft aria-hidden /> {t("Terug")}</button>
     <h1><EditableCopy id={listing ? 'sell-product-edit' : 'sell-product-add'} /></h1>
     {fields.targetRequest && <p className="slot-panel">Bij het plaatsen kan de koper je aanbod met foto bij Passende advertenties zien.</p>}
     {userId && !listing && <SellerSlots key={userId} />}
@@ -338,7 +327,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
           onChange={event => update('seller_note', event.target.value)} />
         <small className="field-hint"><EditableCopy id="sell-note-caption" inLabel /></small>
       </label>}
-      {(listing || step === 3) && <small className="field-hint">{adultContentPolicy}</small>}
+      {(listing || step === 3) && <small className="field-hint">{adultContentPolicy} {prohibitedTradeMessage}</small>}
       {error && <p className="error" role="alert">{error}</p>}
       <CopyAction copyId={productSubmit} className="primary" disabled={busy || (!listing && !photo)}>{busy ? t('Even wachten…') : <EditableCopy id={productSubmit} insideAction />}</CopyAction>
       {!listing && <CopyAction copyId="sell-draft" className="text-button centered" type="button" disabled={busy} onClick={() => void save()}><EditableCopy id="sell-draft" insideAction /></CopyAction>}

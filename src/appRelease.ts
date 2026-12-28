@@ -7,8 +7,10 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Een 18+-verklaring is nodig om een account aan te maken of actief te handelen.',
-    'De regels voor verboden 18+-artikelen zijn zichtbaar bij het plaatsen en in de gebruiksvoorwaarden.',
+    'Opgeslagen advertenties vind je bij Mijn concepten.',
+    'Dien een vraag, verzoek of klacht in en bekijk het antwoord bij Hulp en klachten.',
+    'Beheerders zien advertentietellers, verstuurde herinneringen en uitgevoerde taken.',
+    'Aanbiedingen en zoekvragen voor wapens, munitie en recreatieve drugs zijn verboden.',
   ],
 };
 

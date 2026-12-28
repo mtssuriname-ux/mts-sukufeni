@@ -1,3 +1,5 @@
+import { Support } from './Support';
+import { isReminderKind, reminderLabels } from './adminReminders';
 import { ListView, useListView } from './ListView';
 import { AdminWork } from './AdminWork';
 import type { ExchangeRate } from './currency';
@@ -7,26 +9,26 @@ import { android } from './PhoneAlerts';
 import { DisplayPrice, useExchangeRate, useSaveExchangeRate } from './Pricing';
 import type { ListingAmount } from './marketplace';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeft, BadgeCheck, Ban, BarChart3, Boxes, Check, ChevronRight, Image, ExternalLink, Eye, LayoutDashboard, Mail, Settings, ShieldCheck, Tag, UserRound, UserRoundPlus, Users, X } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, Ban, BarChart3, Boxes, Check, ChevronRight, Image, ExternalLink, Eye, LayoutDashboard, Mail, MessageCircle, Settings, ShieldCheck, Tag, UserRound, UserRoundPlus, Users, X } from 'lucide-react';
 import { call, endpoint, errorText, post } from './client';
 import { listingStatusLabels, type ListingStatus } from './catalog';
-import { AdminNotificationStatus, ReminderSummary, type ReminderStatus } from './AdminNotificationStatus';
+import { AdminNotificationStatus, notificationDate, ReminderSummary, type ReminderStatus } from './AdminNotificationStatus';
 import { VerificationReminderButton } from './AdminVerificationReminder';
 import { Guide } from './Guide';
 import { listingLink } from './listingLink';
 import './admin-dashboard.css';
 
-type Metrics = { active: number; sold: number; total: number; views: number };
+type Metrics = { active: number; sold: number; paused?: number; total: number; views: number };
 type Item = ListingAmount & { id: string; title: string; status: ListingStatus; view_count: number };
 type ProfileProgress = { verified?: boolean; hasPhoto?: boolean };
 
-type Account = ProfileProgress & { id: string; name: string; email: string; verified: boolean; blocked: boolean; admin: boolean; reminder?: ReminderStatus | null };
+type Account = ProfileProgress & { id: string; name: string; email: string; verified: boolean; blocked: boolean; admin: boolean; activeListings?: number; totalListings?: number; reminder?: ReminderStatus | null };
 type AdminStats = { users: number; verified: number; blocked: number; active: number; sold: number; views: number };
 type AccountList = { accounts: Account[]; stats: AdminStats; more: boolean };
 type MemberListing = Item & {
   description: string; district: string; is_example: boolean; category: string; condition: string; payment: string; seller_note: string;
 };
-type AccountDetail = { account: Account & { registered: string; supportAdmin?: boolean; superAdmin?: boolean; extra: number; capacity: number; business: boolean }; metrics: Metrics; traffic?: TrafficTotals | null;
+type AccountDetail = { account: Account & { registered: string; username?: string; adultConfirmed?: boolean; supportAdmin?: boolean; superAdmin?: boolean; extra: number; capacity: number; business: boolean }; metrics: Metrics; traffic?: TrafficTotals | null;
   listings: MemberListing[]; more: boolean };
 
 const number = new Intl.NumberFormat('nl-SR');
@@ -287,11 +289,47 @@ function ManualCmeRate() {
   </details>;
 }
 
+function ReminderHistory({ id, revision }: { id: string; revision: number }) {
+  const [open, setOpen] = useState(false);
+  const [page, setPage] = useState(0);
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+  const [history, setHistory] = useState<{ items: {
+    id: string; kind: string; actor_name: string | null; sent_at: string;
+  }[]; more: boolean }>();
+
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    setError('');
+    call<NonNullable<typeof history>>('admin-dashboard', { signal: controller.signal }, { section: 'reminder-history', id, page: String(page) })
+      .then(data => { if (!controller.signal.aborted) setHistory(data); })
+      .catch(reason => { if (!controller.signal.aborted) setError(errorText(reason)); });
+    return () => controller.abort();
+  }, [open, id, page, revision, retry]);
+
+  return <details className="dashboard-panel admin-reminder-history" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>Verstuurde herinneringen</summary>
+    {open && <>
+      {error && <p className="error" role="alert">{error} <button className="text-button" type="button" onClick={() => setRetry(value => value + 1)}>Opnieuw laden</button></p>}
+      {!history && !error && <p role="status">Herinneringen laden…</p>}
+      {history?.items.length === 0 && <p>Geen verzonden herinneringen in de historie.</p>}
+      {!!history?.items.length && <ul className="account-rows">{history.items.map(item => <li key={item.id}>
+        <strong>{isReminderKind(item.kind) ? reminderLabels[item.kind] : 'Herinnering'}</strong>
+        <small><time dateTime={item.sent_at}>{notificationDate(item.sent_at)}</time> · {item.actor_name ?? 'Afzender onbekend'}</small>
+        <small>Geaccepteerd door maildienst</small>
+      </li>)}</ul>}
+      <Pages page={page} more={history?.more ?? false} go={next => { setHistory(undefined); setPage(next); }} />
+    </>}
+  </details>;
+}
+
 const adminSections = [
   { id: 'overview', label: 'Overzicht', Icon: LayoutDashboard },
   { id: 'registrations', label: 'Nieuwe registraties', Icon: UserRoundPlus },
   { id: 'users', label: 'Gebruikers', Icon: Users },
   { id: 'modules', label: 'Moduleaanvragen', Icon: Boxes },
+  { id: 'tickets', label: 'Supporttickets', Icon: MessageCircle },
   { id: 'traffic', label: 'Websitebezoek', Icon: BarChart3 },
   { id: 'work', label: 'Werkoverzicht', Icon: Tag },
   { id: 'settings', label: 'Instellingen', Icon: Settings },
@@ -313,6 +351,7 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
   const [selected,setSelected] = useState<string>();
   const [openListing, setOpenListing] = useState<MemberListing>();
   const [page,setPage] = useState(0);
+  const [ticketAccount, setTicketAccount] = useState<{ id: string; name: string }>();
   const [listingPage,setListingPage] = useState(0);
   const [query,setQuery] = useState('');
   const accountView = useListView('admin-users');
@@ -382,6 +421,7 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
     if (section === next) return;
     focusSection.current = true;
     setSection(next);
+    setTicketAccount(undefined);
     setError('');
     setStatus('');
   }
@@ -442,7 +482,14 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
       {!account.blocked && <VerificationReminderButton id={account.id} name={account.name} verified={account.verified} reminder={account.reminder} onUpdate={refreshAccounts} />}
       <p className="admin-user-progress"><ProfileProgressIcons progress={account} expanded /></p>
       <AdminNotificationStatus key={account.id} id={account.id} />
-      <Figures rows={[[ 'Actieve advertenties',metrics.active ],[ 'Verkocht',metrics.sold ],[ 'Advertenties totaal',metrics.total ],[ 'Advertenties bekeken',metrics.views ]]} />
+      <Figures rows={[[ 'Actieve advertenties',metrics.active ],[ 'Gepauzeerd',metrics.paused ?? 0 ],[ 'Verkocht',metrics.sold ],[ 'Advertenties totaal',metrics.total ],[ 'Advertenties bekeken',metrics.views ]]} />
+      <p>{account.username && <>@{account.username} · </>}18+-verklaring {account.adultConfirmed ? 'opgeslagen' : 'ontbreekt'}</p>
+      <ReminderHistory key={account.id} id={account.id} revision={version} />
+      <button type="button" className="secondary" onClick={() => {
+        openSection('tickets');
+        setTicketAccount({ id: account.id, name: account.name });
+        select();
+      }}>Bekijk supporttickets</button>
       {detail.traffic && <VisitorCounts scope={account.business ? "Winkel" : "Openbaar profiel"} traffic={detail.traffic} />}
       {owner && !account.superAdmin && (account.supportAdmin || (account.verified && !account.blocked)) && <section className="dashboard-panel" data-guide="admin-role">
         <h2>Beheerdersrol</h2>
@@ -553,6 +600,7 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
       {section === 'traffic' && !android && <SiteVisitors />}
       {section === 'modules' && <div className="admin-seller-modules"><SellerModuleQueue /></div>}
       {section === 'work' && <AdminWork />}
+      {section === 'tickets' && <Support key={ticketAccount?.id ?? 'all'} staff account={ticketAccount} clearAccount={() => setTicketAccount(undefined)} />}
       {section === 'settings' && owner && <div className="admin-settings-grid">
         <section className="admin-metric-group">
           <h3>CME-koers</h3>
@@ -588,9 +636,10 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
           </select></label>
         </div>
         {list ? (list.accounts.length ? <ul className="account-rows admin-users-list list-view-collection" data-list-view={accountView.mode}>
-          {list.accounts.map(person => <li key={person.id}><button type="button" onClick={() => select(person.id)}>
+          {list.accounts.map(person => <li key={person.id}><button className="admin-user-card" type="button" onClick={() => select(person.id)}>
             {person.admin ? <ShieldCheck size={20} aria-hidden /> : <Tag size={20} aria-hidden />}
-            <span><strong>{person.name}</strong><small>{person.email}{person.blocked && ' · Geblokkeerd'}</small></span>
+            <span><strong>{person.name}</strong><small>{person.email}{person.blocked && ' · Geblokkeerd'}</small>
+              {typeof person.totalListings === 'number' && <small className="admin-card-listings">{person.activeListings ?? 0} actief · {person.totalListings} totaal</small>}</span>
             <ProfileProgressIcons progress={person} />
             <ChevronRight size={18} aria-hidden />
           </button>

@@ -1,0 +1,14 @@
+.support-screen { display: grid; gap: .65rem; }
+.support-screen h1, .support-screen h2, .draft-card h2, .support-thread p { margin: 0; overflow-wrap: anywhere; }
+.draft-card { min-width: 0; }
+.draft-card h2 { font-size: 1.05rem; }
+.draft-card .offer-actions { margin-block-start: .45rem; }
+.support-tools { display: flex; flex-wrap: wrap; align-items: end; gap: .45rem 1rem; }
+.support-tools .list-view { margin-block: 0; }
+.support-new, .support-close { justify-self: start; }
+.support-form { display: grid; gap: .65rem; }
+.support-tickets button { height: 100%; min-height: 62px; }
+.support-message { padding: .6rem .75rem; border: 1px solid var(--surface-border); border-radius: 10px; background: white; }
+.support-message > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem .6rem; }
+.support-message > p { margin-block-start: .35rem; white-space: pre-wrap; }
+

@@ -8,7 +8,7 @@ type Sql = NeonQueryFunction<false,false>;
 const reply = (message:string,status=200) => Response.json({message},{status,headers:{'cache-control':'no-store'}});
 const busy = () => reply('Te veel pogingen. Probeer later opnieuw.',429);
 
-async function allowed(sql:Sql,action:string,id:string,max:number,delay:number) {
+export async function allowAccountAttempt(sql:Sql,action:string,id:string,max:number,delay:number) {
   const bucket=createHash('sha256').update(action+':'+id).digest('hex');
   const [ok]=await sql`INSERT INTO public.account_throttle AS t(bucket) VALUES(${bucket})
     ON CONFLICT(bucket) DO UPDATE SET latest=now(),
@@ -44,7 +44,7 @@ export async function accounts(request:Request,action:string,sql:Sql) {
       LEFT JOIN public.market_admins a ON a.user_id=u.id WHERE u.id=${user.id}`;
     if (!account) return reply('Log opnieuw in.',401);
     if (account.admin) return reply('Beheerders moeten eerst hun rol overdragen.',409);
-    if (!await allowed(sql,action,user.id,5,1)) return busy();
+    if (!await allowAccountAttempt(sql,action,user.id,5,1)) return busy();
     const auth=await send('sign-in/email',{email:account.email,password,rememberMe:false});
     if (!auth.ok || (await auth.json()).user?.id!==user.id) return reply('Controleer je wachtwoord en probeer opnieuw.',403);
     const [result]=await sql`SELECT public.erase_market_account(${user.id}::uuid,${account.email}) AS erased`;
@@ -57,7 +57,7 @@ export async function accounts(request:Request,action:string,sql:Sql) {
   const start=action==='forgot';
   if (!start && (typeof password!=='string'||password.length<8||password.length>128||typeof otp!=='string'||!/^\d{4,10}$/.test(otp)))
     return reply('Controleer de code en kies een wachtwoord van minimaal 8 tekens.',400);
-  if (!await allowed(sql,action,email,start?4:10,start?60:1)) return busy();
+  if (!await allowAccountAttempt(sql,action,email,start?4:10,start?60:1)) return busy();
   const res=await send(start?'email-otp/request-password-reset':'email-otp/reset-password',start?{email}:{email,password,otp});
   if (res.status===429) return busy();
   if (res.status>=500 || res.status===405) return reply('Wachtwoordherstel is tijdelijk niet beschikbaar.',503);

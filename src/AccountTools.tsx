@@ -1,7 +1,8 @@
-import { adultContentPolicy } from './marketRules';
+import { clearAccountDrafts } from './drafts';
+import { adultContentPolicy, prohibitedTradePolicy } from './marketRules';
 import { phone, android } from './PhoneAlerts';
 import { useState, type FormEvent } from 'react';
-import { call, errorText, localDraft, post } from './client';
+import { call, errorText, post } from './client';
 
 export function Recovery({back}:{back:()=>void}) {
   const [email,setEmail]=useState('');
@@ -62,7 +63,7 @@ export function CloseAccount({id}:{id:string}) {
       if(android) await phone.disable().catch(()=>{});
     } catch(e) { setError(errorText(e)); setBusy(false); return; }
     try { localStorage.removeItem('baiseri-viewed-'+id); } catch { /* unavailable */ }
-    await Promise.allSettled([localDraft(id,null),call('logout',post({})),
+    await Promise.allSettled([clearAccountDrafts(id),call('logout',post({})),
       ...('caches' in window ? ['baiseri-public-listings-v1','baiseri-public-photos-v1'].map(key=>caches.delete(key)):[])]);
     window.location.replace('/');
   }
@@ -96,7 +97,8 @@ export function Policies() {
       <small>SukuFeni · 28 december 2026</small>
       <p>Gebruik je eigen naam en een bereikbaar e-mailadres. Houd wachtwoorden en codes privé. Bied alleen artikelen aan die je mag verkopen. Gebruik foto's waarvoor je toestemming hebt en vermeld de juiste prijs, conditie en eventuele gebreken.</p>
       <p>Je moet 18 jaar of ouder zijn om een account aan te maken of actief te handelen. Advertenties bekijken kan zonder account. Ben je jonger dan 18? Een ouder of voogd kan via een eigen account zelf de advertentie, het contact en de overdracht regelen.</p>
-      <p>{adultContentPolicy} Beheerders kunnen aanbiedingen die deze regels overtreden verwijderen.</p>
+      <p>{adultContentPolicy}</p>
+      <p>{prohibitedTradePolicy} Beheerders kunnen aanbiedingen die deze regels overtreden verwijderen.</p>
       <p>Fraude, spam, misleiding, intimidatie, verboden artikelen en het delen van andermans privégegevens zijn niet toegestaan. We controleren advertentietekst automatisch op signalen van misbruik. Beheerders kunnen advertenties verbergen.</p>
       <p>SukuFeni brengt kopers en verkopers in contact. Jullie regelen zelf betaling, controle en overdracht. Een geaccepteerd bod of bevestigde e-mail is geen betalingsbewijs of identiteitsbewijs.</p>
       <p>Gebruik Meld advertentie bij een verdachte aanbieding. Blokkeer ongewenst contact in het gesprek. Controleer het artikel en de betaling vóór overdracht en spreek af op een veilige plek.</p>

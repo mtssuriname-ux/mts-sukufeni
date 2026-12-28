@@ -1,0 +1,99 @@
+dialog.opportunity-welcome {
+  width: min(480px, 100% - 1.4rem);
+  max-height: 92dvh;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #bfcfc2;
+  border-radius: 23px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 20px 65px #102d245c;
+}
+.opportunity-welcome::backdrop { background: #112e25a3; }
+.opportunity-welcome-hero {
+  padding: 1.25rem 1.4rem 1.3rem;
+  background: linear-gradient(140deg, #123d2e, #205943);
+  color: #fff;
+}
+.opportunity-welcome-top, .opportunity-welcome-tools, .opportunity-welcome-brand {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+}
+.opportunity-welcome-top { justify-content: space-between; }
+.opportunity-welcome-brand { color: #ffdf86; font-weight: 700; }
+.opportunity-welcome-brand svg, .opportunity-welcome-card-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+.opportunity-welcome-brand svg { background: #ffffff1b; padding: 8px; }
+.opportunity-welcome .opportunity-welcome-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: #fff;
+  background: #ffffff16;
+  border: 1px solid #ffffff57;
+  box-shadow: none;
+}
+.opportunity-welcome-hero h2 {
+  font-size: clamp(1.65rem, 6vw, 2.32rem);
+  line-height: 1.08;
+  letter-spacing: -.035em;
+  margin: .76rem 0 .5rem;
+}
+.opportunity-welcome-hero h2:focus { outline: none; }
+.opportunity-welcome-hero p { margin: 0; color: #f0f8f1; }
+.opportunity-welcome-body { display: grid; gap: .62rem; padding: 1.05rem 1.35rem; }
+.opportunity-welcome .opportunity-welcome-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  text-align: start;
+  gap: .65rem;
+  padding: .78rem;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid #c9dbcd;
+  border-radius: 13px;
+  box-shadow: none;
+}
+.opportunity-welcome-card-icon { display: grid; place-items: center; background: #fdf0cc; color: #65480a; align-self: start; }
+.opportunity-welcome-card-icon svg, .opportunity-welcome-card > svg, .opportunity-welcome-all svg { width: 17px; height: 17px; }
+.opportunity-welcome-copy { display: grid; gap: .14rem; overflow-wrap: anywhere; }
+.opportunity-welcome-copy small { color: #486257; font-size: .81rem; font-weight: 400; }
+.opportunity-welcome-budget { width: fit-content; margin-top: .2rem; padding: .12rem .45rem; border-radius: 6px; background: #faedbd; color: #4c380f; font-size: .85rem; }
+.opportunity-welcome .opportunity-welcome-all {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .38rem;
+  min-height: 48px;
+  background: #f5cb59;
+  color: #143126;
+  border: 1px solid #d0a744;
+}
+.opportunity-welcome .opportunity-welcome-later {
+  justify-self: center;
+  min-height: 44px;
+  color: var(--green);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+@media (max-width: 560px) {
+  dialog.opportunity-welcome {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - .75rem);
+    inset: auto 0 0;
+    margin: 0;
+    border-radius: 20px 20px 0 0;
+  }
+  .opportunity-welcome-hero { padding: .95rem 1.05rem 1.1rem; }
+  .opportunity-welcome-body { padding: .85rem 1.05rem max(.7rem, env(safe-area-inset-bottom)); }
+}

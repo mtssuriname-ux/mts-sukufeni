@@ -1,7 +1,7 @@
 import { formatMoney, isCurrency, type Currency } from './currency';
-import { Search, Tags } from 'lucide-react';
+import { MessageCircle, Search, Tags } from 'lucide-react';
 import { ListView, useListView } from './ListView';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { categories, districts } from './catalog';
 import { call, errorText, post } from './client';
 import { Options } from './Seller';
@@ -12,8 +12,9 @@ export type Opportunity = { firstName?: string | null; id: string; query: string
 type Result = { entries: Opportunity[]; skippedCount: number; availableCount: number; total: number };
 const date = new Intl.DateTimeFormat('nl-SR', { dateStyle: 'medium', timeZone: 'America/Paramaribo' });
 
-export function Opportunities({ signedIn, signIn, respond }: {
+export function Opportunities({ signedIn, signIn, respond, featured, message }: {
   signedIn: boolean; signIn: () => void; respond: (item: Opportunity) => void;
+  featured?: string; message: (id: string) => void;
 }) {
   const t = useT();
   const [category, setCategory] = useState('');
@@ -28,6 +29,7 @@ export function Opportunities({ signedIn, signIn, respond }: {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
+  const pointed = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     const timer = setTimeout(() => { setTerm(query.trim()); setPage(0); }, 230);
@@ -39,7 +41,7 @@ export function Opportunities({ signedIn, signIn, respond }: {
     setLoading(true);
     setError('');
     call<Result>('opportunities', { signal: controller.signal }, {
-      category, district, q: term, page: String(page), view: skipped ? 'skipped' : 'active',
+      category, district, q: term, request: featured ?? '', page: String(page), view: skipped ? 'skipped' : 'active',
     }).then(data => {
       if (controller.signal.aborted) return;
       if (page > 0 && page * 50 >= data.total) {
@@ -55,7 +57,7 @@ export function Opportunities({ signedIn, signIn, respond }: {
       if (!controller.signal.aborted) { setResult(undefined); setError(errorText(reason)); }
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [category, district, term, page, skipped, revision, signedIn]);
+  }, [category, district, term, page, skipped, revision, signedIn, featured]);
 
   async function change(item: Opportunity) {
     if (!signedIn) return signIn();
@@ -69,6 +71,15 @@ export function Opportunities({ signedIn, signIn, respond }: {
     } catch (reason) { setError(errorText(reason)); }
     finally { setBusy(false); }
   }
+
+  useEffect(() => {
+    if (!featured || loading || pointed.current === featured) return;
+    const card = document.getElementById('opportunity-' + featured);
+    if (!card) return;
+    pointed.current = featured;
+    card.focus({ preventScroll: true });
+    card.scrollIntoView({ block: 'nearest' });
+  }, [featured, loading, result]);
 
   const filtered = !!(category || district || term);
   return <section className="opportunity-page" aria-labelledby="opportunity-heading">
@@ -109,7 +120,8 @@ export function Opportunities({ signedIn, signIn, respond }: {
       ? filtered ? 'Geen overgeslagen zoekvragen voor deze selectie.' : 'Je hebt geen zoekvragen overgeslagen.'
       : filtered ? 'Geen beschikbare zoekvragen voor deze selectie.' : 'Geen beschikbare zoekvragen.')}</p>}
     {!loading && !!result?.entries.length && <ul className="listing-list list-view-collection opportunity-results" data-list-view={view.mode}>{result.entries.map(item =>
-      <li className="opportunity-card opportunity-request" key={item.id}>
+      <li id={'opportunity-' + item.id} tabIndex={featured === item.id ? -1 : undefined}
+        className={'opportunity-card opportunity-request' + (featured === item.id ? ' opportunity-featured' : '')} key={item.id}>
         <span className="opportunity-card-icon"><Tags aria-hidden /></span>
         <div className="opportunity-card-main">
           <p className="request-by">{signedIn && item.firstName ? '@' + item.firstName : t('Een koper')} {t('zoekt')}</p>
@@ -127,6 +139,9 @@ export function Opportunities({ signedIn, signIn, respond }: {
           <button className="secondary opportunity-skip" type="button" disabled={busy} onClick={() => void change(item)}>
             {t(skipped ? 'Toon weer' : 'Ik heb het niet')}
           </button>
+          {!skipped && <button className="secondary opportunity-message" type="button" disabled={busy} onClick={() => message(item.id)}>
+            <MessageCircle aria-hidden />{t('Stuur bericht')}
+          </button>}
         </div>
       </li>)}</ul>}
     {!loading && result && (page > 0 || (page + 1) * 50 < result.total) && <div className="offer-actions">

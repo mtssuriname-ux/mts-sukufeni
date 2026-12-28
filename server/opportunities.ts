@@ -26,6 +26,14 @@ export async function opportunities(request: Request, url: URL, sql: Sql) {
   )`;
 
   if (request.method === 'GET') {
+    if (url.searchParams.get('view') === 'featured') {
+      const [entry] = await sql`
+        SELECT r.id,r.query,r.district,r.budget_amount::text AS budget_amount,r.budget_currency
+        FROM public.search_requests r
+        WHERE ${active} AND NOT ${skippedBySeller}
+        ORDER BY (r.budget_amount IS NOT NULL) DESC,r.created_at DESC,r.id DESC LIMIT 1`;
+      return json(entry ?? null);
+    }
     if (url.searchParams.get('view') === 'count') {
       const [row] = await sql`SELECT count(*)::int AS total FROM public.search_requests r
         WHERE ${active} AND NOT ${skippedBySeller}`;
@@ -35,6 +43,8 @@ export async function opportunities(request: Request, url: URL, sql: Sql) {
     const district = url.searchParams.get('district') ?? '';
     const query = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
     const page = Math.min(10000, Math.max(0, Number.parseInt(url.searchParams.get('page') ?? '',10) || 0));
+    const requested = url.searchParams.get('request');
+    const featured = requested && uuid.test(requested) ? requested : null;
     const skipped = url.searchParams.get('view') === 'skipped';
     if (category && !Object.hasOwn(categories, category)) return json({ message: 'Kies een geldige categorie.' }, 400);
     if (district && !districts.includes(district)) return json({ message: 'Kies een geldig district.' }, 400);
@@ -52,12 +62,12 @@ export async function opportunities(request: Request, url: URL, sql: Sql) {
           CASE WHEN r.show_first_name AND ${!!user} THEN n.username END AS "firstName"
         FROM filtered r
         LEFT JOIN public.market_public_names n ON ${!!user} AND r.show_first_name AND n.owner_id=r.owner_id
-        ORDER BY r.created_at DESC,r.id DESC LIMIT 50 OFFSET ${page*50}
+        ORDER BY (r.id=${featured}::uuid) DESC NULLS LAST,r.created_at DESC,r.id DESC LIMIT 50 OFFSET ${page*50}
       )
       SELECT (SELECT count(*)::int FROM eligible WHERE skipped) AS "skippedCount",
         (SELECT count(*)::int FROM eligible WHERE NOT skipped) AS "availableCount",
         (SELECT count(*)::int FROM filtered) AS total,
-        coalesce((SELECT json_agg(entries ORDER BY created_at DESC,id DESC) FROM entries),'[]'::json) AS entries`;
+        coalesce((SELECT json_agg(entries ORDER BY (id=${featured}::uuid) DESC NULLS LAST,created_at DESC,id DESC) FROM entries),'[]'::json) AS entries`;
     return json(row);
   }
 

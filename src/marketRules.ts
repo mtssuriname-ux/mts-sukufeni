@@ -1,5 +1,10 @@
 export const adultStatement = 'Ik verklaar dat ik 18 jaar of ouder ben.';
 export const adultRequiredEvent = 'sukufeni:adult-confirmation-required';
+export type AdultConfirmationRequest = {
+  signal?: AbortSignal | null;
+  message: string;
+  finish: (accepted: boolean) => void;
+};
 export const adultRequiredCode = 'ADULT_CONFIRMATION_REQUIRED';
 export const adultConfirmationMessage = 'Bevestig dat je 18 jaar of ouder bent om verder te gaan.';
 export const prohibitedAdultOfferMessage = 'Seksspeeltjes en pornografisch materiaal aanbieden of zoeken is verboden op SukuFeni.';

@@ -27,6 +27,7 @@
 }
 .opportunity-card-icon { color: var(--green); background: #edf4ed; }
 .opportunity-card-main h2 { margin: 0; font-size: 1.1rem; }
+.opportunity-budget { color: var(--green); margin: .35rem 0 0; }
 .opportunity-request .request-by { font-size: .85rem; }
 .opportunity-meta { display: flex; flex-wrap: wrap; color: #486257; gap: .2rem .55rem; font-size: .82rem; margin-top: .4rem; }
 .opportunity-meta > span:first-child { color: var(--green); font-weight: 700; }

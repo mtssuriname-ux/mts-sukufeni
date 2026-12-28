@@ -1,4 +1,4 @@
-import { adultRequiredCode, adultRequiredEvent } from './marketRules';
+import { adultRequiredCode, adultRequiredEvent, type AdultConfirmationRequest } from './marketRules';
 
 type PreviewAsset = (action: string, params: Record<string,string>) => string | undefined;
 let previewAsset: PreviewAsset | undefined;
@@ -18,16 +18,32 @@ export function showAdultConfirmation(status: number, code: unknown) {
   if (status === 403 && code === adultRequiredCode) window.dispatchEvent(new Event(adultRequiredEvent));
 }
 
-export async function call<T>(action: string, options?: RequestInit, params?: Record<string, string>): Promise<T> {
+export async function call<T>(action: string, options?: RequestInit & { confirmAdult?: string }, params?: Record<string, string>): Promise<T> {
   if (previewResponder) {
     options?.signal?.throwIfAborted();
     return await previewResponder(action, options, params) as T;
   }
-  const response = await fetch(endpoint(action, params), options);
-  if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('De verbinding is niet gelukt. Probeer opnieuw.');
-  const result = await response.json();
+  const { confirmAdult, ...request } = options ?? {};
+  async function send() {
+    const response = await fetch(endpoint(action, params), request);
+    if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('De verbinding is niet gelukt. Probeer opnieuw.');
+    return { response, result: await response.json() };
+  }
+  let { response, result } = await send();
+  if (confirmAdult && response.status === 403 && result.code === adultRequiredCode) {
+    request.signal?.throwIfAborted();
+    const confirmed = await new Promise<boolean>(finish => {
+      const event = new CustomEvent<AdultConfirmationRequest>(adultRequiredEvent, {
+        cancelable: true, detail: { signal: request.signal, message: confirmAdult, finish },
+      });
+      if (window.dispatchEvent(event)) finish(false);
+    });
+    request.signal?.throwIfAborted();
+    if (!confirmed) throw new Error('Je actie is nog niet uitgevoerd. Bevestig dat je 18+ bent om verder te gaan.');
+    ({ response, result } = await send());
+  }
   if (!response.ok) {
-    showAdultConfirmation(response.status, result.code);
+    if (!confirmAdult) showAdultConfirmation(response.status, result.code);
     throw new Error(result.message || 'Probeer opnieuw.');
   }
   return result;

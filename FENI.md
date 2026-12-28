@@ -51,7 +51,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Kies bij Weergave direct Compacte lijst, Raster of Uitgebreide lijst. Bij Bedrijven kies je tussen Compacte lijst en Raster. Je zoekopdracht en filters blijven actief.
 4. Open Categorieën om te zoeken in product- en dienstcategorieën. Kies eventueel een district of open Meer filters.
 5. Tik bij Producten op Foto scannen om een artikel te herkennen en vraagprijzen te vergelijken.
-6. Zie je Plaats een zoekvraag bij Producten of Diensten? Daarmee bewaar je een openbare zoekvraag. Laat contactgegevens weg.
+6. Zie je Plaats een zoekvraag bij Producten of Diensten? Vul bij Maximumbudget eventueel in wat je maximaal wilt betalen. Na plaatsing ga je naar Mijn zoekvragen. Laat contactgegevens weg.
 
 ## Filters · Verfijn je zoekopdracht <!-- filters -->
 1. Open Meer filters. Kies bij producten een categorie en eventueel een subcategorie. Bij diensten kies je een soort dienst.
@@ -154,7 +154,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Verkoopkansen <!-- opportunities -->
 1. Open Verkoopkansen op Home en bekijk waar kopers naar zoeken.
-2. Zoek op trefwoord of filter op categorie of district. Kies bij Weergave voor een compacte lijst of een raster.
+2. Zoek op trefwoord of filter op categorie of district. Bij Budget tot zie je hoeveel de koper maximaal wil betalen, als die een budget heeft opgegeven. Kies bij Weergave voor een compacte lijst of een raster.
 3. Heb je wat de koper zoekt? Kies Ik heb het, controleer de gegevens en vul je aanbod aan. Met Bied het aan plaats je de advertentie. De koper ziet die bij Passende advertenties.
 4. Kies Ik heb het niet om de zoekvraag over te slaan. Bij Overgeslagen kun je die met Toon weer terugzetten.
 
@@ -173,7 +173,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Bevestig dat je 18+ bent <!-- adult-confirmation -->
 1. Krijg je Bevestig dat je 18+ bent te zien bij het plaatsen, sturen of handelen? Vink Ik verklaar dat ik 18 jaar of ouder ben aan als dit klopt.
-2. Kies Bevestig 18+. Na Je verklaring is opgeslagen kies je Verder en probeer je de actie opnieuw. Je hoeft geen identiteitsbewijs te uploaden.
+2. Kies Bevestig 18+. Een zoekvraag die je al wilde plaatsen of opnieuw openen gaat daarna automatisch verder. Bij andere acties kies je Verder en probeer je de actie opnieuw. Je hoeft geen identiteitsbewijs te uploaden.
 3. Kies Terug als je de verklaring niet wilt invullen. Je kunt advertenties blijven bekijken. Ben je jonger dan 18? Een ouder of voogd kan via een eigen account handelen.
 
 ## Mijn concepten <!-- drafts -->
@@ -184,7 +184,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 ## Hulp en klachten <!-- support -->
 1. Log in en kies in het menu Profiel voor Hulp en klachten. Kies Nieuw ticket.
 2. Kies Vraag, Verzoek of Klacht, vul Onderwerp en Bericht in en kies Ticket indienen. Laat wachtwoorden en betaalgegevens weg.
-3. Open het ticket hier opnieuw om de status en het antwoord van SukuFeni te zien. Kies Vernieuwen om de nieuwste berichten op te halen.
+3. Open je eigen ticket hier opnieuw om de status en het antwoord van SukuFeni te zien. Alleen jij en beheerders kunnen je ticket lezen. Kies Vernieuwen om de nieuwste berichten op te halen.
 
 ## Ticketgesprek <!-- support-thread -->
 1. Open een ticket en lees het gesprek. Gebruik Oudere berichten als er meer berichten zijn.
@@ -366,15 +366,16 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Plaats een zoekvraag <!-- new-request -->
 1. Vul bij Wat zoek je? een korte omschrijving in. Laat je naam, adres en contactgegevens weg. Gebruik zoekvragen niet voor seksspeeltjes, pornografisch materiaal, wapens, munitie of recreatieve drugs.
-2. Kies Plaats een zoekvraag. Log in als daarom wordt gevraagd en bevestig daarna opnieuw. Je omschrijving blijft staan.
-3. Kies Mijn zoekvragen na het opslaan. Je vraag is 30 dagen zichtbaar bij Verkoopkansen. Matches vind je bij Berichten → Passende advertenties. Bij een foutmelding kun je je omschrijving aanpassen en opnieuw proberen.
+2. Voeg desgewenst een Maximumbudget toe en kies SRD, USD of EUR. Kies Plaats een zoekvraag. Log in als daarom wordt gevraagd en bevestig daarna opnieuw. Je omschrijving blijft staan.
+3. Bevestig dat je 18+ bent als de app daarom vraagt. Na plaatsing opent Mijn zoekvragen automatisch. Bij een foutmelding kun je je omschrijving aanpassen en opnieuw proberen.
 
 ## Mijn zoekvragen <!-- requests -->
-1. Bekijk de status van je zoekvraag. Kies Verleng met 30 dagen als die optie beschikbaar is.
-2. Al geslaagd? Kies Ik heb het gevonden. Feni viert het met je. Wil je stoppen met zoeken? Kies Sluit zoekvraag.
-3. Tik op Plaats een zoekvraag om een nieuwe openbare zoekvraag toe te voegen.
-4. Vink Toon mijn gebruikersnaam aan ingelogde gebruikers aan om je gebruikersnaam bij die zoekvraag te tonen. Vink het uit om je gebruikersnaam daar te verbergen.
-5. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
+1. Bij Actief zie je tot wanneer je vraag voor anderen zichtbaar is bij Verkoopkansen. Met Passende advertenties open je de gevonden advertenties in Berichten.
+2. Is je vraag verlopen? Kies Verleng met 30 dagen om ze weer zichtbaar te maken.
+3. Al geslaagd? Kies Ik heb het gevonden. Per ongeluk op Ik heb het gevonden getikt? Kies Ik zoek dit nog steeds om dezelfde zoekvraag weer zichtbaar te maken. Wil je stoppen met zoeken? Kies Sluit zoekvraag.
+4. Tik op Plaats een zoekvraag om een nieuwe openbare zoekvraag toe te voegen.
+5. Vink Toon mijn gebruikersnaam aan ingelogde gebruikers aan om je gebruikersnaam bij die zoekvraag te tonen. Vink het uit om je gebruikersnaam daar te verbergen.
+6. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
 
 ## Pushmeldingen op dit apparaat <!-- push -->
 1. Kies Berichten, biedingen, deals, beoordelingen en bestellingen, Passende advertenties of Nieuwe verkoopkansen.

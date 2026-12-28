@@ -7,8 +7,10 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Verkoopkansen heeft een eigen pagina, direct bereikbaar vanaf Home.',
-    'Zoek en filter op trefwoord, categorie of district en kies Ik heb het of Ik heb het niet.',
+    'Na je 18+-bevestiging wordt je zoekvraag meteen geplaatst en opent Mijn zoekvragen.',
+    'Kopers kunnen een maximumbudget in SRD, USD of EUR meegeven bij hun zoekvraag.',
+    'Met Ik zoek dit nog steeds maak je een gevonden zoekvraag weer actief.',
+    'In Mijn zoekvragen zie je tot wanneer anderen je actieve zoekvragen vinden bij Verkoopkansen.',
   ],
 };
 

@@ -2,6 +2,7 @@ import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { categories, districts } from '../src/catalog.js';
 import { requireAdult } from './market-rules.js';
 import { prohibitedAdultOfferMessage, prohibitedTradeMessage } from '../src/marketRules.js';
+import { isCurrency } from '../src/currency.js';
 import { currentUser } from './auth.js';
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
@@ -11,7 +12,7 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
   if (request.method !== 'GET' && request.method !== 'POST') return json({ message: 'Ongeldige aanvraag.' }, 405);
   const user = await currentUser(request);
   if (!user) return json({ message: 'Log in om je zoekvragen te beheren.' }, 401);
-  const columns = sql`id, query, district, category, expires_at, show_first_name,
+  const columns = sql`id, query, district, category, expires_at, show_first_name, budget_amount::text AS budget_amount, budget_currency,
     COALESCE(closed_as, CASE WHEN expires_at <= now() THEN 'expired' ELSE 'active' END) AS status`;
 
   if (request.method === 'GET') {
@@ -23,7 +24,7 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
 
   const body = await request.json().catch(() => null);
   const { id, operation } = body ?? {};
-  if (operation === 'create' || operation === 'extend' || (operation === 'visibility' && body.showFirstName === true)) {
+  if (operation === 'create' || operation === 'reopen' || operation === 'extend' || (operation === 'visibility' && body.showFirstName === true)) {
     const gate = await requireAdult(sql, user.id);
     if (gate) return gate;
   }
@@ -35,16 +36,25 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
       typeof category !== 'string' || (category !== '' && !Object.hasOwn(categories, category))) {
       return json({ message: 'Controleer je zoekterm, categorie en district.' }, 400);
     }
+    const budgetAmount = typeof body.budgetAmount === 'string' ? body.budgetAmount.trim().replace(',', '.') : body.budgetAmount;
+    const hasBudget = budgetAmount != null && budgetAmount !== '';
+    if (hasBudget && (typeof budgetAmount !== 'string' || !/^[0-9]{1,9}(?:\.[0-9]{1,2})?$/.test(budgetAmount) ||
+      Number(budgetAmount) <= 0 || !isCurrency(body.budgetCurrency))) {
+      return json({ message: 'Vul een budget groter dan nul in met maximaal twee decimalen en kies SRD, USD of EUR.' }, 400);
+    }
+
     const [check] = await sql`SELECT public.safe_market_query(${query}) AS safe,
       public.market_prohibited_adult_text(${query}) AS prohibited, public.market_prohibited_trade_text(${query}) AS goods`;
     if (check.prohibited) return json({ message: prohibitedAdultOfferMessage }, 422);
     if (check.goods) return json({ message: prohibitedTradeMessage }, 422);
     if (!check.safe) return json({ message: "Laat contactgegevens, links en lange nummers weg. Je zoekvraag is openbaar." }, 400);
     const [saved] = await sql`
-      INSERT INTO public.search_requests (owner_id, query, district, category, show_first_name)
-      VALUES (${user.id}, ${query}, ${district}, ${category}, ${body.showFirstName === true})
+      INSERT INTO public.search_requests (owner_id, query, district, category, show_first_name, budget_amount, budget_currency)
+      VALUES (${user.id}, ${query}, ${district}, ${category}, ${body.showFirstName === true},
+        ${hasBudget ? budgetAmount : null}, ${hasBudget ? body.budgetCurrency : null})
       ON CONFLICT (owner_id, query_key) WHERE closed_as IS NULL
-      DO UPDATE SET query = search_requests.query
+      DO UPDATE SET budget_amount = COALESCE(EXCLUDED.budget_amount, search_requests.budget_amount),
+        budget_currency = COALESCE(EXCLUDED.budget_currency, search_requests.budget_currency)
       RETURNING ${columns}
     `;
     return json(saved);
@@ -57,6 +67,23 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
       RETURNING ${columns}`;
     return changed ? json(changed) : json({message:'Deze zoekvraag is niet meer beschikbaar.'},404);
   }
+  if (operation === 'reopen' && typeof id === 'string' && uuid.test(id)) {
+    try {
+      const [reopened] = await sql`
+        UPDATE public.search_requests SET closed_as = NULL,
+          expires_at = CASE WHEN expires_at <= now() THEN now() + interval '720 hours' ELSE expires_at END
+        WHERE owner_id = ${user.id} AND id = ${id} AND merged_into IS NULL AND public.safe_market_query(query)
+          AND (closed_as = 'fulfilled' OR (closed_as IS NULL AND expires_at > now()))
+        RETURNING ${columns}`;
+      return reopened ? json(reopened) : json({ message: 'Deze zoekvraag kan niet worden heropend.' }, 404);
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === '23505') {
+        return json({ message: 'Je hebt al een zoekvraag met dezelfde zoekterm. Gebruik die bij Mijn zoekvragen.' }, 409);
+      }
+      throw error;
+    }
+  }
+
   if (typeof id !== 'string' || !uuid.test(id) || !['extend', 'fulfilled', 'cancelled'].includes(operation)) {
     return json({ message: 'Ongeldige zoekvraag of actie.' }, 400);
   }

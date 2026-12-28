@@ -277,7 +277,17 @@ textarea {
 
 .request-confirmation {
   display: block;
+  margin-block: .7rem 1rem;
 }
+.request-confirmation p { margin: .3rem 0 0; }
+.request-budget {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(80px, 120px);
+  gap: .55rem;
+  max-width: 28rem;
+  margin: .8rem 0;
+}
+.request-budget label { min-width: 0; }
 
 .match-notice {
   display: flex;

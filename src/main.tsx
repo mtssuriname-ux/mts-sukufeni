@@ -50,7 +50,7 @@ import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, conditions, districts, initialDiscovery, listingStatusLabels, payments, searchPricePattern, serviceCategoryGroups, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
 import { call, errorText, post, type Draft } from './client';
 import { Options, Seller } from './Seller';
-import { MySearchRequests, NewSearchRequest, RequestConfirmation, RequestOffer, type SearchRequest } from './SearchRequests';
+import { MySearchRequests, NewSearchRequest, RequestOffer, type SearchRequest } from './SearchRequests';
 import { Opportunities, type Opportunity } from './Opportunities';
 import { Chat, ChatInbox } from './Chat';
 import { SellerCard, type SellerSummary } from './SellerCard';
@@ -559,8 +559,8 @@ function SavedListings({ userId, trail, onSimilar }: { userId: string; trail: Cr
   </section>;
 }
 
-function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, savedSelection, openRequests, trail, filters = initialDiscovery, preview, previewCollection, mineSelection, openPhotoScan, onSimilar }: {
-  mine?: boolean; mineEdit?: boolean; onDrafts?: () => void; userId?: string; onSignIn?: () => void; savedSelection?: { id: string; kind: SavedKind }; openRequests?: () => void; trail: Crumb[];
+function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, savedSelection, onRequestSaved, trail, filters = initialDiscovery, preview, previewCollection, mineSelection, openPhotoScan, onSimilar }: {
+  mine?: boolean; mineEdit?: boolean; onDrafts?: () => void; userId?: string; onSignIn?: () => void; savedSelection?: { id: string; kind: SavedKind }; onRequestSaved?: (request: SearchRequest) => void; trail: Crumb[];
   onSimilar?: (filters: DiscoveryFilters) => void;
   filters?: DiscoveryFilters; preview?: Listing; previewCollection?: Listing[]; mineSelection?: string; openPhotoScan?: (filters: DiscoveryFilters) => void;
 }) {
@@ -571,7 +571,6 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
   const [priceDraft, setPriceDraft] = useState({ min: filters.minPrice ?? '', max: filters.maxPrice ?? '' });
   const [filterError, setFilterError] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(() => !!filters.category || filters.sort !== 'recent');
-  const [savedRequest, setSavedRequest] = useState<SearchRequest>();
   const [items, setItems] = useState<Listing[] | null>(null);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<Listing | null>(preview ?? null);
@@ -716,7 +715,6 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
     setCursor(null);
     setItems(null);
     setSuggestOpen(false);
-    setSavedRequest(undefined);
     setParams({ ...next, q: next.q.trim().replace(/\s+/g, ' ') });
   }
 
@@ -932,7 +930,6 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
     {!browse && (mine || savedSelection?.kind === 'seller') && <ListView view={view} />}
     {mine && onDrafts && <button className="secondary" type="button" onClick={onDrafts}>Mijn concepten</button>}
     {mine && userId && <SellerSlots key={userId} />}
-    {savedRequest && openRequests && <RequestConfirmation request={savedRequest} openRequests={openRequests} />}
     {browse && <form className="market-search-form" onSubmit={event => { event.preventDefault(); applySearch(); }}>
       <div className="discovery-searchbox" onBlur={event => {
         if (!event.currentTarget.contains(event.relatedTarget)) setSuggestOpen(false);
@@ -1030,8 +1027,8 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
       </div> :
       !items.length ? <div className="empty">
         <p role="status">{mine ? 'Je hebt nog geen advertenties geplaatst.' : 'Geen advertenties gevonden.'}</p>
-        {openRequests && params.q && (!savedRequest || savedRequest.district !== params.district) &&
-          <RequestOffer key={JSON.stringify(params)} scope={searchType === 'services' ? { ...params, category: 'Diensten' } : params} userId={userId} signIn={onSignIn} onSaved={setSavedRequest} />}
+        {onRequestSaved && params.q &&
+          <RequestOffer key={JSON.stringify(params)} scope={searchType === 'services' ? { ...params, category: 'Diensten' } : params} userId={userId} signIn={onSignIn} onSaved={onRequestSaved} />}
         {(params.subcategory || params.serviceGroup) && <button type="button" className="text-button" onClick={() => search({ ...params, subcategory: '', serviceGroup: params.subcategory ? params.serviceGroup ?? '' : '' })}>
           {t(searchType === 'services' ? 'Bekijk alle diensten' : 'Bekijk de hele categorie')}
         </button>}
@@ -1071,6 +1068,10 @@ function readUuid(value?: string | null) {
 }
 
 const onRafflePath = () => location.pathname.replace(/\/$/,'') === rafflePath;
+const pageView = { opportunities: 'opportunities', requests: 'mijn-zoekvragen' } as const;
+function pageFromView(view: string | null) {
+  return view === pageView.requests ? 'requests' : view === pageView.opportunities ? 'opportunities' : undefined;
+}
 const RafflePreview = lazy(() => import('./KerstlotingPreview').then(module => ({default:module.RafflePreview})));
 
 function App({ preview = false, exampleProfile = false }: { preview?: boolean; exampleProfile?: boolean }) {
@@ -1097,9 +1098,10 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   useEffect(() => {
     function readLocation() {
       const name = activePublicProfile();
-      const opportunitiesRoute = new URLSearchParams(location.search).get('view') === 'opportunities';
-      setPage(previous => onRafflePath() ? 'kerstloting' : opportunitiesRoute ? 'opportunities' :
-        previous === 'kerstloting' || previous === 'opportunities' ? 'home' : previous);
+      const route = pageFromView(new URLSearchParams(location.search).get('view'));
+      setPage(previous => onRafflePath() ? 'kerstloting' : route ??
+        (previous === 'kerstloting' || previous === 'opportunities' || previous === 'requests' ? 'home' : previous));
+      setConfirmedRequest(undefined);
       setAuthDialog(false);
       setPublicUsername(name); setProfileListing(undefined); setProfileSignIn(false);
       if (!name) requestAnimationFrame(() => window.scrollTo(0, originScroll.current));
@@ -1120,7 +1122,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   });
   const sharedSelection = useMemo(() => sharedId ? { id: sharedId, kind: 'listing' as const } : undefined, [sharedId]);
   const [sharedRegister, setSharedRegister] = useState(false);
-  const [page, setPage] = useState<Page>(() => pushSettingsEntry ? 'push' : appearanceEntry || officialNameEntry ? 'profile-edit' : exampleProfile || verifyEmailEntry || referralEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'opportunities' ? 'opportunities' : pushView === 'chats' || pushView === 'notifications' || pushView === 'module-notices' ? 'notifications' : pushView === 'orders' ? 'orders' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : adminPushSection ? 'admin-users' : 'home');
+  const [page, setPage] = useState<Page>(() => pushSettingsEntry ? 'push' : appearanceEntry || officialNameEntry ? 'profile-edit' : exampleProfile || verifyEmailEntry || referralEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pageFromView(pushView) ?? (pushView === 'chats' || pushView === 'notifications' || pushView === 'module-notices' ? 'notifications' : pushView === 'orders' ? 'orders' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : adminPushSection ? 'admin-users' : 'home'));
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
@@ -1152,6 +1154,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     });
     return ()=>{void listener.then(handle=>handle.remove())};
   },[]);
+  const [confirmedRequest, setConfirmedRequest] = useState<SearchRequest>();
   const [matchListing, setMatchListing] = useState<{ id: string; kind: 'listing' }>();
   const [profileCatalogKind, setProfileCatalogKind] = useState<CatalogKind>();
   const [posPublishItem, setPosPublishItem] = useState<PosPublishItem>();
@@ -1210,11 +1213,13 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
 
   function go(next: Page, section: AdminSection = 'overview', registrationId?: string) {
     if (next !== raffleReturn.current) raffleReturn.current=undefined;
-    const onOpportunities = new URLSearchParams(location.search).get('view') === 'opportunities';
-    const destination = next === 'kerstloting' ? rafflePath : next === 'opportunities' ? '/?view=opportunities' : '/';
-    if (!publicUsername && (
-      (next === 'kerstloting') !== onRafflePath() || (next === 'opportunities') !== onOpportunities
-    )) history.pushState(null, '', destination);
+    const currentRoute = pageFromView(new URLSearchParams(location.search).get('view'));
+    const routedPage = next === 'requests' || next === 'opportunities' ? next : undefined;
+    const destination = next === 'kerstloting' ? rafflePath : routedPage ? '/?view=' + pageView[routedPage] : '/';
+    if (!publicUsername && ((next === 'kerstloting') !== onRafflePath() || routedPage !== currentRoute)) {
+      history.pushState(null, '', destination);
+    }
+    setConfirmedRequest(undefined);
     if (next === 'admin-users') setAdminEntry(current => ({ section, registrationId: readUuid(registrationId), revision: current.revision + 1 }));
     setProfileRegister(false);
     if (next === 'profile' && page !== 'profile') setProfileCatalogKind(undefined);
@@ -1289,6 +1294,12 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     setHomeListing(undefined);
     setHomeRefresh(value => value + 1);
     requestAnimationFrame(() => window.scrollTo(0, homeScroll.current));
+  }
+
+  function openSavedRequest(request: SearchRequest) {
+    go('requests');
+    setConfirmedRequest(request);
+    if (request.status === 'active') window.dispatchEvent(new Event('baiseri-refresh'));
   }
 
   function openAlerts(tab: typeof alertTabs[number]['id'] = 'chats', thread?: string) {
@@ -1521,7 +1532,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
             <Account rafflePromo={showRafflePromo} startRegister={sharedRegister} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
         {page === 'search' && !sharedId && <>
-          <div hidden={authDialog}><Listings onSimilar={browse} key={JSON.stringify(searchFilters)} filters={searchFilters} userId={user?.id} trail={searchTrail} openRequests={() => go('requests')}
+          <div hidden={authDialog}><Listings onSimilar={browse} key={JSON.stringify(searchFilters)} filters={searchFilters} userId={user?.id} trail={searchTrail} onRequestSaved={openSavedRequest}
             openPhotoScan={filters => { go('photo-scan'); setSearchFilters(filters); }}
             onSignIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(searchTrail)} /><Account rafflePromo={showRafflePromo}
@@ -1530,13 +1541,18 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         {page === 'new-request' && <>
           <div hidden={authDialog}>
             <Breadcrumb trail={requestTrail} />
-            <NewSearchRequest userId={user?.id} openRequests={() => go('requests')}
+            <NewSearchRequest userId={user?.id} onSaved={openSavedRequest}
               signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} />
           </div>
           {authDialog && <><Breadcrumb trail={authTrail(requestTrail)} />
             <Account rafflePromo={showRafflePromo} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
-        {page === 'requests' && user && <><Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Mijn zoekvragen' }]} /><MySearchRequests onCreate={() => go('new-request')} /></>}
+        {page === 'requests' && <>
+          <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Mijn zoekvragen' }]} />
+          {user ? <MySearchRequests key={user.id} confirmed={confirmedRequest} onCreate={() => go('new-request')}
+            openMatches={() => openAlerts('matches')} /> :
+            loaded && <Account rafflePromo={showRafflePromo} onUser={setUser} />}
+        </>}
         {page === 'saved' && user && <SavedListings onSimilar={browse} userId={user.id} trail={[homeCrumb, profileCrumb, { label: 'Favorieten' }]} />}
         {page === 'drafts' && <><Breadcrumb trail={[homeCrumb, ...(user ? [profileCrumb] : []), { label: 'Mijn concepten' }]} />
           <Drafts key={user?.id ?? 'guest'} owner={user?.id ?? 'guest'} open={draft => { go('sell'); setStartingDraft(draft); }} create={() => go('sell')} /></>}

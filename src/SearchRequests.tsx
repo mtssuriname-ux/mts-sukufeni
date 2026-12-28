@@ -1,9 +1,11 @@
 import { prohibitedAdultOfferMessage, prohibitedTradeMessage } from './marketRules';
+import { formatMoney, isCurrency, type Currency } from './currency';
+import { CurrencyChoices } from './Pricing';
 import { ListView, useListView } from './ListView';
 import { EditableCopy } from './SiteCopyEditor';
 import { useT } from './Locale';
 import { say } from './Feni';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { call, errorText, post } from './client';
 
 type Scope = { q: string; district: string; category: string };
@@ -14,6 +16,8 @@ export type SearchRequest = {
   category: string;
   expires_at: string;
   show_first_name: boolean;
+  budget_amount?: string | null;
+  budget_currency?: Currency | null;
   status: 'active' | 'expired' | 'fulfilled' | 'cancelled';
 };
 
@@ -30,7 +34,12 @@ export function RequestOffer({ scope, userId, signIn, onSaved, editable = false 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  const submission = useRef<AbortController | undefined>(undefined);
+  useEffect(() => () => submission.current?.abort(), [userId]);
+
   const [showFirstName,setShowFirstName] = useState(false);
+  const [budgetAmount, setBudgetAmount] = useState('');
+  const [budgetCurrency, setBudgetCurrency] = useState<Currency>('SRD');
   const [draftQuery, setDraftQuery] = useState(scope.q);
   const query = editable ? draftQuery.trim() : scope.q;
   async function save() {
@@ -39,18 +48,23 @@ export function RequestOffer({ scope, userId, signIn, onSaved, editable = false 
       signIn?.();
       return;
     }
+    const controller = new AbortController();
+    submission.current = controller;
     setError('');
     setBusy(true);
     try {
-      onSaved(await call<SearchRequest>('search-requests', post({
-        operation: 'create', showFirstName, query, district: scope.district, category: scope.category,
-      })));
-      say("Zoekvraag bewaard! Ik laat je weten als er een match is.");
+      const saved = await call<SearchRequest>('search-requests', {
+        ...post({ operation: 'create', showFirstName, query, district: scope.district, category: scope.category, budgetAmount, budgetCurrency }),
+        confirmAdult: 'Na je bevestiging plaatsen we deze zoekvraag en openen we Mijn zoekvragen.', signal: controller.signal,
+      });
+      if (!controller.signal.aborted) onSaved(saved);
     } catch (error) {
-      say("Dat is niet gelukt. Bekijk de melding op deze pagina.", "oops");
-      setError(errorText(error));
+      if (!controller.signal.aborted) setError(errorText(error));
     } finally {
-      setBusy(false);
+      if (submission.current === controller) {
+        submission.current = undefined;
+        if (!controller.signal.aborted) setBusy(false);
+      }
     }
   }
 
@@ -59,9 +73,17 @@ export function RequestOffer({ scope, userId, signIn, onSaved, editable = false 
       <input required maxLength={100} value={draftQuery} disabled={busy} onChange={event => setDraftQuery(event.target.value)}
         placeholder="Bijvoorbeeld een laptop of een schilder" />
     </label>}
-    <p>Je zoekvraag is 30 dagen openbaar bij Verkoopkansen. Laat je naam, adres en contactgegevens weg. Bekijk matches bij Berichten.</p>
+    <p>Na plaatsing is je zoekvraag 30 dagen zichtbaar voor anderen bij Verkoopkansen. Laat je naam, adres en contactgegevens weg.</p>
     <small className="field-hint">{prohibitedAdultOfferMessage} {prohibitedTradeMessage}</small>
     {!editable && <p><strong>{scope.q}</strong><br />{scopeLabel(scope.district, scope.category)}</p>}
+    <fieldset className="request-budget">
+      <legend>Maximumbudget (optioneel)</legend>
+      <label>Bedrag<input inputMode="decimal" maxLength={12} pattern="[0-9]{1,9}([.,][0-9]{1,2})?"
+        value={budgetAmount} disabled={busy} onChange={event => setBudgetAmount(event.target.value)} /></label>
+      <label>Valuta<select value={budgetCurrency} disabled={busy} onChange={event => {
+        if (isCurrency(event.target.value)) setBudgetCurrency(event.target.value);
+      }}><CurrencyChoices /></select></label>
+    </fieldset>
     <label className="checkbox"><input type="checkbox" checked={showFirstName} disabled={busy}
       onChange={e=>setShowFirstName(e.target.checked)}/> Toon mijn gebruikersnaam aan ingelogde gebruikers</label>
     <button className={editable ? 'primary' : 'secondary'} type="submit" disabled={busy || !query}>
@@ -71,37 +93,35 @@ export function RequestOffer({ scope, userId, signIn, onSaved, editable = false 
   </form>;
 }
 
-export function RequestConfirmation({ request, openRequests }: {
-  request: SearchRequest; openRequests: () => void;
-}) {
-  const t = useT();
-  return <div className="success request-confirmation">
-    <p role="status">
-      {request.status === 'expired' ? 'Je hebt deze zoekvraag al. Verleng ze bij Mijn zoekvragen.' : 'Zoekvraag opgeslagen.'}
-      <br /><strong>{request.query}</strong><br />{scopeLabel(request.district, request.category)}
-    </p>
-    <button className="secondary" onClick={openRequests}>{t("Mijn zoekvragen")}</button>
+function RequestConfirmation({ request }: { request: SearchRequest }) {
+  return <div className={request.status === 'active' ? 'success request-confirmation' : 'empty request-confirmation'} role="status">
+    <strong>{request.query}</strong>
+    {request.status === 'active' ? <p>Je zoekvraag staat online bij Verkoopkansen en is zichtbaar voor anderen tot {date.format(new Date(request.expires_at))}.</p>
+      : request.status === 'expired' ? <p>Je hebt deze zoekvraag al. Ze is verlopen. Kies hieronder Verleng met 30 dagen om ze weer zichtbaar te maken.</p>
+        : <p>Deze zoekvraag is afgesloten.</p>}
   </div>;
 }
 
-export function NewSearchRequest({ userId, signIn, openRequests }: {
-  userId?: string; signIn: () => void; openRequests: () => void;
+export function NewSearchRequest({ userId, signIn, onSaved }: {
+  userId?: string; signIn: () => void; onSaved: (request: SearchRequest) => void;
 }) {
-  const [saved, setSaved] = useState<SearchRequest>();
   return <section>
     <h1><EditableCopy id="search-request-create" /></h1>
-    {saved ? <RequestConfirmation request={saved} openRequests={openRequests} /> :
-      <RequestOffer editable scope={{ q: '', district: '', category: '' }} userId={userId} signIn={signIn} onSaved={setSaved} />}
+    <RequestOffer editable scope={{ q: '', district: '', category: '' }} userId={userId} signIn={signIn} onSaved={onSaved} />
   </section>;
 }
 
-export function MySearchRequests({ onCreate }: { onCreate: () => void }) {
+export function MySearchRequests({ onCreate, openMatches, confirmed }: {
+  onCreate: () => void; openMatches: () => void; confirmed?: SearchRequest;
+}) {
   const view = useListView('requests');
   const t = useT();
   const [requests, setRequests] = useState<SearchRequest[]>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const updateRequest = useRef<AbortController | undefined>(undefined);
+  useEffect(() => () => updateRequest.current?.abort(), []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -111,48 +131,65 @@ export function MySearchRequests({ onCreate }: { onCreate: () => void }) {
     return () => controller.abort();
   }, [attempt]);
 
-  async function update(id: string, operation: 'extend' | 'fulfilled' | 'cancelled' | 'visibility', showFirstName?: boolean) {
+  async function update(id: string, operation: 'extend' | 'fulfilled' | 'cancelled' | 'visibility' | 'reopen', showFirstName?: boolean) {
+    if (updateRequest.current) return;
+    const controller = new AbortController();
+    updateRequest.current = controller;
     setBusy(true);
     setError('');
     try {
-      const changed = await call<SearchRequest>('search-requests', post({ id, operation, showFirstName }));
+      const changed = await call<SearchRequest>('search-requests', {
+        ...post({ id, operation, showFirstName }), signal: controller.signal,
+        confirmAdult: operation === 'reopen' ? 'Na je bevestiging zetten we deze zoekvraag terug bij Verkoopkansen.' : undefined,
+      });
+      if (controller.signal.aborted) return;
       setRequests(current => current?.map(entry => entry.id === id ? changed : entry));
+      if (operation !== 'visibility') window.dispatchEvent(new Event('baiseri-refresh'));
       if (operation === 'fulfilled') say('Gevonden! 🎉 Fijn dat je hebt gevonden wat je zocht.', 'win');
+      else if (operation === 'reopen') say('Je zoekvraag is weer zichtbaar bij Verkoopkansen.');
       else if (operation === 'visibility') say(changed.show_first_name ? 'Ingelogde gebruikers zien je gebruikersnaam bij deze zoekvraag.' : 'Je gebruikersnaam is verborgen bij deze zoekvraag.');
       else say(operation === 'extend' ? 'Zoekvraag verlengd.' : 'Zoekvraag afgesloten.');
     } catch (error) {
-      say("Dat is niet gelukt. Bekijk de melding op deze pagina.", "oops");
+      if (controller.signal.aborted) return;
       setError(errorText(error));
     } finally {
-      setBusy(false);
+      updateRequest.current = undefined;
+      if (!controller.signal.aborted) setBusy(false);
     }
   }
 
+  const receipt = confirmed && (requests ? requests.find(entry => entry.id === confirmed.id) : confirmed);
+  const entries = requests ?? (confirmed ? [confirmed] : undefined);
   return <section>
     <h1><EditableCopy id="profile-requests" /></h1>
+    {receipt && <RequestConfirmation request={receipt} />}
+    <p>Je eigen zoekvragen vind je hier. Andere gebruikers zien je actieve vragen bij Verkoopkansen.</p>
+    <button className="text-button" type="button" onClick={openMatches}>Passende advertenties</button>
     <ListView view={view} />
-    <p>Passende advertenties verschijnen bij Berichten → Passende advertenties.</p>
     {error && <p className="error" role="alert">{error}</p>}
     {!requests && !error && <p role="status">Zoekvragen laden…</p>}
     {!requests && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>{t("Probeer opnieuw")}</button>}
     {requests?.length === 0 && <p>Je hebt nog geen zoekvragen.</p>}
     {requests && <button className="secondary requests-create" onClick={onCreate}>Plaats een zoekvraag</button>}
-    {!!requests?.length && <ul className="listing-list list-view-collection" data-list-view={view.mode}>{requests.map(entry => <li key={entry.id} className="empty request-entry">
+    {!!entries?.length && <ul className="listing-list list-view-collection" data-list-view={view.mode}>{entries.map(entry => <li key={entry.id} className="empty request-entry">
       <p className="request-by">{entry.status==='active'?'Jij zoekt':'Je zocht'}</p>
       <h2>{entry.query}</h2>
       <p>{scopeLabel(entry.district, entry.category)}</p>
-      <p>{labels[entry.status]}{entry.status === 'active' && ' tot ' + date.format(new Date(entry.expires_at))}</p>
+      {entry.budget_amount != null && isCurrency(entry.budget_currency) && <p>Budget tot <strong>{formatMoney(Number(entry.budget_amount), entry.budget_currency)}</strong></p>}
+      <p><strong>{labels[entry.status]}</strong>{entry.status === 'active' && ' · Openbaar bij Verkoopkansen tot ' + date.format(new Date(entry.expires_at))}</p>
       {(entry.status==='active'||entry.status==='expired') && <label className="checkbox">
-        <input type="checkbox" checked={entry.show_first_name} disabled={busy}
+        <input type="checkbox" checked={entry.show_first_name} disabled={busy || !requests}
           onChange={e=>void update(entry.id,'visibility',e.target.checked)}/> Toon mijn gebruikersnaam aan ingelogde gebruikers
       </label>}
       {entry.status === 'expired' && <>
         <p>Zoek je dit nog?</p>
-        <button className="primary" disabled={busy} onClick={() => void update(entry.id, 'extend')}>Verleng met 30 dagen</button>
+        <button className="primary" disabled={busy || !requests} onClick={() => void update(entry.id, 'extend')}>Verleng met 30 dagen</button>
       </>}
+      {entry.status === 'fulfilled' && <button type="button" className="secondary request-reopen" disabled={busy || !requests}
+        onClick={() => void update(entry.id, 'reopen')}>Ik zoek dit nog steeds</button>}
       {(entry.status === 'active' || entry.status === 'expired') && <div className="listing-actions">
-        <button className="secondary" disabled={busy} onClick={() => void update(entry.id, 'fulfilled')}>Ik heb het gevonden</button>
-        <button className="text-button centered" disabled={busy} onClick={() => void update(entry.id, 'cancelled')}>Sluit zoekvraag</button>
+        <button className="secondary" disabled={busy || !requests} onClick={() => void update(entry.id, 'fulfilled')}>Ik heb het gevonden</button>
+        <button className="text-button centered" disabled={busy || !requests} onClick={() => void update(entry.id, 'cancelled')}>Sluit zoekvraag</button>
       </div>}
     </li>)}</ul>}
   </section>;

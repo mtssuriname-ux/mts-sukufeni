@@ -93,6 +93,9 @@
 .profile-cover-action button { min-height: 44px; font-size: .83rem; padding-inline: .55rem; }
 .profile-cover-action svg { width: 16px; height: 16px; }
 .profile-storefront-identity h1 { margin: 5px 0 2px; font-size: clamp(1.34rem, 6vw, 1.82rem); letter-spacing: -.025em; }
+.owner-storefront .profile-identity-heading { display: flex; align-items: center; gap: .45rem; }
+.profile-identity-heading h1 { min-width: 0; }
+.profile-identity-edit { flex: none; }
 .profile-storefront-identity small, .profile-media-row small { display: block; color: #426052; font-size: .79rem; }
 .profile-storefront-identity p { margin: 7px 0 0; font-size: .9rem; white-space: pre-wrap; }
 .profile-storefront-message { min-height: 48px; font-size: .94rem; margin-top: 12px; }

@@ -198,7 +198,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Kies Ticket sluiten als het verzoek is afgehandeld. Open je een account via Gebruikers, dan toont Bekijk supporttickets alleen de tickets van dat account.
 
 ## Profiel · Mijn overzicht <!-- profile -->
-1. Tik rechtsboven op Profiel en kies Profiel bekijken. Vanuit hetzelfde menu kun je ook Profiel bewerken of Uitloggen kiezen.
+1. Tik rechtsboven op Profiel en kies Profiel bekijken. Tik op het potlood naast je naam om direct Profiel bewerken te openen. In het menu Profiel kun je ook uitloggen.
 2. Kies Openbaar profiel om je pagina te zien zoals bezoekers die zien. De openbare link gebruikt je gebruikersnaam op sukufeni.com.
 3. Tik op Delen en kies Kopieer link of Delen via…. Bevestig eerst je e-mailadres als dat gevraagd wordt.
 4. Kies boven het aanbod voor Meer, rechts van de beschikbare modules. Daar staan Profiel bewerken, Advertentie maken, Modules, Upgraden en je overige instellingen.

@@ -8,6 +8,7 @@ export const appRelease: AppRelease = {
   version,
   changes: [
     'Mijn zoekvragen staat nu bovenaan bij Zoeken en rechtstreeks in het menu Profiel.',
+    'Met het potlood naast je naam open je direct Profiel bewerken.',
   ],
 };
 

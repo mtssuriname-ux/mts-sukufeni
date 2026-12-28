@@ -37,10 +37,32 @@ function Standings({ data }: { data: Campaign }) {
   </ol>;
 }
 
+export function InvitationShareControls({ code }: { code: string }) {
+  const [status, setStatus] = useState('');
+  const [manual, setManual] = useState(false);
+  const link = personalInvitationLink(code);
+  const shareText = 'Meld je aan op SukuFeni met mijn code ' + code +
+    ' en krijg 10 extra advertentieplaatsen zodra je je e-mailadres bevestigt. Via mijn link staat de code al ingevuld.';
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setStatus('Uitnodigingslink gekopieerd.');
+    } catch { setManual(true); }
+  }
+
+  return <>
+    <p>Deel je code of link. Nieuwe gebruikers krijgen 10 extra advertentieplaatsen zodra ze hun e-mailadres bevestigen.</p>
+    <label>Mijn uitnodigingscode<input readOnly value={code} onFocus={event=>event.target.select()} /></label>
+    <button className="secondary referral-share" type="button" onClick={copyLink}><Link2 size={17} aria-hidden /> Kopieer uitnodigingslink</button>
+    <a className="primary referral-share" href={'https://wa.me/?text=' + encodeURIComponent(shareText + '\n' + link)}
+      target="_blank" rel="noopener noreferrer">Deel via WhatsApp</a>
+    {manual && <label>Uitnodigingslink<input readOnly value={link} onFocus={event=>event.target.select()} /></label>}
+    {status && <p role="status">{status}</p>}
+  </>;
+}
+
 export function ReferralPanel({ email, emailVerified }: { email: string; emailVerified: boolean }) {
   const [data,setData]=useState<Campaign>();
-  const [status,setStatus]=useState('');
-  const [manual,setManual]=useState(false);
   const [confirmEmail,setConfirmEmail]=useState(false);
   const [loadError,setLoadError]=useState('');
   useEffect(()=>{
@@ -54,27 +76,9 @@ export function ReferralPanel({ email, emailVerified }: { email: string; emailVe
   },[emailVerified]);
   if (!data) return loadError ? <p role="alert" className="error">{loadError}</p> : <p role="status">Uitnodigingen laden…</p>;
 
-  const link = data.code ? personalInvitationLink(data.code) : '';
-  const shareText = 'Meld je aan op SukuFeni met mijn code ' + data.code +
-    ' en krijg 10 extra advertentieplaatsen zodra je je e-mailadres bevestigt. Via mijn link staat de code al ingevuld.';
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(link);
-      setStatus('Uitnodigingslink gekopieerd.');
-    } catch { setManual(true); }
-  }
-
   return <div className="referral-panel" data-guide="referrals">
     <div className="referral-body">
-      {data.code ? <>
-        <p>Deel je code of link. Nieuwe gebruikers krijgen 10 extra advertentieplaatsen zodra ze hun e-mailadres bevestigen.</p>
-        <label>Mijn uitnodigingscode<input readOnly value={data.code} onFocus={event=>event.target.select()} /></label>
-        <button className="secondary referral-share" type="button" onClick={copyLink}><Link2 size={17} aria-hidden /> Kopieer uitnodigingslink</button>
-        <a className="primary referral-share" href={'https://wa.me/?text=' + encodeURIComponent(shareText + '\n' + link)}
-          target="_blank" rel="noopener noreferrer">Deel via WhatsApp</a>
-        {manual && <label>Uitnodigingslink<input readOnly value={link} onFocus={event=>event.target.select()} /></label>}
-        {status && <p role="status">{status}</p>}
-      </> : !emailVerified && <>
+      {data.code ? <InvitationShareControls code={data.code} /> : !emailVerified && <>
         <p>Bevestig je e-mailadres om je uitnodigingscode en link te krijgen.</p>
         <button className="secondary" type="button" onClick={()=>setConfirmEmail(true)}>Bevestig je e-mailadres</button>
         {confirmEmail && <EmailConfirmation email={email} done={()=>setConfirmEmail(false)} />}

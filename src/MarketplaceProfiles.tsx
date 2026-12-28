@@ -1,5 +1,5 @@
 import { CopyAction, EditableCopy, LayoutHandle, useCopyText } from './SiteCopyEditor';
-import { ListingViewedCount, VisitorCounts, type TrafficTotals } from './VisitorCounts';
+import { ListingViewedCount, StorefrontTraffic, type TrafficTotals } from './VisitorCounts';
 import { useSiteTraffic } from './siteTraffic';
 import { ListView, useListView, type ListViewMode } from './ListView';
 import { useT } from './Locale';
@@ -295,7 +295,6 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
             <SellerProfileActions business={!!business} access={moduleAccess} openModule={setOpenModule} add={ownerCatalog.add} />
             {business && <CopyAction copyId="store-manage-categories" type="button" className="secondary storefront-category-manage"
               onClick={() => setManagingCategories(true)}><EditableCopy id="store-manage-categories" insideAction /></CopyAction>}
-            {header?.shopTraffic && <VisitorCounts scope={business ? "Winkel" : "Openbaar profiel"} traffic={header.shopTraffic} />}
           </div>)}
         </>}
       </div>}
@@ -317,9 +316,10 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
       {confirmEmail && ownsProfile && !emailVerified && accountEmail &&
         <EmailConfirmation email={accountEmail} done={() => { setConfirmEmail(false); setSharing(true); }} />}
       {(sharing || (confirmEmail && emailVerified)) && <ProfileShareDialog username={username} name={name} company={!!business}
-        bio={header.appearance?.bio} revision={header.appearance?.avatar || header.appearance?.cover ? header.appearance.revision : undefined}
+        showInvitation={ownsProfile && emailVerified === true} bio={header.appearance?.bio} revision={header.appearance?.avatar || header.appearance?.cover ? header.appearance.revision : undefined}
         close={() => { setSharing(false); setConfirmEmail(false); }} />}
     </>}
+    {managing && header?.shopTraffic && <StorefrontTraffic business={!!business} traffic={header.shopTraffic} />}
     {header && <><div className="profile-storefront-tabs">
       <MarketplaceTabs value={kind} counts={header.counts} onChange={setKind} />
       <ListView view={catalogView} />

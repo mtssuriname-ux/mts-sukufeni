@@ -1,21 +1,32 @@
 import { Link2, Share2, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { call } from './client';
 import { Guide } from './Guide';
+import { InvitationShareControls } from './ReferralCampaign';
 import { profileShareLink } from './referrals';
 import { profilePreviewImage } from './profileShare';
 
-export function ProfileShareDialog({ username, name, company, bio, revision, close }: {
-  username: string; name: string; company: boolean; bio?: string; revision?: number; close: () => void;
+export function ProfileShareDialog({ username, name, company, bio, revision, showInvitation, close }: {
+  username: string; name: string; company: boolean; bio?: string; revision?: number; showInvitation: boolean; close: () => void;
 }) {
   const title = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [notice, setNotice] = useState('');
+  const [invitation, setInvitation] = useState<{ code?: string }>();
   const link = profileShareLink(username);
   const image = revision === undefined ? '/icons/baiseri-512.png' : profilePreviewImage(username, revision);
   const canShare = typeof navigator.share === 'function';
 
   useEffect(() => { dialog.current?.showModal(); }, []);
+  useEffect(() => {
+    if (!showInvitation) return;
+    const controller = new AbortController();
+    void call<{ code?: string }>('referrals', { signal: controller.signal })
+      .then(data => { if (!controller.signal.aborted) setInvitation(data); })
+      .catch(() => { if (!controller.signal.aborted) setInvitation({}); });
+    return () => controller.abort();
+  }, [showInvitation]);
 
   async function copy() {
     try {
@@ -58,5 +69,10 @@ export function ProfileShareDialog({ username, name, company, bio, revision, clo
         onClick={() => void copy()}><Link2 size={18} aria-hidden />Kopieer link</button>
     </div>
     {notice && <p role="status">{notice}</p>}
+    {showInvitation && <section className="profile-share-invitations" aria-label="Vrienden uitnodigen">
+      <h3>Vrienden uitnodigen</h3>
+      {invitation?.code ? <InvitationShareControls code={invitation.code} /> :
+        <p role="status">{invitation ? 'Uitnodigingscode niet beschikbaar. Open het deelvenster opnieuw om het nog eens te proberen.' : 'Uitnodigingscode laden…'}</p>}
+    </section>}
   </dialog>;
 }

@@ -63,7 +63,7 @@ const targets: Record<string, string[]> = {
   'site-copy': ['', '', '.site-copy-save', '.site-copy-reset', '', ''],
   'site-layout': ['', '.site-layout-sheet input:first-of-type', '.site-layout-sheet .site-copy-save', '.site-layout-sheet .site-copy-reset'],
   'email-confirmation': ['[data-guide="email-confirmation"] strong', '[data-guide="email-confirmation"] .verify-contact button'],
-  referrals: ['[data-guide="referrals"] summary', '.referral-share', '.referral-leaders'],
+  referrals: ['[data-guide="referrals"] input[readonly]', '.referral-share', '.referral-leaders'],
   'referral-admin': ['[data-guide="referral-admin"] summary', '.referral-review', '.referral-finalize'],
   'profile-management': ['.owner-profile-management > button', '.owner-menu-group summary', '.owner-menu-dashboard .open-admin', '.owner-account-group summary'],
   'public-profile': ['.profile-storefront-identity', '.profile-storefront-tabs .market-tabs', '.profile-contact-buttons a', '.profile-share', '.profile-photo-trigger', '.shared-storefront-footer button'],

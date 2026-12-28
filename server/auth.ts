@@ -1,3 +1,5 @@
+import { referralSource } from '../src/referrals.js';
+import { recordInvitation, resolveInvitation } from './invitations.js';
 import { businessError, readBusiness, saveBusiness } from './business-profiles.js';
 import { randomUUID } from 'node:crypto';
 import { claimUsername, releaseUsername, username, usernameError, usernameTaken } from './usernames.js';
@@ -24,6 +26,7 @@ export async function auth(request: Request, action: string) {
   if (method === 'POST') headers.set('content-type', 'application/json');
   let body = method === 'POST' ? await request.text() : undefined;
   let claim: { username: string; token: string; email: string } | undefined;
+  let invitation: Awaited<ReturnType<typeof resolveInvitation>>;
   let business: ReturnType<typeof readBusiness> = null;
   if (action === 'register') {
     const data = body ? await new Response(body).json().catch(() => null) : null;
@@ -33,6 +36,14 @@ export async function auth(request: Request, action: string) {
     if (data.business !== undefined) {
       business = readBusiness(data.business);
       if (!business || !data.username) return Response.json({ message: businessError }, { status: 400 });
+    }
+    const source = referralSource(data.referral);
+    if (data.referral?.kind === 'code' && !source)
+      return Response.json({ message: 'Controleer je uitnodigingscode of laat het veld leeg.' }, { status:400 });
+    if (source) {
+      invitation = await resolveInvitation(neon(process.env.DATABASE_URL!), source);
+      if (!invitation && source.kind === 'code')
+        return Response.json({ message: 'Deze uitnodigingscode is niet beschikbaar. Gebruik een andere code of laat het veld leeg.' }, { status:400 });
     }
     if (data.username !== undefined) {
       const handle = username(data.username);
@@ -84,15 +95,16 @@ export async function auth(request: Request, action: string) {
         FROM neon_auth."user" WHERE id=${user.id}
       `;
       if (action === 'register' && row && !row.blocked) {
-        const attestation = recordAdultAttestation(sql, user.id);
-        if (!claim) await attestation;
+        const onboarding = [recordAdultAttestation(sql, user.id)];
+        if (invitation) onboarding.push(recordInvitation(sql, user.id, invitation));
+        if (!claim) await sql.transaction(onboarding);
         else {
           const assign = sql`
             UPDATE public.market_usernames n SET user_id=u.id,claim_token=NULL,reserved_until=NULL
             FROM neon_auth."user" u WHERE u.id=${user.id} AND lower(u.email)=${claim.email}
               AND n.username=${claim.username} AND n.claim_token=${claim.token}::uuid
           `;
-          await sql.transaction([attestation, assign, ...(business ? [saveBusiness(sql, user.id, business)] : [])]);
+          await sql.transaction([...onboarding, assign, ...(business ? [saveBusiness(sql, user.id, business)] : [])]);
         }
       }
       if (!row || row.blocked) {

@@ -30,7 +30,7 @@ import { alerts } from '../server/alerts.js';
 import { chat } from '../server/chat.js';
 import { profile } from '../server/profile.js';
 import { recordRegistration } from '../server/admin-registrations.js';
-import { recordReferral, referralRequest } from '../server/referrals.js';
+import { referralRequest } from '../server/referrals.js';
 import { flushPush, pushSettings } from '../server/push.js';
 import { neon } from '@neondatabase/serverless';
 import { del, get, put } from '@vercel/blob';
@@ -284,16 +284,12 @@ export default {
       if (action === 'referrals') return await referralRequest(request, url, database());
       if (action === 'slots' || action === 'slot-requests') return await capacity(request, database(), action === 'slot-requests');
       if (action && ['session', 'register', 'login', 'logout'].includes(action)) {
-        const registration = action === 'register' ? request.clone() : undefined;
         const response = await auth(request, action);
         if (action === 'register' && response.ok) {
           try {
             const { user } = await response.clone().json();
             if (typeof user?.id === 'string' && uuid.test(user.id)) {
               const sql = database();
-              const details = await registration?.json().catch(() => null);
-              if (details?.referral) await recordReferral(sql, user.id, details.referral)
-                .catch(() => console.error('Registration referral could not be recorded'));
               const event = await recordRegistration(sql, user.id);
               if (event) flushPush(sql);
             }

@@ -1,35 +1,13 @@
 import { Pool, type NeonQueryFunction, type PoolClient } from '@neondatabase/serverless';
-import { referralCampaign, referralSource } from '../src/referrals.js';
+import { referralCampaign } from '../src/referrals.js';
 import { isRegistrationAdmin } from './admin-registrations.js';
 import { currentUser } from './auth.js';
+import { ownInvitationCode } from './invitations.js';
 
 type Sql = NeonQueryFunction<false, false>;
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const reply = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 const fail = (message: string, status: number) => reply({ message }, status);
-
-export async function recordReferral(sql: Sql, member: string, input: unknown) {
-  const source = referralSource(input);
-  if (!source) return;
-  const listing = source.kind==='listing' ? source.value : null;
-  const profile = source.kind==='profile' ? source.value : null;
-  await sql`WITH owner AS (
-    SELECT owner_id FROM public.listings
-      WHERE id=${listing}::uuid AND status IN ('active','sold') AND NOT is_example
-    UNION ALL
-    SELECT owner_id FROM public.market_public_names WHERE username=${profile}
-  ) INSERT INTO public.market_referrals (campaign, member, inviter, source_kind, registered_at, verified_at, verified_order)
-    SELECT c.code, u.id, inviter.id, ${source.kind}, u."createdAt",
-      CASE WHEN u."emailVerified" THEN greatest(clock_timestamp(), u."createdAt") END,
-      CASE WHEN u."emailVerified" THEN nextval('public.market_referral_verification_order') END
-    FROM public.market_referral_campaigns c JOIN neon_auth."user" u ON u.id=${member}::uuid
-    JOIN owner ON true JOIN neon_auth."user" inviter ON inviter.id::text=owner.owner_id AND inviter."emailVerified"
-    WHERE c.code=${referralCampaign} AND c.approved_at IS NOT NULL AND c.finalized_at IS NULL
-      AND u."createdAt" >= greatest(c.starts_at,c.approved_at) AND u."createdAt" < c.closes_at
-      AND clock_timestamp() < c.closes_at AND u.id<>inviter.id
-      AND NOT EXISTS (SELECT 1 FROM public.market_referral_exclusions e WHERE e.campaign=c.code AND e.account IN (u.id,inviter.id))
-    ON CONFLICT (campaign, member) DO NOTHING`;
-}
 
 export async function verifyReferral(sql: Sql, member: string) {
   await sql`UPDATE public.market_referrals r SET verified_at=greatest(clock_timestamp(),r.registered_at),
@@ -155,13 +133,15 @@ export async function referralRequest(request: Request, url: URL, sql: Sql) {
   }
   if (request.method!=='GET') return fail('Ongeldige aanvraag.',405);
   const [edition]=await campaign(sql);
-  if (!edition || (!admin && edition.status==='draft')) return reply({status:'draft'});
-  const finalized=edition.status==='finalized';
+  if (!edition && admin) return reply({status:'draft'});
+  const finalized=edition?.status==='finalized';
   if (admin) {
     const parsed=Number.parseInt(url.searchParams.get('page')??'',10)||0;
     const [leaders,review]=await Promise.all([standings(sql,finalized,true),adminReview(sql,Math.min(10000,Math.max(0,parsed)))]);
     return reply({...edition,leaders,...review});
   }
+  const code = user.emailVerified ? await ownInvitationCode(sql,user.id) : undefined;
+  if (!edition || edition.status==='draft') return reply({status:'draft',code});
   const [leaders,mine]=await Promise.all([standings(sql,finalized),ownStatus(sql,user.id,finalized)]);
-  return reply({...edition,leaders:leaders.map(({place,total,username,amount})=>({place,total,username,amount})),mine});
+  return reply({...edition,code,leaders:leaders.map(({place,total,username,amount})=>({place,total,username,amount})),mine});
 }

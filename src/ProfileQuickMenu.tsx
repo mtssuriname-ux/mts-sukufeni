@@ -1,12 +1,13 @@
 import { Boxes, ClipboardList, LogOut, MessageCircle, Pencil, ShoppingBag, ShieldCheck, UserRound } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { ProfileAvatar } from './ProfileAppearance';
 import { useT } from './Locale';
 import { CopyAction, EditableCopy } from './SiteCopyEditor';
 
 export type ProfileNotice = { id: string; label: ReactNode; icon: ReactNode; count: number; open: () => void };
 
-export function ProfileQuickMenu({ signedIn, active, notices, signingOut, view, edit, manage, requests, requestsActive, drafts, support, orders, logout }: {
-  signedIn: boolean; active: boolean; notices: ProfileNotice[]; signingOut: boolean;
+export function ProfileQuickMenu({ signedIn, active, avatar, notices, signingOut, view, edit, manage, requests, requestsActive, drafts, support, orders, logout }: {
+  signedIn: boolean; active: boolean; avatar?: string; notices: ProfileNotice[]; signingOut: boolean;
   view: () => void; edit: () => void; manage?: () => void; requests: () => void; requestsActive: boolean; drafts: () => void; support: () => void; orders: () => void; logout: () => void;
 }) {
   const t = useT();
@@ -48,7 +49,8 @@ export function ProfileQuickMenu({ signedIn, active, notices, signingOut, view, 
       aria-current={!signedIn && active ? 'page' : undefined}
       aria-busy={signingOut || undefined} aria-expanded={signedIn ? visible : undefined} aria-controls={signedIn ? id : undefined}
       labelSuffix={signedIn && count ? ', ' + count + (count === 1 ? ' nieuwe melding' : ' nieuwe meldingen') : ''}>
-      <UserRound aria-hidden /><EditableCopy id={copyId} insideAction />
+      <ProfileAvatar src={signedIn ? avatar : undefined} className="top-profile-avatar" fallback={<UserRound aria-hidden />} />
+      <EditableCopy id={copyId} insideAction />
       {signedIn && count > 0 && <b className="profile-count top-profile-count" aria-hidden="true">{count > 99 ? '99+' : count}</b>}
     </CopyAction>
     {signedIn && <div id={id} className="profile-quick-options" hidden={!visible}>

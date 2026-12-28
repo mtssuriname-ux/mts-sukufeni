@@ -10,7 +10,7 @@ import { Options } from './Seller';
 import { AccountType, BusinessFields } from './MarketplaceProfiles';
 import { blankBusiness, type BusinessInfo } from './marketplace';
 
-export type ProfileDetails = { owner_id?: string; admin?: boolean; name: string; username: string; district: string; business?: BusinessInfo | null };
+export type ProfileDetails = { owner_id?: string; admin?: boolean; name: string; username: string; avatar_revision?: number | null; district: string; business?: BusinessInfo | null };
 
 export function ProfileSettings({ profile, email, onSave, startAppearance = false, onAppearanceBack, focusName = false }: {
   focusName?: boolean; startAppearance?: boolean; onAppearanceBack?: () => void;

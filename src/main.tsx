@@ -62,6 +62,7 @@ import { DiscoveryHome, listingPhoto, rememberListing } from './Discovery';
 import { ListingPhoto } from './ListingPhoto';
 import { Notifications } from './Notifications';
 import { ProfileQuickMenu, type ProfileNotice } from './ProfileQuickMenu';
+import { profilePhotoUrl } from './ProfileAppearance';
 import { ProfileSettings, type ProfileDetails } from './ProfileSettings';
 import { disableCurrentPush, PushSettings } from './PushSettings';
 import { registerWebWorker, useOffline } from './offline';
@@ -1209,9 +1210,13 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   useEffect(() => {
     if (!user?.id) return;
     const controller = new AbortController();
-    call<ProfileDetails | null>('profile', { signal: controller.signal })
-      .then(details => { if (!controller.signal.aborted) setProfile(details ?? undefined); })
-      .catch(error => { if (!controller.signal.aborted) setProfileError(errorText(error)); });
+    function loadProfile() {
+      void call<ProfileDetails | null>('profile', { signal: controller.signal })
+        .then(details => { if (!controller.signal.aborted) setProfile(details ?? undefined); })
+        .catch(error => { if (!controller.signal.aborted) setProfileError(errorText(error)); });
+    }
+    loadProfile();
+    window.addEventListener('sukufeni:profile-appearance-saved', loadProfile, { signal: controller.signal });
     return () => controller.abort();
   }, [user?.id, user?.emailVerified]);
 
@@ -1475,7 +1480,8 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         <LanguageSelector />
         <ReleaseNotes showInstalledNotes={loaded && onHome && !showOpportunityWelcome && (!welcomeVisit || !!user)} offline={offline} />
       </>}
-      <ProfileQuickMenu key={user?.id ?? 'guest'} signedIn={!!user} active={page === 'profile' && !publicUsername}
+      <ProfileQuickMenu avatar={user && profile?.username && profile.avatar_revision != null
+        ? profilePhotoUrl(profile.username, 'avatar', profile.avatar_revision) : undefined} key={user?.id ?? 'guest'} signedIn={!!user} active={page === 'profile' && !publicUsername}
         notices={profileNotices} signingOut={signingOut} view={() => go('profile')} edit={() => go('profile-edit')} manage={canManage ? () => go('admin-users') : undefined}
         requests={() => go('requests')} requestsActive={page === 'requests' && !publicUsername} drafts={() => go('drafts')} support={() => go('support')} orders={() => go('orders')} logout={() => void logout()} />
       </div>

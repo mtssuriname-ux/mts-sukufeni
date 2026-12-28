@@ -22,7 +22,7 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
     const unreadOnly = url.searchParams.get('unread') === '1';
     return json(await sql`
       SELECT c.id, coalesce(l.title,r.query) AS title, latest.created_at,
-        partner.username AS partner,
+        partner.username AS partner, CASE WHEN appearance.avatar_path IS NOT NULL THEN appearance.revision END AS avatar_revision,
         left(latest.body, 180) AS preview, latest.sender_id = ${user.id} AS latest_mine,
         left(found.body, 180) AS search_preview, found.sender_id = ${user.id} AS search_mine,
         unread.count AS unread_count, unread.count > 0 AS unread, unread.offer AS unread_offer
@@ -32,6 +32,7 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
       LEFT JOIN public.market_public_names partner
         ON partner.owner_id = CASE WHEN c.buyer_id = ${user.id} THEN c.seller_id
           WHEN r.id IS NULL OR r.show_first_name THEN c.buyer_id END
+      LEFT JOIN public.market_profile_appearance appearance ON appearance.user_id::text=partner.owner_id
       JOIN LATERAL (
         SELECT id, created_at, body, sender_id FROM public.listing_messages
         WHERE conversation_id = c.id ORDER BY created_at DESC, id DESC LIMIT 1

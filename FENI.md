@@ -156,8 +156,13 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 ## Verkoopkansen <!-- opportunities -->
 1. Open Verkoopkansen op Home en bekijk waar kopers naar zoeken.
 2. Zoek op trefwoord of filter op categorie of district. Bij Budget tot zie je hoeveel de koper maximaal wil betalen, als die een budget heeft opgegeven. Kies bij Weergave voor een compacte lijst of een raster.
-3. Heb je wat de koper zoekt? Kies Ik heb het, controleer de gegevens en vul je aanbod aan. Met Bied het aan plaats je de advertentie. De koper ziet die bij Passende advertenties.
+3. Kies Stuur bericht om de zoeker privé te spreken. Wil je direct een advertentie koppelen? Kies Ik heb het, controleer de gegevens en vul je aanbod aan. Met Bied het aan plaats je de advertentie. De koper ziet die bij Passende advertenties.
 4. Kies Ik heb het niet om de zoekvraag over te slaan. Bij Overgeslagen kun je die met Toon weer terugzetten.
+
+## Welkomstmelding · Verkoopkansen <!-- opportunity-welcome -->
+1. Tik op de uitgelichte zoekvraag om die te openen. Kies daar Stuur bericht om na het inloggen met de zoeker te praten. Als SukuFeni om een 18+-bevestiging vraagt, kun je daarmee het versturen afronden.
+2. Kies Bekijk verkoopkansen voor alle beschikbare zoekvragen.
+3. Kies Nu niet om verder te gaan op Home. De melding verschijnt hoogstens één keer per browsersessie als er een geschikte zoekvraag is. Verkoopkansen blijft bereikbaar op Home.
 
 ## Inloggen <!-- login -->
 1. Vul je e-mailadres en wachtwoord in. Tik op Log in.
@@ -174,7 +179,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Bevestig dat je 18+ bent <!-- adult-confirmation -->
 1. Krijg je Bevestig dat je 18+ bent te zien bij het plaatsen, sturen of handelen? Vink Ik verklaar dat ik 18 jaar of ouder ben aan als dit klopt.
-2. Kies Bevestig 18+. Een zoekvraag die je al wilde plaatsen of opnieuw openen gaat daarna automatisch verder. Bij andere acties kies je Verder en probeer je de actie opnieuw. Je hoeft geen identiteitsbewijs te uploaden.
+2. Kies Bevestig 18+. Een zoekvraag die je al wilde plaatsen of opnieuw openen, of een bericht aan een zoeker dat je al wilde sturen, gaat daarna automatisch verder. Bij andere acties kies je Verder en probeer je de actie opnieuw. Je hoeft geen identiteitsbewijs te uploaden.
 3. Kies Terug als je de verklaring niet wilt invullen. Je kunt advertenties blijven bekijken. Ben je jonger dan 18? Een ouder of voogd kan via een eigen account handelen.
 
 ## Mijn concepten <!-- drafts -->

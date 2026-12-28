@@ -58,14 +58,15 @@ export async function alerts(request:Request,sql:NeonQueryFunction<false,false>,
         FROM events ORDER BY tab,created_at DESC,id DESC
     )
     SELECT a.*,
-      sender.username AS sender_name,
-      coalesce(l.title,matched.title,opportunity.query) AS subject,
+      CASE WHEN subject_request.id IS NULL OR m.sender_id<>c.buyer_id OR subject_request.show_first_name THEN sender.username END AS sender_name,
+      coalesce(l.title,subject_request.query,matched.title,opportunity.query) AS subject,
       CASE WHEN a.kind='message' THEN left(m.body,180) END AS excerpt
     FROM latest a
     LEFT JOIN public.listing_messages m ON ${preview} AND a.tab='chats' AND m.id=a.id
     LEFT JOIN public.market_public_names sender ON sender.owner_id=m.sender_id
     LEFT JOIN public.listing_conversations c ON c.id=a.thread AND ${preview}
     LEFT JOIN public.listings l ON l.id=c.listing_id
+    LEFT JOIN public.search_requests subject_request ON subject_request.id=c.request_id
     LEFT JOIN public.search_match_notifications n ON ${preview} AND a.tab='matches' AND n.id=a.id
     LEFT JOIN public.listings matched ON matched.id=n.listing_id
     LEFT JOIN public.search_requests opportunity ON ${preview} AND a.tab='opportunities' AND opportunity.id=a.id`;

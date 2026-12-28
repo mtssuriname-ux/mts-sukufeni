@@ -47,3 +47,6 @@
   .opportunity-hero-icon, .opportunity-card-icon { width: 35px; height: 35px; }
   .opportunity-tabs button { padding-inline: .5rem; }
 }
+.opportunity-page .opportunity-featured { outline: 2px solid #b68e2b; outline-offset: 2px; scroll-margin: 1rem; }
+.opportunity-actions .opportunity-message { display: inline-flex; align-items: center; gap: .33rem; }
+.opportunity-message svg { width: 16px; height: 16px; flex: none; }

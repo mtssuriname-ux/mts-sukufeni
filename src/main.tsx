@@ -51,6 +51,7 @@ import { categories, conditions, districts, initialDiscovery, listingStatusLabel
 import { call, errorText, post, type Draft } from './client';
 import { Options, Seller } from './Seller';
 import { MySearchRequests, NewSearchRequest, RequestOffer, type SearchRequest } from './SearchRequests';
+import { OpportunityWelcome, shouldShowOpportunityWelcome } from './OpportunityWelcome';
 import { Opportunities, type Opportunity } from './Opportunities';
 import { Chat, ChatInbox } from './Chat';
 import { SellerCard, type SellerSummary } from './SellerCard';
@@ -1107,6 +1108,8 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
       setPage(previous => onRafflePath() ? 'kerstloting' : route ??
         (previous === 'kerstloting' || previous === 'opportunities' || previous === 'requests' ? 'home' : previous));
       setConfirmedRequest(undefined);
+      setFeaturedOpportunity(route === 'opportunities' ? readUuid(new URLSearchParams(location.search).get('request')) : undefined);
+      setRequestConversation(undefined);
       setAuthDialog(false);
       setPublicUsername(name); setProfileListing(undefined); setProfileSignIn(false);
       if (!name) requestAnimationFrame(() => window.scrollTo(0, originScroll.current));
@@ -1135,6 +1138,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const [guestConfirmed, setGuestConfirmed] = useState(false);
   const [welcomeVisit] = useState(() => !preview && shouldOfferAccountWelcome());
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
+  const [opportunityWelcomeSeen, setOpportunityWelcomeSeen] = useState(() => !shouldShowOpportunityWelcome());
   const [offerRafflePoster, setOfferRafflePoster] = useState(shouldOfferRafflePoster);
   const [profileRegister, setProfileRegister] = useState(false);
   const [authDialog, setAuthDialog] = useState(false);
@@ -1166,6 +1170,9 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const [profileSellKind, setProfileSellKind] = useState<CatalogKind>();
   const [startingDraft, setStartingDraft] = useState<Draft>();
   const [mineEdit, setMineEdit] = useState(false);
+  const [featuredOpportunity, setFeaturedOpportunity] = useState(() =>
+    pushView === 'opportunities' ? readUuid(new URLSearchParams(location.search).get('request')) : undefined);
+  const [requestConversation, setRequestConversation] = useState<string>();
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity>();
   const [photoOffer,setPhotoOffer] = useState<PhotoOffer>();
   const [alertTab, setAlertTab] = useState<typeof alertTabs[number]['id']>(
@@ -1259,6 +1266,8 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     }
     setConversation(undefined);
     setSelectedOpportunity(undefined);
+    setFeaturedOpportunity(undefined);
+    setRequestConversation(undefined);
     setMatchListing(undefined);
     setAuthDialog(false);
     window.scrollTo(0, 0);
@@ -1312,6 +1321,25 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     setAlertTab(tab);
     go('notifications');
     if (tab === 'chats') setConversation(readUuid(thread));
+  }
+
+  function openWelcomeOpportunities(featured?: string) {
+    setOpportunityWelcomeSeen(true);
+    openAlerts('opportunities');
+    if (!featured) return;
+    const url = new URL(location.href);
+    url.searchParams.set('request', featured);
+    history.replaceState(null, '', url);
+    setFeaturedOpportunity(featured);
+  }
+
+  function openRequestConversation(id: string) {
+    setRequestConversation(id);
+    if (!user) {
+      setAuthDialog(true);
+      window.scrollTo(0, 0);
+      requestAnimationFrame(() => main.current?.focus());
+    }
   }
 
   async function logout() {
@@ -1385,6 +1413,8 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const guestOnHome = loaded && guestConfirmed && !offline && !user && onHome;
   const showRafflePoster = guestOnHome && raffleStatus === 'open' && offerRafflePoster;
   const showAccountWelcome = guestOnHome && !showRafflePoster && welcomeVisit && !welcomeDismissed;
+  const showOpportunityWelcome = !preview && loaded && !offline && onHome && !opportunityWelcomeSeen &&
+    !showRafflePoster && !showAccountWelcome && (!!user || guestConfirmed);
   useSiteTraffic(preview || android || page === 'kerstloting-beheer' || page === 'admin-users' || page === 'moderation' || sharedId || homeListing || profileListing ? null :
     publicUsername ? 'public-profile:' + publicUsername : page);
   const compactMarketplace = !!publicUsername || page === 'kerstloting' || page === 'kerstloting-beheer' || (page === 'search' && !sharedId) || page === 'sell' || page === 'profile' || page === 'admin-users';
@@ -1595,10 +1625,12 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         {page === 'opportunities' && <>
           <div hidden={authDialog}>
             <Breadcrumb trail={[homeCrumb, { label: 'Verkoopkansen' }]} />
-            <Opportunities signedIn={!!user} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }}
+            <Opportunities featured={featuredOpportunity} message={openRequestConversation} signedIn={!!user} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }}
               respond={item => { go('sell'); setSelectedOpportunity(item); }} />
             {user && <CopyAction copyId="messages-configure-push" className="text-button" onClick={() => go('push')}><EditableCopy id="messages-configure-push" insideAction /></CopyAction>}
           </div>
+          {user && requestConversation && !authDialog && <Chat key={requestConversation + user.id} requestId={requestConversation}
+            onClose={() => setRequestConversation(undefined)} />}
           {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: 'Verkoopkansen' }])} />
             <Account rafflePromo={showRafflePromo} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
@@ -1681,6 +1713,8 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
       if (action === 'open') go('kerstloting');
     }} />}
     {showAccountWelcome && <AccountWelcome onDone={finishAccountWelcome} />}
+    {showOpportunityWelcome &&
+      <OpportunityWelcome onShown={() => setOpportunityWelcomeSeen(true)} onOpen={openWelcomeOpportunities} />}
     {user && !preview && <><AdultConfirmation key={user.id} /><FeniIntro key={user.id} owner={user.id}/></>}
     {!publicUsername && <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, copyId, Icon }) => <CopyAction key={page} copyId={copyId} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
       <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge((counts.chats ?? 0) + (counts['module-notices'] ?? 0) + (counts.raffle ?? 0))}</span><EditableCopy id={copyId} insideAction />

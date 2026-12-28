@@ -7,8 +7,8 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Mijn zoekvragen staat nu bovenaan bij Zoeken en rechtstreeks in het menu Profiel.',
-    'Met het potlood naast je naam open je direct Profiel bewerken.',
+    'Op Home zie je bij je eerste bezoek aan de browsersessie een uitgelichte verkoopkans als er zoekvragen beschikbaar zijn.',
+    'Via Stuur bericht bij een zoekvraag kun je de zoeker rechtstreeks spreken. Het gesprek staat bij Berichten.',
   ],
 };
 

@@ -15,19 +15,23 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
   const id = url.searchParams.get('id');
 
   const listingId = url.searchParams.get('listingId');
+  const requestId = url.searchParams.get('requestId');
 
-  if (request.method === 'GET' && id === null && listingId === null) {
+  if (request.method === 'GET' && id === null && listingId === null && requestId === null) {
     const term = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
     const unreadOnly = url.searchParams.get('unread') === '1';
     return json(await sql`
-      SELECT c.id, l.title, latest.created_at, partner.username AS partner,
+      SELECT c.id, coalesce(l.title,r.query) AS title, latest.created_at,
+        partner.username AS partner,
         left(latest.body, 180) AS preview, latest.sender_id = ${user.id} AS latest_mine,
         left(found.body, 180) AS search_preview, found.sender_id = ${user.id} AS search_mine,
         unread.count AS unread_count, unread.count > 0 AS unread, unread.offer AS unread_offer
       FROM public.listing_conversations c
-      JOIN public.listings l ON l.id = c.listing_id
+      LEFT JOIN public.listings l ON l.id = c.listing_id
+      LEFT JOIN public.search_requests r ON r.id = c.request_id
       LEFT JOIN public.market_public_names partner
-        ON partner.owner_id = CASE WHEN c.buyer_id = ${user.id} THEN c.seller_id ELSE c.buyer_id END
+        ON partner.owner_id = CASE WHEN c.buyer_id = ${user.id} THEN c.seller_id
+          WHEN r.id IS NULL OR r.show_first_name THEN c.buyer_id END
       JOIN LATERAL (
         SELECT id, created_at, body, sender_id FROM public.listing_messages
         WHERE conversation_id = c.id ORDER BY created_at DESC, id DESC LIMIT 1
@@ -45,16 +49,16 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
       WHERE ${user.id} IN (c.buyer_id, c.seller_id)
         AND (NOT ${unreadOnly} OR unread.count > 0)
         AND (${term} = '' OR found.id IS NOT NULL
-          OR strpos(lower(l.title), lower(${term})) > 0
+          OR strpos(lower(coalesce(l.title,r.query)), lower(${term})) > 0
           OR strpos(lower(coalesce(partner.username,'')), lower(${term})) > 0)
       ORDER BY latest.created_at DESC, c.id DESC LIMIT 100
     `);
   }
 
   if (request.method === 'GET') {
-    if (!isId(id) && !isId(listingId)) return missing();
+    if (!isId(id) && !isId(listingId) && !isId(requestId)) return missing();
     const [thread] = await sql`
-      SELECT c.id, l.title, l.status, c.buyer_id = ${user.id} AS buyer,
+      SELECT c.id, coalesce(l.title,rq.query) AS title, coalesce(l.status,'request') AS status, c.buyer_id = ${user.id} AS buyer,
         public.market_chat_blocked(c.buyer_id, c.seller_id) AS blocked,
         EXISTS (SELECT 1 FROM public.market_blocks b WHERE b.blocker_id = ${user.id}
           AND b.blocked_id = CASE WHEN c.buyer_id = ${user.id} THEN c.seller_id ELSE c.buyer_id END) AS blocked_by_me,
@@ -68,7 +72,8 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
           CASE WHEN c.buyer_id=${user.id} THEN c.seller_id ELSE c.buyer_id END
           AND r.seller_review=(c.buyer_id=${user.id})) AS partner_rating,
         (SELECT username FROM public.market_public_names
-          WHERE owner_id=CASE WHEN c.buyer_id=${user.id} THEN c.seller_id ELSE c.buyer_id END) AS partner,
+          WHERE owner_id=CASE WHEN c.buyer_id=${user.id} THEN c.seller_id
+            WHEN rq.id IS NULL OR rq.show_first_name THEN c.buyer_id END) AS partner,
         EXISTS (
           SELECT 1 FROM public.listing_conversations other
           JOIN public.listing_messages agreement ON agreement.conversation_id = other.id
@@ -85,12 +90,22 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
           ORDER BY (offer_status IS NOT DISTINCT FROM 'pending') DESC, created_at DESC, id DESC LIMIT 100
         ) m
       ), '[]'::json) AS messages
-      FROM public.listing_conversations c JOIN public.listings l ON l.id = c.listing_id
+      FROM public.listing_conversations c LEFT JOIN public.listings l ON l.id = c.listing_id
+      LEFT JOIN public.search_requests rq ON rq.id=c.request_id
       LEFT JOIN public.market_deals d ON d.listing_id=l.id
-      WHERE (c.id = ${id} OR (c.listing_id = ${listingId} AND c.buyer_id = ${user.id}))
+      WHERE (c.id = ${id} OR (c.listing_id = ${listingId} AND c.buyer_id = ${user.id})
+        OR (c.request_id = ${requestId} AND c.seller_id = ${user.id}))
         AND ${user.id} IN (c.buyer_id, c.seller_id)
     `;
     if (thread) return json(thread);
+    if (isId(requestId)) {
+      const [opportunity] = await sql`
+        SELECT r.query AS title, CASE WHEN r.show_first_name THEN n.username END AS partner
+        FROM public.search_requests r LEFT JOIN public.market_public_names n ON n.owner_id=r.owner_id
+        WHERE r.id=${requestId} AND r.owner_id<>${user.id} AND r.closed_as IS NULL AND r.expires_at>now()
+          AND public.safe_market_query(r.query) AND NOT public.market_chat_blocked(r.owner_id,${user.id})`;
+      return opportunity ? json({ ...opportunity, id: null, status: 'request', buyer: false, messages: [] }) : missing();
+    }
     if (!isId(listingId)) return missing();
     const [listing] = await sql`
       SELECT l.title, l.status, public.market_chat_blocked(l.owner_id, ${user.id}) AS blocked, EXISTS (
@@ -201,11 +216,19 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
     return json({ message: 'Schrijf een bericht van maximaal 2000 tekens.' }, 400);
   }
   const messageId = input.messageId;
-  if (id === null && !isId(input.listingId)) return missing();
+  if (id === null && !isId(input.listingId) && !isId(input.requestId)) return missing();
   if (id !== null && !isId(id)) return missing();
 
-  const thread = id === null
+  const thread = id === null && isId(input.requestId)
     ? sql`
+      INSERT INTO public.listing_conversations (request_id, buyer_id, seller_id)
+      SELECT r.id, r.owner_id, ${user.id} FROM public.search_requests r
+      WHERE r.id=${input.requestId} AND r.owner_id<>${user.id} AND r.closed_as IS NULL AND r.expires_at>now()
+        AND public.safe_market_query(r.query) AND NOT public.market_chat_blocked(r.owner_id,${user.id})
+      ON CONFLICT (request_id, seller_id) DO UPDATE SET seller_id = EXCLUDED.seller_id
+      RETURNING id
+    `
+    : id === null ? sql`
       INSERT INTO public.listing_conversations (listing_id, buyer_id, seller_id)
       SELECT id, ${user.id}, owner_id FROM public.listings
       WHERE id = ${input.listingId} AND owner_id <> ${user.id} AND status = 'active' AND NOT is_example
@@ -213,8 +236,9 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
       RETURNING id
     `
     : sql`
-      SELECT c.id FROM public.listing_conversations c JOIN public.listings l ON l.id = c.listing_id
-      WHERE c.id = ${id} AND ${user.id} IN (c.buyer_id, c.seller_id) AND l.status <> 'removed'
+      SELECT c.id FROM public.listing_conversations c LEFT JOIN public.listings l ON l.id = c.listing_id
+      WHERE c.id = ${id} AND ${user.id} IN (c.buyer_id, c.seller_id)
+        AND (c.request_id IS NOT NULL OR l.status <> 'removed')
     `;
   const [saved] = await sql`
     WITH thread AS (${thread})

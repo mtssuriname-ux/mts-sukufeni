@@ -44,8 +44,8 @@ const offerLabels: Record<OfferStatus, string> = {
 const formatAmount = new Intl.NumberFormat('nl-SR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 
-export function Chat({ conversationId, listingId, startOffer = false, sellerName, onClose }: {
-  conversationId?: string; listingId?: string; startOffer?: boolean; sellerName?: string; onClose: () => void;
+export function Chat({ conversationId, listingId, requestId, startOffer = false, sellerName, onClose }: {
+  conversationId?: string; listingId?: string; requestId?: string; startOffer?: boolean; sellerName?: string; onClose: () => void;
 }) {
   const t = useT();
   const { priceText } = useListingPrices();
@@ -90,10 +90,13 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
     return () => dialog.close();
   }, []);
   const id = thread?.id ?? conversationId;
+  const requestChat = !!requestId || thread?.status === 'request';
+  const pendingMessage = useRef<AbortController | undefined>(undefined);
+  useEffect(() => () => pendingMessage.current?.abort(), []);
 
   useEffect(() => {
     const controller = new AbortController();
-    const params: Record<string, string> = id ? { id } : { listingId: listingId! };
+    const params: Record<string, string> = id ? { id } : requestId ? { requestId } : { listingId: listingId! };
     let timer: ReturnType<typeof setTimeout>;
     async function load() {
       try {
@@ -114,7 +117,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
     }
     void load();
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [id, listingId, refresh]);
+  }, [id, listingId, requestId, refresh]);
 
   const previousDeal = useRef<Thread['deal']>(undefined);
   useEffect(()=>{
@@ -138,8 +141,15 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
     retry.current = { key, id: messageId };
     setSendError('');
     setSending(true);
+    const controller = new AbortController();
+    pendingMessage.current = controller;
     try {
-      const result = await call<{ id: string }>('chat', post({ listingId, body: text, messageId, attachmentListingId: attachment?.id }), id ? { id } : {});
+      const result = await call<{ id: string }>('chat', {
+        ...post({ listingId, requestId, body: text, messageId, attachmentListingId: attachment?.id }),
+        signal: controller.signal,
+        confirmAdult: requestChat ? 'Na je bevestiging versturen we je bericht.' : undefined,
+      }, id ? { id } : {});
+      if (controller.signal.aborted) return;
       setThread(current => current && { ...current, id: result.id });
       followLatest.current = true;
       setBody('');
@@ -151,7 +161,8 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
       say('Dat is niet gelukt. Controleer de melding in je gesprek.', 'oops');
       setSendError(errorText(error));
     } finally {
-      setSending(false);
+      pendingMessage.current = undefined;
+      if (!controller.signal.aborted) setSending(false);
     }
   }
 
@@ -196,7 +207,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
   }
 
   const openOffer = thread?.messages.find(message => message.offer_status === 'pending');
-  const canNegotiate = thread?.status === 'active' && !thread.agreed;
+  const canNegotiate = !requestChat && thread?.status === 'active' && !thread.agreed;
   const canStartOffer = canNegotiate && thread?.buyer && !openOffer;
   const counterTarget = offerDraft?.prior;
   const canSubmitOffer = counterTarget
@@ -303,7 +314,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
         </> : <strong>Wachten op bevestiging van de koper</strong>}
         <button className="text-button" disabled={sending} onClick={()=>deal('cancel')}>{thread.buyer?'Verkoop ging niet door':'Aanvraag intrekken'}</button>
       </div>}
-      {id && !thread.buyer && !thread.blocked && !thread.deal && (!thread.agreed || thread.own_offer) && thread.status!=='removed' &&
+      {id && !requestChat && !thread.buyer && !thread.blocked && !thread.deal && (!thread.agreed || thread.own_offer) && thread.status!=='removed' &&
         (confirming ? <div className="deal-note">
           <strong>Verkocht aan {thread.partner || 'deze koper'}?</strong>
           <small>Bevestig alleen na betaling en overdracht. De advertentie gaat uit de verkoop.</small>

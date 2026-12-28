@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Profielfoto’s verschijnen nu in de profielknop, in Gesprekken en bij zoekers die hun gebruikersnaam delen.',
+    'Deel je persoonlijke code of link bij Mijn uitnodigingen. Nieuwe gebruikers krijgen 10 extra advertentieplaatsen zodra ze hun e-mailadres bevestigen.',
   ],
 };
 

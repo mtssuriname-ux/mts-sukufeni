@@ -28,7 +28,7 @@ import { PhotoScan } from './PhotoScan';
 import type { PhotoOffer } from './photo-market';
 import { AdminDashboard, ProfileOverview, type AdminSection } from './AccountDashboards';
 import { listingShareLink } from './listingLink';
-import { clearReferral, pendingReferral, rememberReferral } from './referrals';
+import { clearReferral, invitationCodePattern, pendingReferral, rememberReferral, sharedReferral } from './referrals';
 import { ReferralAdmin, ReferralPanel } from './ReferralCampaign';
 import { MarketplaceStats } from './MarketplaceStats';
 import { ReleaseNotes } from './ReleaseNotes';
@@ -71,7 +71,7 @@ import './marketplace.css';
 import './interaction.css';
 
 type User = { id: string; name: string; email: string; emailVerified?: boolean };
-type Page = 'home' | 'search' | 'opportunities' | 'notifications' | 'profile' | 'sell' | 'mine' | 'drafts' | 'support' | 'orders' | 'saved' | 'requests' | 'new-request' | 'profile-edit' | 'push' | 'moderation' | 'admin-users' | 'photo-scan' | 'kerstloting' | 'kerstloting-beheer';
+type Page = 'home' | 'search' | 'opportunities' | 'referrals' | 'notifications' | 'profile' | 'sell' | 'mine' | 'drafts' | 'support' | 'orders' | 'saved' | 'requests' | 'new-request' | 'profile-edit' | 'push' | 'moderation' | 'admin-users' | 'photo-scan' | 'kerstloting' | 'kerstloting-beheer';
 const tabs = [
   { page: 'home', copyId: 'nav-home', Icon: Home },
   { page: 'search', copyId: 'nav-search', Icon: Search },
@@ -177,6 +177,8 @@ function Account({ onUser, startRegister = false, rafflePromo }: {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [registerStep, setRegisterStep] = useState(1);
+  const [automaticReferral] = useState(() => sharedReferral(new URL(location.href)) ?? pendingReferral());
+  const [invitationCode, setInvitationCode] = useState(automaticReferral?.kind === 'code' ? automaticReferral.value : '');
   const [businessAccount, setBusinessAccount] = useState(false);
   const [business, setBusiness] = useState(blankBusiness);
   const [confirmed, setConfirmed] = useState(false);
@@ -213,7 +215,9 @@ function Account({ onUser, startRegister = false, rafflePromo }: {
     setBusy(true);
     try {
       if (register) {
-        await call('register', post({ ...account, adult: form.get('adult') === 'on', referral: pendingReferral(), ...(businessAccount && { business: { ...business, enable_whatsapp: !!business.whatsapp_enabled, confirmed } }) }));
+        const code = invitationCode.trim();
+        const referral = code ? { kind: 'code', value: code } : automaticReferral?.kind === 'code' ? undefined : automaticReferral;
+        await call('register', post({ ...account, adult: form.get('adult') === 'on', referral, ...(businessAccount && { business: { ...business, enable_whatsapp: !!business.whatsapp_enabled, confirmed } }) }));
         clearReferral();
         window.dispatchEvent(new Event('sukufeni:account-registered'));
       }
@@ -257,6 +261,12 @@ function Account({ onUser, startRegister = false, rafflePromo }: {
       {register && registerStep === 1 && <AccountType business={businessAccount} onChange={setBusinessAccount} />}
       {register && registerStep === 2 && <>
         {businessAccount && <BusinessFields value={business} onChange={setBusiness} confirmed={confirmed} onConfirm={setConfirmed} />}
+        <label>{t('Uitnodigingscode (optioneel)')}
+          <input name="invitation-code" autoCapitalize="characters" spellCheck={false} autoComplete="off"
+            maxLength={12} pattern={invitationCodePattern} value={invitationCode}
+            onChange={event => setInvitationCode(event.target.value.toUpperCase())} />
+          <small className="field-hint">{t('Met een geldige code krijg je 10 extra advertentieplaatsen zodra je je e-mailadres bevestigt.')}</small>
+        </label>
         <label className="checkbox market-confirm"><input name="adult" required type="checkbox" />{adultStatement}</label>
         <label className="checkbox market-confirm"><input required type="checkbox" />Ik ga akkoord met de gebruiksvoorwaarden en heb de privacyinformatie gelezen.</label>
       </>}
@@ -1076,9 +1086,9 @@ function readUuid(value?: string | null) {
 }
 
 const onRafflePath = () => location.pathname.replace(/\/$/,'') === rafflePath;
-const pageView = { opportunities: 'opportunities', requests: 'mijn-zoekvragen' } as const;
+const pageView = { opportunities: 'opportunities', requests: 'mijn-zoekvragen', referrals: 'uitnodigingsactie' } as const;
 function pageFromView(view: string | null) {
-  return view === pageView.requests ? 'requests' : view === pageView.opportunities ? 'opportunities' : undefined;
+  return view === pageView.requests ? 'requests' : view === pageView.opportunities ? 'opportunities' : view === pageView.referrals ? 'referrals' : undefined;
 }
 const RafflePreview = lazy(() => import('./KerstlotingPreview').then(module => ({default:module.RafflePreview})));
 
@@ -1095,7 +1105,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const officialNameEntry = pushView === 'officiele-naam';
   const pushSettingsEntry = pushView === 'pushmeldingen';
   const appearanceEntry = pushView === 'profielfoto';
-  const referralEntry = pushView === 'uitnodigingsactie';
+  const invitationRegistration = pushView === 'registreren';
   const verifyEmailEntry = pushView === 'bevestig-email';
   const adminPushSection = pushView === 'registrations' ? 'registrations' : pushView === 'admin-modules' ? 'modules' : undefined;
   const [publicUsername, setPublicUsername] = useState(activePublicProfile);
@@ -1108,7 +1118,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
       const name = activePublicProfile();
       const route = pageFromView(new URLSearchParams(location.search).get('view'));
       setPage(previous => onRafflePath() ? 'kerstloting' : route ??
-        (previous === 'kerstloting' || previous === 'opportunities' || previous === 'requests' ? 'home' : previous));
+        (previous === 'kerstloting' || previous === 'opportunities' || previous === 'requests' || previous === 'referrals' ? 'home' : previous));
       setConfirmedRequest(undefined);
       setFeaturedOpportunity(route === 'opportunities' ? readUuid(new URLSearchParams(location.search).get('request')) : undefined);
       setRequestConversation(undefined);
@@ -1132,7 +1142,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   });
   const sharedSelection = useMemo(() => sharedId ? { id: sharedId, kind: 'listing' as const } : undefined, [sharedId]);
   const [sharedRegister, setSharedRegister] = useState(false);
-  const [page, setPage] = useState<Page>(() => pushSettingsEntry ? 'push' : appearanceEntry || officialNameEntry ? 'profile-edit' : exampleProfile || verifyEmailEntry || referralEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pageFromView(pushView) ?? (pushView === 'chats' || pushView === 'notifications' || pushView === 'module-notices' ? 'notifications' : pushView === 'orders' ? 'orders' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : adminPushSection ? 'admin-users' : 'home'));
+  const [page, setPage] = useState<Page>(() => pushSettingsEntry ? 'push' : appearanceEntry || officialNameEntry ? 'profile-edit' : exampleProfile || verifyEmailEntry || invitationRegistration ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pageFromView(pushView) ?? (pushView === 'chats' || pushView === 'notifications' || pushView === 'module-notices' ? 'notifications' : pushView === 'orders' ? 'orders' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : adminPushSection ? 'admin-users' : 'home'));
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
@@ -1143,7 +1153,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const [opportunityWelcomeDismissed, setOpportunityWelcomeDismissed] = useState(false);
   const [dismissedDigest, setDismissedDigest] = useState<string>();
   const [offerRafflePoster, setOfferRafflePoster] = useState(shouldOfferRafflePoster);
-  const [profileRegister, setProfileRegister] = useState(false);
+  const [profileRegister, setProfileRegister] = useState(invitationRegistration);
   const [authDialog, setAuthDialog] = useState(false);
   const [adminEntry, setAdminEntry] = useState<{ section: AdminSection; revision: number; registrationId?: string }>(() => ({
     section: adminPushSection ?? 'overview', revision: 0, registrationId: readUuid(new URLSearchParams(location.search).get('registration')),
@@ -1233,7 +1243,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   function go(next: Page, section: AdminSection = 'overview', registrationId?: string) {
     if (next !== raffleReturn.current) raffleReturn.current=undefined;
     const currentRoute = pageFromView(new URLSearchParams(location.search).get('view'));
-    const routedPage = next === 'requests' || next === 'opportunities' ? next : undefined;
+    const routedPage = next === 'requests' || next === 'opportunities' || next === 'referrals' ? next : undefined;
     const destination = next === 'kerstloting' ? rafflePath : routedPage ? '/?view=' + pageView[routedPage] : '/';
     if (!publicUsername && ((next === 'kerstloting') !== onRafflePath() || routedPage !== currentRoute)) {
       history.pushState(null, '', destination);
@@ -1460,7 +1470,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const openOwnListing = (id: string) => { go('mine'); setMineSelection(id); };
   const profileManagement = (sellerTools?: ReactNode) => user && <>
     {sellerTools}
-    {!preview && <ReferralPanel key={'referral:'+user.id} username={profile?.username} email={user.email} initiallyOpen={referralEntry} emailVerified={user.emailVerified===true} />}
+    {!preview && <button className="secondary" type="button" onClick={() => go('referrals')}>Mijn uitnodigingen</button>}
     {!['draft','scheduled'].includes(raffleStatus) &&
       <RaffleProfileTickets key={user.id} owner={user.id} holder={user.name || profile?.username || 'jou'} open={()=>go('kerstloting')} />}
     <button className="owner-menu-row" type="button" onClick={() => go('orders')}>
@@ -1708,6 +1718,14 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Moderatie' }]} />
           <Moderation />
         </>}
+        {page === 'referrals' && <>
+          <Breadcrumb trail={[homeCrumb, { label: 'Mijn uitnodigingen' }]} />
+          <h1>Mijn uitnodigingen</h1>
+          {!loaded ? <p role="status">{t('Even wachten…')}</p> : user
+            ? <ReferralPanel key={user.id} email={user.email} emailVerified={user.emailVerified===true} />
+            : <><p>Log in om je persoonlijke uitnodigingscode en link te bekijken.</p>
+              <Account rafflePromo={false} onUser={next => { setUser(next); setSessionError(''); }} /></>}
+        </>}
         {page === 'profile' && <>
           {verifyEmailEntry && loaded && (user
             ? user.emailVerified
@@ -1718,7 +1736,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           {!loaded ? <p role="status">{t("Profiel laden…")}</p> : user ? (
             profile?.username
               ? <PublicMarketplaceProfile key={profile.username} username={profile.username} ownUsername={profile.username}
-                userId={user.id} accountEmail={user.email} emailVerified={user.emailVerified} ownerActions={profileManagement} ownerToolsInitiallyOpen={pushView === 'account' || referralEntry}
+                userId={user.id} accountEmail={user.email} emailVerified={user.emailVerified} ownerActions={profileManagement} ownerToolsInitiallyOpen={pushView === 'account'}
                 ownerCatalog={{ kind: profileCatalogKind, select: setProfileCatalogKind,
                   add: kind => { go('sell'); setProfileSellKind(kind); setProfileCatalogKind(kind); },
                   publishItem: item => { go('sell'); setProfileSellKind('products'); setPosPublishItem(item); },
@@ -1727,7 +1745,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
               : <><h1>{t("Profiel")}</h1>{profileError ? <p className="error" role="alert">{profileError}</p> :
                   <p role="status">Openbaar profiel laden…</p>}
                   <CopyAction copyId="profile-edit" className="secondary" type="button" onClick={() => go('profile-edit')}><EditableCopy id="profile-edit" insideAction /></CopyAction>
-                  <ProfileMore key={user.id} initiallyOpen={pushView === 'account' || referralEntry}>{profileManagement()}</ProfileMore></>
+                  <ProfileMore key={user.id} initiallyOpen={pushView === 'account'}>{profileManagement()}</ProfileMore></>
           ) : <Account rafflePromo={showRafflePromo} startRegister={profileRegister} onUser={next => { setUser(next); setSessionError(''); }} />}
         </>}
       </div>

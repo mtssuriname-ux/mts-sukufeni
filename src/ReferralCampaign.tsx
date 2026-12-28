@@ -1,15 +1,15 @@
-import { ChevronDown, Gift, Link2, Trophy } from 'lucide-react';
+import { ChevronDown, Gift, Link2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { call, errorText, post } from './client';
-import { profileShareLink, referralPrizes } from './referrals';
+import { personalInvitationLink, referralPrizes } from './referrals';
 import { EmailConfirmation } from './Verification';
 import './referral-campaign.css';
 
 type Leader = { place: number; username: string; total: number; amount?: number; paid?: boolean; paymentReference?: string };
-type Entry = { member: string; sourceKind: 'listing'|'profile'; username: string; inviter: string; exclusion?: string; verifiedAt?: string };
+type Entry = { member: string; sourceKind: 'listing'|'profile'|'code'; username: string; inviter: string; exclusion?: string; verifiedAt?: string };
 type Status = 'draft'|'scheduled'|'open'|'closed'|'finalized';
 type Campaign = {
-  status: Status; startsAt?: string; closesAt?: string; leaders?: Leader[];
+  status: Status; code?: string; startsAt?: string; closesAt?: string; leaders?: Leader[];
   mine?: { excluded: boolean; total?: number; pending: number; place?: number; amount?: number; paid: boolean };
   items?: Entry[]; more?: boolean;
 };
@@ -37,52 +37,55 @@ function Standings({ data }: { data: Campaign }) {
   </ol>;
 }
 
-export function ReferralPanel({ username, email, emailVerified, initiallyOpen = false }: { initiallyOpen?: boolean; username?: string; email: string; emailVerified: boolean }) {
-  const [expanded, setExpanded] = useState(initiallyOpen);
+export function ReferralPanel({ email, emailVerified }: { email: string; emailVerified: boolean }) {
   const [data,setData]=useState<Campaign>();
   const [status,setStatus]=useState('');
   const [manual,setManual]=useState(false);
   const [confirmEmail,setConfirmEmail]=useState(false);
+  const [loadError,setLoadError]=useState('');
   useEffect(()=>{
     const controller=new AbortController();
-    const load=()=>void call<Campaign>('referrals',{signal:controller.signal}).then(setData).catch(()=>{});
+    const load=()=>void call<Campaign>('referrals',{signal:controller.signal})
+      .then(next=>{ setData(next); setLoadError(''); })
+      .catch(error=>{ if (!controller.signal.aborted) setLoadError(errorText(error)); });
     load();
     window.addEventListener('focus',load);
     return ()=>{ controller.abort(); window.removeEventListener('focus',load); };
-  },[]);
-  if (!data || data.status==='draft') return null;
+  },[emailVerified]);
+  if (!data) return loadError ? <p role="alert" className="error">{loadError}</p> : <p role="status">Uitnodigingen laden…</p>;
 
-  const link=username?profileShareLink(username):undefined;
-  async function share() {
-    if (!link) return;
-    if (!emailVerified) { setManual(false); setConfirmEmail(true); return; }
-    setStatus('');
+  const link = data.code ? personalInvitationLink(data.code) : '';
+  const shareText = 'Meld je aan op SukuFeni met mijn code ' + data.code +
+    ' en krijg 10 extra advertentieplaatsen zodra je je e-mailadres bevestigt. Via mijn link staat de code al ingevuld.';
+  async function copyLink() {
     try {
-      if (navigator.share) await navigator.share({title:'Bekijk mijn profiel op SukuFeni',url:link});
-      else { await navigator.clipboard.writeText(link); setStatus('Uitnodigingslink gekopieerd.'); }
-    } catch(error) {
-      if (!(error instanceof Error && error.name==='AbortError')) setManual(true);
-    }
+      await navigator.clipboard.writeText(link);
+      setStatus('Uitnodigingslink gekopieerd.');
+    } catch { setManual(true); }
   }
 
-  return <details className="referral-panel" data-guide="referrals" open={expanded}
-    onToggle={event => setExpanded(event.currentTarget.open)}>
-    <summary><span className="referral-icon"><Trophy size={21} aria-hidden /></span>
-      <span><strong>SukuFeni Uitnodigingsactie</strong><small>{schedule(data)}</small></span>
-      <ChevronDown size={18} aria-hidden />
-    </summary>
+  return <div className="referral-panel" data-guide="referrals">
     <div className="referral-body">
+      {data.code ? <>
+        <p>Deel je code of link. Nieuwe gebruikers krijgen 10 extra advertentieplaatsen zodra ze hun e-mailadres bevestigen.</p>
+        <label>Mijn uitnodigingscode<input readOnly value={data.code} onFocus={event=>event.target.select()} /></label>
+        <button className="secondary referral-share" type="button" onClick={copyLink}><Link2 size={17} aria-hidden /> Kopieer uitnodigingslink</button>
+        <a className="primary referral-share" href={'https://wa.me/?text=' + encodeURIComponent(shareText + '\n' + link)}
+          target="_blank" rel="noopener noreferrer">Deel via WhatsApp</a>
+        {manual && <label>Uitnodigingslink<input readOnly value={link} onFocus={event=>event.target.select()} /></label>}
+        {status && <p role="status">{status}</p>}
+      </> : !emailVerified && <>
+        <p>Bevestig je e-mailadres om je uitnodigingscode en link te krijgen.</p>
+        <button className="secondary" type="button" onClick={()=>setConfirmEmail(true)}>Bevestig je e-mailadres</button>
+        {confirmEmail && <EmailConfirmation email={email} done={()=>setConfirmEmail(false)} />}
+      </>}
+      {data.status !== 'draft' && <>
+      <h2>SukuFeni Uitnodigingsactie</h2>
+      <p>{schedule(data)}</p>
       <ol className="referral-prizes" aria-label="Prijzen">{referralPrizes.map((amount,i)=><li key={amount}>
         <small>Plaats {i+1}</small><strong>{money(amount)}</strong>
       </li>)}</ol>
-      {data.mine?.excluded ? <p>Dit account kan de ranglijst bekijken. Het account doet niet mee aan de actie.</p> : <>
-        {data.status==='open' && <>
-          <p>Deel je advertentie of winkel met de gewone Deel-knop. Meldt iemand zich via die link aan en bevestigt die het e-mailadres? Dan telt de aanmelding voor de eigenaar.</p>
-          <button className="primary referral-share" type="button" onClick={share} disabled={!link}><Link2 size={17} aria-hidden /> Deel mijn uitnodigingslink</button>
-          {confirmEmail && !emailVerified && <EmailConfirmation email={email} done={()=>setConfirmEmail(false)} />}
-          {manual && emailVerified && <label>Uitnodigingslink<input readOnly value={link} onFocus={event=>event.target.select()} /></label>}
-          {status && <p role="status">{status}</p>}
-        </>}
+      {data.mine?.excluded ? <p>Dit account kan de ranglijst bekijken. Aanmeldingen via dit account leveren geen punten op voor de actie.</p> : <>
         <div className="referral-mine"><span>Mijn geldige aanmeldingen <strong>{data.mine?.total??0}</strong></span>
           {!!data.mine?.pending && data.status==='open' && <small>{data.mine.pending} wacht{data.mine.pending===1?'':'en'} op bevestiging</small>}
           {data.mine?.place && <small>Plaats {data.mine.place}</small>}
@@ -91,12 +94,13 @@ export function ReferralPanel({ username, email, emailVerified, initiallyOpen = 
       </>}
       <h3>Ranglijst</h3><Standings data={data} />
       <details className="referral-rules"><summary>Hoe telt een aanmelding?</summary>
-        <p>Een nieuw account kan één keer meetellen. De laatst geopende uitnodigingslink in dezelfde browser telt. Het nieuwe account moet tijdens de actie zijn gemaakt en het e-mailadres vóór sluiting hebben bevestigd.</p>
+        <p>Elke geldige aanmelding levert één punt op. Een ingevulde code heeft voorrang op een eerder geopende uitnodigingslink. Het nieuwe account moet tijdens de actie zijn gemaakt en het e-mailadres vóór sluiting bevestigen.</p>
         <p>Gebruik je volledige, echte naam in je account. Op de dag dat we de winnaars kiezen, controleren we hun naam. Als de naam op je account bij de controle niet overeenkomt, is je winst ongeldig.</p>
         <p>Dubbele, eigen en uitgesloten accounts tellen niet mee. Bij gelijke aantallen gaat degene voor die dat aantal geldige aanmeldingen eerder bereikte. De uitslag is definitief na controle.</p>
       </details>
+      </>}
     </div>
-  </details>;
+  </div>;
 }
 
 export function ReferralAdmin() {
@@ -148,7 +152,7 @@ export function ReferralAdmin() {
           <h3>Aanmeldingen controleren</h3>
           {data.items?.length===0 && <p>Er zijn nog geen aanmeldingen om te controleren.</p>}
           <ul className="referral-review">{data.items?.map(entry=><li key={entry.member}>
-            <span><strong>{entry.username}</strong><small>Via {entry.inviter} · {entry.sourceKind==='listing'?'Advertentie':'Profiel of winkel'}</small>
+            <span><strong>{entry.username}</strong><small>Via {entry.inviter} · {entry.sourceKind==='listing'?'Advertentie':entry.sourceKind==='code'?'Uitnodigingscode':'Profiel of winkel'}</small>
               <small>{entry.exclusion ? 'Uitgesloten · '+entry.exclusion : entry.verifiedAt ? 'Bevestigd' : 'Wacht op bevestiging'}</small></span>
             <button type="button" className="secondary" disabled={busy} onClick={()=>entry.exclusion
               ? void submit({op:'restore',member:entry.member}) : setMember(entry.member)}>{entry.exclusion?'Herstellen':'Uitsluiten'}</button>

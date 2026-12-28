@@ -448,10 +448,11 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 2. Gebruik Zoom, Horizontaal en Verticaal om de uitsnede precies te kiezen.
 3. Tik op Gebruik deze foto en daarna op Profiel opslaan om het resultaat te publiceren.
 
-## SukuFeni Uitnodigingsactie <!-- referrals -->
-1. Open je eigen Profiel, kies Meer en open SukuFeni Uitnodigingsactie. Lees Hoe telt een aanmelding? voor de voorwaarden.
-2. Kies Deel mijn uitnodigingslink of deel een advertentie of winkel met de gewone deelknop. De aanmelding telt voor de eigenaar van de gedeelde advertentie of winkel.
-3. Bekijk Mijn geldige aanmeldingen en de Ranglijst. Eén nieuw account telt één keer mee. De nieuwe gebruiker kiest de uitnodiging en registreert in dezelfde browser. Het e-mailadres moet vóór sluiting bevestigd zijn.
+## Mijn uitnodigingen <!-- referrals -->
+1. Open je eigen Profiel, kies Meer en open Mijn uitnodigingen. Bevestig je e-mailadres als daarom wordt gevraagd.
+2. Deel je persoonlijke code, kies Kopieer uitnodigingslink of gebruik Deel via WhatsApp. De link vult de code automatisch in. Wie zelf naar SukuFeni gaat, kan de code bij het registreren invullen.
+3. De nieuwe gebruiker krijgt 10 extra advertentieplaatsen na e-mailbevestiging. Je krijgt één punt voor iedere geldige aanmelding die tijdens de actie is gemaakt en vóór sluiting is bevestigd.
+4. Bekijk Mijn geldige aanmeldingen en de Ranglijst onder SukuFeni Uitnodigingsactie. Open Hoe telt een aanmelding? voor de voorwaarden. Gebruik je volledige, echte naam om in aanmerking te komen voor een prijs.
 
 ## CME-koers handmatig bijwerken <!-- admin-cme-rate -->
 1. Open Beheerdashboard → Instellingen en kies CME-koers handmatig bijwerken. Open CME en lees bij Cash Rate de verkoopkoersen onder We Sell.

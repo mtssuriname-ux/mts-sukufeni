@@ -38,17 +38,27 @@ export async function pickupOrders(request: Request, url: URL, sql: Sql) {
   if (request.method === 'GET') {
     const seller = section === 'seller';
     const page = Math.max(0,Math.min(100000,Number.parseInt(url.searchParams.get('page') ?? '',10) || 0));
+    const focus = url.searchParams.get('order');
+    if (focus !== null && !isId(focus)) return fail('Bestelling niet gevonden.',404);
     const rows = await sql`SELECT o.id,o.listing_id,o.item_name,o.quantity,o.price_cents,o.currency,o.status,o.created_at,
-        names.username AS contact_name
+        names.username AS contact_name, EXISTS (
+          SELECT FROM public.market_pickup_notices n WHERE n.recipient=${user.id}::uuid AND n.order_id=o.id AND n.read_at IS NULL
+        ) AS unread
       FROM public.market_pickup_orders o
       LEFT JOIN public.market_public_names names ON names.owner_id=(CASE WHEN ${seller} THEN o.buyer ELSE o.seller END)::text
       WHERE (CASE WHEN ${seller} THEN o.seller ELSE o.buyer END)=${user.id}::uuid
+        AND (${focus}::uuid IS NULL OR o.id=${focus}::uuid)
       ORDER BY (o.status='reserved') DESC,o.created_at DESC,o.id LIMIT 21 OFFSET ${page*20}`;
     return reply({ orders: rows.slice(0,20), more: rows.length > 20 });
   }
   if (request.method !== 'POST') return fail('Ongeldige aanvraag.',405);
   const input = await request.json().catch(() => null);
   if (!isId(input?.id)) return fail('Controleer de bestelgegevens.',400);
+  if (input.action === 'read') {
+    await sql`UPDATE public.market_pickup_notices SET read_at=now()
+      WHERE recipient=${user.id}::uuid AND order_id=${input.id}::uuid AND read_at IS NULL`;
+    return reply({ ok: true });
+  }
   if (input.action === 'reserve' || input.action === 'collected') {
     const gate = await requireAdult(sql, user.id);
     if (gate) return gate;

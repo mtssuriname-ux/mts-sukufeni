@@ -15,7 +15,7 @@ type Sheet = 'profile-listing-type' | 'seller-upgrade' | 'seller-modules' | 'sel
 const moduleIcons = { customers: Users, inventory: Package, orders: ShoppingBag };
 const moduleKeys = ['customers', 'inventory', 'orders'] as const;
 
-type ModulePanelProps = { ownerId: string; businessName: string; publishItem?: (item: PosPublishItem) => void };
+type ModulePanelProps = { ownerId: string; businessName: string; publishItem?: (item: PosPublishItem) => void; editListing?: (id: string) => void };
 const modulePanels: Partial<Record<SellerModule, { topic: Sheet; title: CopyKey; Panel: ComponentType<ModulePanelProps> }>> = {
   inventory: { topic: 'seller-pos', title: 'profile-pos', Panel: SellerPos },
 };
@@ -76,13 +76,13 @@ export function SellerModuleShortcuts({ requests, open }: {
   })}</>;
 }
 
-export function SellerModuleSheet({ ownerId, businessName, publishItem, module, requests, close }: ModulePanelProps & {
+export function SellerModuleSheet({ ownerId, businessName, publishItem, editListing, module, requests, close }: ModulePanelProps & {
   module: SellerModule; requests?: ModuleRequests; close: () => void;
 }) {
   const panel = modulePanels[module];
   if (!panel || !moduleCanOpen(module, requests)) return null;
   return <ProfileSheet topic={panel.topic} title={panel.title} close={close}>
-    <panel.Panel ownerId={ownerId} businessName={businessName} publishItem={publishItem} />
+    <panel.Panel ownerId={ownerId} businessName={businessName} publishItem={publishItem} editListing={editListing} />
   </ProfileSheet>;
 }
 

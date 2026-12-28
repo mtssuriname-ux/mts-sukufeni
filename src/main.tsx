@@ -1,3 +1,4 @@
+import { readOrderNotice, type OrderSide } from './orderNotices';
 import { Drafts } from './Drafts';
 import { Support } from './Support';
 import { AdultConfirmation } from './AdultConfirmation';
@@ -43,7 +44,7 @@ import { Moderation } from './Moderation';
 import { ListingReport } from './ListingReport';
 import { StrictMode, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, Boxes, ChartNoAxesColumn, ScanLine, ChevronDown, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Pause, Pencil, Play, Search, Settings, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRoundPlus, Wallet, X } from 'lucide-react';
+import { Bell, Bookmark, Boxes, ChartNoAxesColumn, ScanLine, ChevronDown, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Pause, Pencil, Play, Search, Settings, Share2, ShieldCheck, ShoppingBag, SlidersHorizontal, Tag, Tags, Trash2, UserRoundPlus, Wallet, X } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, conditions, districts, initialDiscovery, listingStatusLabels, payments, searchPricePattern, serviceCategoryGroups, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
@@ -67,7 +68,7 @@ import './marketplace.css';
 import './interaction.css';
 
 type User = { id: string; name: string; email: string; emailVerified?: boolean };
-type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'drafts' | 'support' | 'saved' | 'requests' | 'new-request' | 'profile-edit' | 'push' | 'moderation' | 'admin-users' | 'photo-scan' | 'kerstloting' | 'kerstloting-beheer';
+type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'drafts' | 'support' | 'orders' | 'saved' | 'requests' | 'new-request' | 'profile-edit' | 'push' | 'moderation' | 'admin-users' | 'photo-scan' | 'kerstloting' | 'kerstloting-beheer';
 const tabs = [
   { page: 'home', copyId: 'nav-home', Icon: Home },
   { page: 'search', copyId: 'nav-search', Icon: Search },
@@ -558,8 +559,8 @@ function SavedListings({ userId, trail, onSimilar }: { userId: string; trail: Cr
   </section>;
 }
 
-function Listings({ mine = false, onDrafts, userId, onSignIn, savedSelection, openRequests, trail, filters = initialDiscovery, preview, previewCollection, mineSelection, openPhotoScan, onSimilar }: {
-  mine?: boolean; onDrafts?: () => void; userId?: string; onSignIn?: () => void; savedSelection?: { id: string; kind: SavedKind }; openRequests?: () => void; trail: Crumb[];
+function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, savedSelection, openRequests, trail, filters = initialDiscovery, preview, previewCollection, mineSelection, openPhotoScan, onSimilar }: {
+  mine?: boolean; mineEdit?: boolean; onDrafts?: () => void; userId?: string; onSignIn?: () => void; savedSelection?: { id: string; kind: SavedKind }; openRequests?: () => void; trail: Crumb[];
   onSimilar?: (filters: DiscoveryFilters) => void;
   filters?: DiscoveryFilters; preview?: Listing; previewCollection?: Listing[]; mineSelection?: string; openPhotoScan?: (filters: DiscoveryFilters) => void;
 }) {
@@ -661,10 +662,10 @@ function Listings({ mine = false, onDrafts, userId, onSignIn, savedSelection, op
       setItems(result.items);
       setCursor(result.next);
       if (savedSelection?.kind === 'listing') setOpen(result.items[0]);
-      if (mineSelection) setOpen(own);
+      if (mineSelection) { setOpen(own); setEditing(!!own && mineEdit); }
     }).catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
     return () => controller.abort();
-  }, [mine, params, savedSelection, preview, userId, revision, mineSelection, browse, searchType]);
+  }, [mine, params, savedSelection, preview, userId, revision, mineSelection, mineEdit, browse, searchType]);
 
   useEffect(() => {
     if (!loadCursor || (browse && searchType === 'businesses')) return;
@@ -1080,6 +1081,8 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
 
   const offline = useOffline();
   const [pushView] = useState(() => new URLSearchParams(window.location.search).get('view'));
+  const [orderFocus, setOrderFocus] = useState(() => pushView === 'orders' ? readOrderNotice(new URLSearchParams(location.search).get('thread')) : undefined);
+  const [orderSide, setOrderSide] = useState<OrderSide>(() => orderFocus?.side ?? 'buyer');
   const officialNameEntry = pushView === 'officiele-naam';
   const pushSettingsEntry = pushView === 'pushmeldingen';
   const appearanceEntry = pushView === 'profielfoto';
@@ -1114,7 +1117,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   });
   const sharedSelection = useMemo(() => sharedId ? { id: sharedId, kind: 'listing' as const } : undefined, [sharedId]);
   const [sharedRegister, setSharedRegister] = useState(false);
-  const [page, setPage] = useState<Page>(() => pushSettingsEntry ? 'push' : appearanceEntry || officialNameEntry ? 'profile-edit' : exampleProfile || verifyEmailEntry || referralEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : adminPushSection ? 'admin-users' : 'home');
+  const [page, setPage] = useState<Page>(() => pushSettingsEntry ? 'push' : appearanceEntry || officialNameEntry ? 'profile-edit' : exampleProfile || verifyEmailEntry || referralEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'orders' ? 'orders' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : adminPushSection ? 'admin-users' : 'home');
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
@@ -1140,6 +1143,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   useEffect(()=>{
     if(!android || preview)return;
     const listener=phone.addListener('openAlert',({tab,thread})=>{
+      if (readOrderNotice(thread)) { openOrderNotice(thread); return; }
       if(!alertTabs.some(item=>item.id===tab))return;
       go('notifications');
       setAlertTab(tab);
@@ -1152,6 +1156,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const [posPublishItem, setPosPublishItem] = useState<PosPublishItem>();
   const [profileSellKind, setProfileSellKind] = useState<CatalogKind>();
   const [startingDraft, setStartingDraft] = useState<Draft>();
+  const [mineEdit, setMineEdit] = useState(false);
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity>();
   const [photoOffer,setPhotoOffer] = useState<PhotoOffer>();
   const [alertTab, setAlertTab] = useState<typeof alertTabs[number]['id']>(
@@ -1193,7 +1198,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   }, [user?.id, user?.emailVerified]);
 
   useEffect(() => {
-    if (pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'account' || adminPushSection || pushView === 'module-notices') {
+    if (pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'account' || pushView === 'orders' || adminPushSection || pushView === 'module-notices') {
       const url = new URL(window.location.href);
       url.searchParams.delete('view');
       url.searchParams.delete('thread');
@@ -1219,6 +1224,8 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
       setPublicUsername(undefined); setProfileListing(undefined); setProfileSignIn(false);
     }
     setMineSelection(undefined);
+    setMineEdit(false);
+    if (next === 'orders') { setOrderFocus(undefined); setOrderSide('buyer'); }
     if (next !== 'sell' && next !== 'photo-scan') setPhotoOffer(undefined);
     if (sharedId) {
       const url = new URL(location.href);
@@ -1244,6 +1251,12 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     setAuthDialog(false);
     window.scrollTo(0, 0);
     requestAnimationFrame(() => main.current?.focus());
+  }
+
+  function openOrderNotice(thread?: string) {
+    const target = readOrderNotice(thread);
+    go('orders');
+    if (target) { setOrderFocus(target); setOrderSide(target.side); }
   }
 
   function finishAccountWelcome(action: 'register' | 'login' | 'browse') {
@@ -1319,6 +1332,10 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     return count > 0 ? [{ id, count, label: <EditableCopy id={copyId} insideAction />,
       icon: <Icon aria-hidden />, open: () => openAlerts(id) }] : [];
   });
+  for (const [id, side, label] of [['order-buyer', 'buyer', 'Mijn bestellingen'], ['order-seller', 'seller', 'Verkoopbestellingen']] as const) {
+    if (counts[id] > 0) profileNotices.push({ id, count: counts[id], label, icon: <ShoppingBag aria-hidden />,
+      open: () => { go('orders'); setOrderSide(side); } });
+  }
   if (canManage && counts.registrations > 0) profileNotices.push({
     id: 'registrations', label: t('Nieuwe registraties'), icon: <UserRoundPlus aria-hidden />,
     count: counts.registrations, open: () => go('admin-users', 'registrations'),
@@ -1377,9 +1394,9 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     {!preview && <ReferralPanel key={'referral:'+user.id} username={profile?.username} email={user.email} initiallyOpen={referralEntry} emailVerified={user.emailVerified===true} />}
     {!['draft','scheduled'].includes(raffleStatus) &&
       <RaffleProfileTickets key={user.id} owner={user.id} holder={user.name || profile?.username || 'jou'} open={()=>go('kerstloting')} />}
-    <details className="owner-menu-group"><summary>Mijn bestellingen</summary>
-      <PickupOrders />
-    </details>
+    <button className="owner-menu-row" type="button" onClick={() => go('orders')}>
+      <ShoppingBag aria-hidden /> Bestellingen <ChevronRight aria-hidden />
+    </button>
     <ProfileManagement id={user.id} email={user.email} navigate={go} counts={counts}
       openAlerts={openAlerts} openItem={openOwnListing} onLogout={logout} accountEntry={pushView === 'account'} />
   </>;
@@ -1395,7 +1412,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         <ReleaseNotes showInstalledNotes={loaded && onHome && (!welcomeVisit || !!user)} offline={offline} />
       </>}
       <ProfileQuickMenu key={user?.id ?? 'guest'} signedIn={!!user} active={page === 'profile' && !publicUsername}
-        notices={profileNotices} signingOut={signingOut} view={() => go('profile')} edit={() => go('profile-edit')} manage={canManage ? () => go('admin-users') : undefined} drafts={() => go('drafts')} support={() => go('support')} logout={() => void logout()} />
+        notices={profileNotices} signingOut={signingOut} view={() => go('profile')} edit={() => go('profile-edit')} manage={canManage ? () => go('admin-users') : undefined} drafts={() => go('drafts')} support={() => go('support')} orders={() => go('orders')} logout={() => void logout()} />
       </div>
     </div></header>
     {import.meta.env.VITE_SUKUFENI_REVIEW === '1' && <p className="market-review-banner" role="status">Testomgeving · Voorbeeldgegevens</p>}
@@ -1521,7 +1538,18 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         {page === 'drafts' && <><Breadcrumb trail={[homeCrumb, ...(user ? [profileCrumb] : []), { label: 'Mijn concepten' }]} />
           <Drafts key={user?.id ?? 'guest'} owner={user?.id ?? 'guest'} open={draft => { go('sell'); setStartingDraft(draft); }} create={() => go('sell')} /></>}
         {page === 'support' && user && <><Breadcrumb trail={[homeCrumb,profileCrumb,{label:'Hulp en klachten'}]} /><Support /></>}
-        {page === 'mine' && <><Listings onDrafts={() => go('drafts')} mine mineSelection={mineSelection} userId={user?.id} trail={[homeCrumb, profileCrumb, { label: 'Mijn advertenties' }]} /></>}
+        {page === 'orders' && <><Breadcrumb trail={[homeCrumb,profileCrumb,{label:'Bestellingen'}]} />
+          {user ? <section data-guide="orders" className="shared-stock">
+            <h1>Bestellingen</h1>
+            <div className="segments" role="group" aria-label="Bestellingen bekijken">
+              <button type="button" aria-pressed={orderSide==='buyer'} onClick={() => { setOrderSide('buyer'); setOrderFocus(undefined); }}>Mijn aankopen {badge(counts['order-buyer'] ?? 0)}</button>
+              <button type="button" aria-pressed={orderSide==='seller'} onClick={() => { setOrderSide('seller'); setOrderFocus(undefined); }}>Mijn verkopen {badge(counts['order-seller'] ?? 0)}</button>
+            </div>
+            {orderFocus && <button type="button" className="secondary" onClick={() => setOrderFocus(undefined)}>Alle bestellingen</button>}
+            <PickupOrders key={orderFocus?.id ?? orderSide} seller={orderSide==='seller'} focusOrder={orderFocus?.id} />
+          </section> : loaded && <Account rafflePromo={showRafflePromo} onUser={next => setUser(next)} />}
+        </>}
+        {page === 'mine' && <><Listings mineEdit={mineEdit} onDrafts={() => go('drafts')} mine mineSelection={mineSelection} userId={user?.id} trail={[homeCrumb, profileCrumb, { label: 'Mijn advertenties' }]} /></>}
         {page === 'photo-scan' && <>
           <Breadcrumb trail={[homeCrumb,{label:'Zoeken',onClick:() => { go('search'); setSearchFilters(searchFilters); }},{label:'Foto scannen'}]} />
           <PhotoScan initial={photoOffer} offer={details => { go('sell'); setPhotoOffer(details); }} />
@@ -1605,7 +1633,8 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
                 userId={user.id} accountEmail={user.email} emailVerified={user.emailVerified} ownerActions={profileManagement} ownerToolsInitiallyOpen={pushView === 'account' || referralEntry}
                 ownerCatalog={{ kind: profileCatalogKind, select: setProfileCatalogKind,
                   add: kind => { go('sell'); setProfileSellKind(kind); setProfileCatalogKind(kind); },
-                  publishItem: item => { go('sell'); setProfileSellKind('products'); setPosPublishItem(item); } }}
+                  publishItem: item => { go('sell'); setProfileSellKind('products'); setPosPublishItem(item); },
+                  editListing: id => { openOwnListing(id); setMineEdit(true); } }}
                 editProfile={() => go('profile-edit')} openAdmin={canManage ? () => go('admin-users') : undefined} openListing={item => openOwnListing(item.id)} />
               : <><h1>{t("Profiel")}</h1>{profileError ? <p className="error" role="alert">{profileError}</p> :
                   <p role="status">Openbaar profiel laden…</p>}
@@ -1626,7 +1655,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
       <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge((counts.chats ?? 0) + (counts['module-notices'] ?? 0) + (counts.raffle ?? 0))}</span><EditableCopy id={copyId} insideAction />
     </CopyAction>)}<Feni onCounts={setCounts} key={user?.id ?? 'guest'} userId={user?.id}
       open={openAlerts} openRegistrations={id => go('admin-users', 'registrations', id)}
-      intro={!android && !offline && <HomeExplainer />} openModules={() => go('admin-users', 'modules')} openRaffle={()=>go('kerstloting')} moderator={page === 'moderation'} /></div></nav>}
+      intro={!android && !offline && <HomeExplainer />} openModules={() => go('admin-users', 'modules')} openRaffle={()=>go('kerstloting')} openOrder={openOrderNotice} moderator={page === 'moderation'} /></div></nav>}
   </SiteCopyProvider>;
 }
 

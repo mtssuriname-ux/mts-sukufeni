@@ -10,7 +10,7 @@ import { playSuccessSound, type SuccessCue } from './successSound';
 import './seri.css';
 
 type Inbox = 'chats' | 'matches' | 'opportunities' | 'module-notices';
-type AlertDestination = Inbox | 'registrations' | 'raffle' | 'admin-modules';
+type AlertDestination = Inbox | 'registrations' | 'raffle' | 'admin-modules' | 'order-buyer' | 'order-seller';
 type Note = { text: string; mood: FeniMood; tab?: AlertDestination; id?: string; thread?: string };
 const alertMoods: Partial<Record<string, FeniMood>> = {
   offer: 'happy',
@@ -37,9 +37,9 @@ export function say(text: string, mood: FeniMood = 'happy', tab?: AlertDestinati
   events.dispatchEvent(new CustomEvent<Note>('say', { detail: { text, mood, tab } }));
 }
 
-export function Feni({ userId, onCounts, open, openRegistrations, openModules, openRaffle, moderator, intro }: {
+export function Feni({ userId, onCounts, open, openRegistrations, openModules, openRaffle, openOrder, moderator, intro }: {
   intro?: ReactNode;
-  userId?: string; onCounts:(counts:Record<string,number>)=>void; open: (tab: Inbox, thread?: string) => void; openRegistrations: (id?: string) => void; openModules: () => void; openRaffle: () => void; moderator: boolean;
+  userId?: string; onCounts:(counts:Record<string,number>)=>void; open: (tab: Inbox, thread?: string) => void; openRegistrations: (id?: string) => void; openModules: () => void; openRaffle: () => void; openOrder: (thread?: string) => void; moderator: boolean;
 }) {
   const [queue, setQueue] = useState<Note[]>([]);
   const note = queue[0];
@@ -133,12 +133,14 @@ export function Feni({ userId, onCounts, open, openRegistrations, openModules, o
           if (note.tab === 'registrations') openRegistrations(note.id);
           else if (note.tab === 'admin-modules') openModules();
           else if (note.tab === 'raffle') openRaffle();
+          else if (note.tab === 'order-buyer' || note.tab === 'order-seller') openOrder(note.thread);
           else if (note.tab) open(note.tab, note.thread);
         }}><strong>Feni</strong><span>{note.text}</span>
           <span className="seri-link">{({
             chats: 'Open gesprek', opportunities: 'Bekijk verkoopkansen', registrations: 'Bekijk registraties',
             'module-notices': 'Bekijk modulemeldingen', 'admin-modules': 'Open moduleaanvragen',
             raffle: 'Bekijk je lotingsuitslag', matches: 'Bekijk matches',
+            'order-buyer': 'Bekijk bestelling', 'order-seller': 'Bekijk bestelling',
           })[note.tab]}</span>
         </button>
       </> : <div role="status"><strong>Feni</strong>{note.text}</div>}

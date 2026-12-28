@@ -54,6 +54,8 @@ const targets: Record<string, string[]> = {
   'seller-pos': ['.pos-tabs button:nth-child(2)', '.pos-new-item', '.pos-stock-views, .pos-filters select:first-of-type', '.pos-quantity .pos-remove-line', '.pos-payment-picker', '.pos-sales-periods, .pos-tabs button:last-child', '.pos-void', '.pos-sound'],
   'stock-link': ['.pos-link-item', '.shared-stock input[type=search]', '.pos-publish-item', '.pos-edit .checkbox'],
   'stock-today': ['[data-guide="stock-today"] input', '[data-guide="stock-today"] .text-button', '.shared-stock-log'],
+  orders: ['.segments button[aria-pressed=true]', '.shared-stock-row .text-button', ''],
+  'pos-remove-service': ['.pos-remove-service', 'form input[type=checkbox]', 'form .primary'],
   'pickup-order': ['.pickup-offer h2', '.owner-menu-group summary'],
   'pickup-sales': ['[data-guide="pickup-sales"] h3', '[data-guide="pickup-sales"] select', '[data-guide="pickup-sales"] .shared-stock-row'],
   'seller-modules': ['.seller-module-list button', '.seller-module-request', '.seller-pos-open, .seller-module-detail .text-button'],

@@ -1,7 +1,9 @@
+import { createPortal } from 'react-dom';
+import { Guide } from './Guide';
 import { ArrowLeftRight, Banknote, CalendarDays, ChevronDown, CreditCard, Image as ImageIcon, Package, Plus, Printer, ReceiptText, ScanLine, ShoppingBag, Trash2, Volume2, VolumeOff, Wallet } from 'lucide-react';
 import { posPeriods, posSalesWindow, type PosPeriod } from './posPeriods';
 import { PosReceipt } from './PosReceipt';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ComponentProps } from 'react';
 import { call, endpoint, errorText, post, preparePhoto } from './client';
 import { currencies, formatMoney, type Currency } from './currency';
 import { isPosPayment, posMaxLines, posPayments, surinameDay, type PosSales, type PosItem, type PosLine, type PosPayment, type PosPaymentPart, type PosSale, type PosCatalogListing, type PosKind, type PosPublishItem } from './pos';
@@ -105,7 +107,49 @@ function itemStatus(item: PosItem) {
   return (stock ? 'Voorraad ' + stock : 'Uitverkocht') + (item.reserved ? ' · ' + item.reserved + ' gereserveerd' : '');
 }
 
-export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: string; businessName: string; publishItem?: (item: PosPublishItem) => void }) {
+function RemoveService({ item, done, close }: {
+  item: Pick<PosItem,'id' | 'name' | 'source_listing_id' | 'listing_status'> & { revision: number };
+  done: (listingRemoved: boolean) => void; close: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const title = useId();
+  const [removeListing,setRemoveListing] = useState(false);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState('');
+  const mayRemoveListing = !!item.source_listing_id && ['active','paused'].includes(item.listing_status ?? '');
+  useEffect(() => { ref.current?.showModal(); }, []);
+
+  async function remove(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await call<{ok: boolean; listingRemoved: boolean}>('seller-pos',
+        post({action:'archive-service',id:item.id,revision:item.revision,removeListing}));
+      if (!result.ok) throw new Error('Verwijderen is niet bevestigd. Probeer opnieuw.');
+      done(result.listingRemoved);
+    } catch (reason) { setError(errorText(reason)); }
+    finally { setBusy(false); }
+  }
+
+  return createPortal(<dialog className="storefront-category-sheet" aria-labelledby={title} ref={ref}
+    data-guide="pos-remove-service" onClose={event => { if (event.target === event.currentTarget) close(); }} onCancel={event => { if (busy) event.preventDefault(); }}>
+    <div className="storefront-category-header"><h2 id={title}>Dienst verwijderen</h2><Guide screen="pos-remove-service" /></div>
+    <form onSubmit={remove}>
+      <p><strong>{item.name}</strong> verdwijnt uit de kassa en voorraad. Eerdere kassabonnen blijven beschikbaar.</p>
+      {mayRemoveListing && <label className="checkbox"><input type="checkbox" checked={removeListing} disabled={busy}
+        onChange={event => setRemoveListing(event.target.checked)} /> Verwijder ook de webshopadvertentie</label>}
+      {error && <p className="error" role="alert">{error}</p>}
+      <button className="primary" disabled={busy}>{busy ? 'Verwijderen…' : 'Verwijder dienst'}</button>
+      <button type="button" className="secondary" disabled={busy} onClick={() => ref.current?.close()}>Annuleren</button>
+    </form>
+  </dialog>, document.body);
+}
+
+export function SellerPos({ ownerId, businessName, publishItem, editListing }: {
+  ownerId: string; businessName: string; publishItem?: (item: PosPublishItem) => void; editListing?: (id: string) => void;
+}) {
   const [tab, setTab] = useState<PosTab>('Kassa');
   const [sound, setSound] = useState(successSoundEnabled);
   const storageKey = 'sukufeni:pos-draft:' + ownerId;
@@ -130,6 +174,7 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
   const [editor, setEditor] = useState<ItemEditor>();
   const [linkListing, setLinkListing] = useState<PosCatalogListing>();
   const [confirmVoid, setConfirmVoid] = useState<string>();
+  const [removeService, setRemoveService] = useState<ComponentProps<typeof RemoveService>['item']>();
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [actionError, setActionError] = useState('');
@@ -407,6 +452,17 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
     {actionError && <p ref={feedback} className="error" role="alert">{actionError}</p>}
     {loadError && <p role="alert">{loadError} <button type="button" className="text-button" onClick={reload}>Probeer opnieuw</button></p>}
 
+    {removeService && <RemoveService item={removeService} close={() => setRemoveService(undefined)} done={listingRemoved => {
+      setRemoveService(undefined);
+      if (draft && !draft.submitted) {
+        const lines = draft.lines.filter(line => line.id !== removeService.id);
+        if (lines.length !== draft.lines.length) saveDraft(lines.length ? { ...draft, lines } : undefined);
+      }
+      editItem();
+      reload();
+      announceStockChange();
+      setStatus(listingRemoved ? 'Dienst verwijderd uit de kassa en webshop.' : 'Dienst verwijderd uit de kassa.');
+    }} />}
     {tab === 'Vandaag' && <StockToday />}
     {tab === 'Bestellingen' && <PickupOrders seller />}
     {linkListing && <ListingLinkPicker listing={linkListing} close={() => setLinkListing(undefined)} create={() => { editItem(blankItem(linkListing)); setLinkListing(undefined); }} select={item => {
@@ -414,10 +470,11 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
       setLinkListing(undefined);
     }} />}
     {editor && <form className="pos-edit" onSubmit={saveItem}>
-      <h3>{editor.revision === null ? 'Artikel toevoegen' : 'Artikel bewerken'}</h3>
+      <h3>{editor.kind === 'service' ? editor.revision === null ? 'Dienst toevoegen' : 'Dienst bewerken'
+        : editor.revision === null ? 'Artikel toevoegen' : 'Artikel bewerken'}</h3>
       {editor.source_listing_id && <p className="field-hint">Na opslaan gebruiken de advertentie en de kassa dezelfde naam, prijs en valuta. Controleer het werkelijke aantal vóór je opslaat.</p>}
       {!editor.source_listing_id && <p className="field-hint">Hier wijzig je de naam, prijs en foto voor de kassa. Via Mijn webshopaanbod kun je dit artikel aan een advertentie koppelen.</p>}
-      <label>Artikelnaam<input required maxLength={100} value={editor.name} onChange={event => setEditor({ ...editor, name: event.target.value })} /></label>
+      <label>{editor.kind === 'service' ? 'Naam van je dienst' : 'Artikelnaam'}<input required maxLength={100} value={editor.name} onChange={event => setEditor({ ...editor, name: event.target.value })} /></label>
       {editor.revision === null && !editor.source_listing_id && <label>Soort<select value={editor.kind}
         onChange={event => setEditor({ ...editor, stock: event.target.value === 'service' ? 0 : editor.stock, kind: event.target.value as PosKind })}>
         <option value="product">Product</option><option value="service">Dienst</option>
@@ -442,7 +499,9 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
         onChange={event => setEditor({ ...editor, online_ordering: event.target.checked })} />Online bestellen voor afhalen</label>}
       <label className="checkbox"><input type="checkbox" checked={editor.active}
         onChange={event => setEditor({ ...editor, active: event.target.checked })} />Actief in kassa</label>
-      <button className="primary" disabled={busy || preparingPhoto}>{preparingPhoto ? 'Foto voorbereiden…' : 'Artikel opslaan'}</button>
+      <button className="primary" disabled={busy || preparingPhoto}>{preparingPhoto ? 'Foto voorbereiden…' : editor.kind === 'service' ? 'Dienst opslaan' : 'Artikel opslaan'}</button>
+      {editor.kind === 'service' && editor.revision !== null && <button type="button" className="secondary" disabled={busy}
+        onClick={() => setRemoveService({ ...editor, revision: editor.revision! })}><Trash2 size={17} aria-hidden /> Verwijder dienst</button>}
       <button type="button" className="text-button" disabled={busy} onClick={() => editItem()}>Terug naar het overzicht</button>
     </form>}
 
@@ -533,9 +592,16 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
               <div className="shared-stock-actions">
                 {item ? <>
                   <button className="secondary" type="button" aria-label={editLabel + ': ' + name} onClick={select}>{editLabel}</button>
+                  {item.kind === 'service' && <button className="secondary pos-remove-service" type="button"
+                    onClick={() => setRemoveService(item)}><Trash2 size={17} aria-hidden /> Verwijder dienst</button>}
                   {publishItem && item.kind === 'product' && !item.source_listing_id &&
                     <button className="secondary pos-publish-item" type="button" onClick={() => publishItem(item)}>Plaats in webshop</button>}
                 </> : <button className="secondary pos-link-item" type="button" onClick={select}>Instellen voor kassa</button>}
+                {row.kind === 'service' && editListing && (listing?.id || item?.source_listing_id) &&
+                  <button className="secondary" type="button" onClick={() => {
+                    const id = listing?.id ?? item?.source_listing_id;
+                    if (id) editListing(id);
+                  }}>Bewerk webshopdienst</button>}
               </div>
             </>}
           </li>;

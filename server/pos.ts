@@ -36,7 +36,7 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
     if (section === 'photo') {
       const id = url.searchParams.get('id');
       if (!isId(id)) return fail('Foto niet gevonden.', 404);
-      const [item] = await sql`SELECT photo_path FROM public.market_pos_items WHERE owner_id=${seller}::uuid AND id=${id}::uuid`;
+      const [item] = await sql`SELECT photo_path FROM public.market_pos_items WHERE owner_id=${seller}::uuid AND id=${id}::uuid AND archived_at IS NULL`;
       if (!item?.photo_path) return fail('Foto niet gevonden.', 404);
       const blob = await get(item.photo_path, { access: 'private' });
       if (!blob || blob.statusCode !== 200) return fail('Foto niet gevonden.', 404);
@@ -52,7 +52,7 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
           i.photo_path IS NOT NULL AS has_photo, l.status AS listing_status, coalesce(l.photo_path LIKE 'listings/%',false) AS has_source_photo
         FROM public.market_pos_items i LEFT JOIN public.listings l
           ON l.id=i.source_listing_id AND l.owner_id=i.owner_id::text AND l.status<>'removed'
-        WHERE i.owner_id=${seller}::uuid AND (${includeInactive} OR i.active)
+        WHERE i.owner_id=${seller}::uuid AND i.archived_at IS NULL AND (${includeInactive} OR i.active)
           AND (NOT ${url.searchParams.get('linkable') === '1'} OR i.source_listing_id IS NULL)
           AND (${kind}::text IS NULL OR i.kind=${kind})
           AND (strpos(lower(i.name),lower(${query}))>0 OR strpos(lower(l.title),lower(${query}))>0)
@@ -119,6 +119,30 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
     ? await new Response(String(form.get('item') ?? '')).json().catch(() => null)
     : await request.json().catch(() => null);
   if (!isId(input?.id)) return fail('Ongeldige aanvraag.', 400);
+  if (input.action === 'archive-service') {
+    if (!integer(input.revision,0,2147483646) || typeof input.removeListing !== 'boolean')
+      return fail('Open de dienst opnieuw voordat je die verwijdert.',400);
+    const [, rows] = await sql.transaction([
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${seller}::text,4510))`,
+      sql`WITH item AS MATERIALIZED (
+        SELECT id,source_listing_id,archived_at,revision FROM public.market_pos_items
+        WHERE owner_id=${seller}::uuid AND id=${input.id}::uuid AND kind='service' FOR UPDATE
+      ), archived AS (
+        UPDATE public.market_pos_items i SET archived_at=now(),active=false,source_listing_id=NULL,
+          shared=false,online_ordering=false, revision=i.revision+1
+        FROM item WHERE i.id=item.id AND item.archived_at IS NULL AND item.revision=${input.revision}
+        RETURNING item.source_listing_id
+      ), listing AS (
+        UPDATE public.listings l SET status='removed'
+        FROM archived WHERE ${input.removeListing} AND l.id=archived.source_listing_id AND l.owner_id=${seller}
+          AND l.category='Diensten' AND NOT l.is_example AND l.status IN ('active','paused')
+        RETURNING l.id
+      ) SELECT EXISTS (SELECT FROM archived) OR EXISTS (SELECT FROM item WHERE archived_at IS NOT NULL) AS archived,
+        EXISTS (SELECT FROM listing) AS "listingRemoved"`,
+    ]);
+    return rows[0]?.archived ? reply({ ok: true, listingRemoved: rows[0].listingRemoved })
+      : fail('De dienst is intussen gewijzigd of bestaat niet meer. Vernieuw het overzicht.',409);
+  }
   if (input.action === 'movement') {
     if (!isId(input.itemId) || !['prepare','carry','write-off'].includes(input.kind) ||
         (input.kind === 'prepare' ? !integer(input.quantity,1,10000) : !integer(input.revision,0,2147483646)))
@@ -139,7 +163,7 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
     if (photo !== null && !isMarketPhoto(photo)) return fail('Kies een JPG-, PNG- of WebP-foto van maximaal 2,5 MB.', 400);
 
     const [existing] = input.revision === null ? [] : await sql`SELECT kind,source_listing_id,shared,online_ordering,batch_size,reserved
-      FROM public.market_pos_items WHERE owner_id=${seller}::uuid AND id=${input.id}::uuid AND revision=${input.revision}`;
+      FROM public.market_pos_items WHERE owner_id=${seller}::uuid AND id=${input.id}::uuid AND revision=${input.revision} AND archived_at IS NULL`;
     if (input.revision !== null && !existing) return fail('Dit artikel is intussen gewijzigd. Open het opnieuw.', 409);
     if (existing?.source_listing_id && source && source !== existing.source_listing_id)
       return fail('Dit artikel is al gekoppeld aan een andere advertentie.', 409);
@@ -186,7 +210,7 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
             stock=${stock},active=${input.active},revision=revision+1,source_listing_id=${link}::uuid,
             shared=${shared},online_ordering=${online},batch_size=${itemKind === 'product' ? batch : null},
             photo_path=CASE WHEN ${path}::text IS NOT NULL OR ${remove} THEN ${path} ELSE photo_path END
-            WHERE owner_id=${seller}::uuid AND id=${input.id}::uuid AND revision=${input.revision} AND reserved<=${stock} RETURNING id`;
+            WHERE owner_id=${seller}::uuid AND id=${input.id}::uuid AND revision=${input.revision} AND archived_at IS NULL AND reserved<=${stock} RETURNING id`;
       if (!saved) {
         if (path) await del(path).catch(() => console.error('Unused POS photo cleanup failed'));
         return fail('Dit artikel is intussen gewijzigd of staat al in je kassalijst. Open het opnieuw.', 409);

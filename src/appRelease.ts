@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Je ziet winkel- en profielstatistieken nu boven je aanbod. Je persoonlijke uitnodigingscode staat ook in het deelvenster van je eigen profiel.',
+    'Kopieer je persoonlijke uitnodigingscode rechtstreeks vanuit het deelvenster van je winkel of profiel.',
   ],
 };
 

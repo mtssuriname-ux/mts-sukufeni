@@ -71,7 +71,7 @@ export function ProfileShareDialog({ username, name, company, bio, revision, sho
     {notice && <p role="status">{notice}</p>}
     {showInvitation && <section className="profile-share-invitations" aria-label="Vrienden uitnodigen">
       <h3>Vrienden uitnodigen</h3>
-      {invitation?.code ? <InvitationShareControls code={invitation.code} /> :
+      {invitation?.code ? <InvitationShareControls code={invitation.code} copyCode /> :
         <p role="status">{invitation ? 'Uitnodigingscode niet beschikbaar. Open het deelvenster opnieuw om het nog eens te proberen.' : 'Uitnodigingscode laden…'}</p>}
     </section>}
   </dialog>;

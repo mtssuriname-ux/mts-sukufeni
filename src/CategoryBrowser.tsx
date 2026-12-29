@@ -37,14 +37,19 @@ function nameKey(value: string) {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-export function CategoryBrowser({ choose, className = 'text-button', label = 'Alle categorieën' }: {
-  choose: (filters: DiscoveryFilters) => void; className?: string; label?: string;
+export function CategoryBrowser({ choose, className, label = 'Alle categorieën', prominent = false }: {
+  choose: (filters: DiscoveryFilters) => void; className?: string; label?: string; prominent?: boolean;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   return <>
-    <button type="button" className={className + ' category-browser-open'} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-      <Grid2X2 size={18} aria-hidden />{t(label)}
+    <button type="button" className={`category-browser-open ${className ?? (prominent ? 'category-browser-open--home' : 'text-button')}`}
+      aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      {prominent ? <span className="category-browser-grid" aria-hidden="true">
+        <span /><span /><span /><span />
+      </span> : <Grid2X2 size={18} aria-hidden />}
+      <span>{t(label)}</span>
+      {prominent && <ChevronRight size={16} aria-hidden />}
     </button>
     {open && createPortal(<CategoryDialog close={() => setOpen(false)} choose={choose} />, document.body)}
   </>;
@@ -107,7 +112,7 @@ export function HomeCategories({ browse }: { browse: (filters: DiscoveryFilters)
   return <section className="discovery-categories" aria-labelledby="category-heading">
     <div className="discovery-heading">
       <h2 id="category-heading"><EditableCopy id="home-categories" /></h2>
-      <CategoryBrowser choose={browse} />
+      <CategoryBrowser choose={browse} prominent />
     </div>
     <div className="segments market-category-tabs" role="group" aria-label={t('Soort categorie')}>
       <button type="button" aria-controls={shortcuts} aria-pressed={kind === 'products'} onClick={() => setKind('products')}>

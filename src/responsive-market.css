@@ -64,8 +64,36 @@
   display: inline-grid; place-items: center; min-width: 34px; height: 34px; border-radius: 20px;
   padding-inline: .34rem; background: #123d2d; color: white; font-size: .92rem; font-weight: 700;
 }
-.discovery-categories .discovery-heading { flex-wrap: wrap; gap: 0 10px; align-items: center; }
-.discovery-categories .category-browser-open { font-size: .85rem; padding-inline: 4px; gap: 5px; }
+.discovery-categories .discovery-heading { flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.discovery-categories .category-browser-open--home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  margin-inline-start: auto;
+  padding: 6px 11px;
+  border: 1px solid #205746;
+  border-radius: 11px;
+  background: #205746;
+  color: white;
+  font-size: .85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.discovery-categories .category-browser-open--home:hover { background: #174536; }
+.discovery-categories .category-browser-open--home svg { display: block; color: currentColor; }
+.category-browser-grid {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(2, 7px);
+  grid-template-rows: repeat(2, 7px);
+  gap: 2px;
+}
+.category-browser-grid > span { border: 1px solid currentColor; border-radius: 2px; background: currentColor; }
+.category-browser-grid > span:last-child { background: transparent; }
 .market-category-tabs { display: inline-flex; width: auto; margin-bottom: 7px; }
 :root[data-market-layout="desktop"] .market-category-tabs button svg { display: none; }
 :root[data-market-layout="mobile"] .market-category-tabs {

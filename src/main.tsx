@@ -47,7 +47,7 @@ import { createRoot } from 'react-dom/client';
 import { Bell, Bookmark, Boxes, ChartNoAxesColumn, ClipboardList, ScanLine, ChevronDown, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Pause, Pencil, Play, Search, Settings, Share2, ShieldCheck, ShoppingBag, SlidersHorizontal, Tag, Tags, Trash2, UserRoundPlus, Wallet, X } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
-import { categories, conditions, districts, initialDiscovery, listingStatusLabels, payments, searchPricePattern, serviceCategoryGroups, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
+import { categories, conditions, districts, initialDiscovery, listingHasCondition, listingStatusLabels, payments, searchPricePattern, serviceCategoryGroups, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
 import { call, errorText, post, type Draft } from './client';
 import { Options, Seller } from './Seller';
 import { MySearchRequests, NewSearchRequest, RequestOffer, type SearchRequest } from './SearchRequests';
@@ -913,7 +913,7 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
         { label: 'District', value: open.district, Icon: MapPin },
         { label: 'Categorie', value: [open.category, open.subcategory].filter(Boolean).map(t).join(' · '), Icon: Tags },
         { label: 'Betaalmethode', value: t(open.payment), Icon: Wallet },
-      ].filter(detail => detail.value && (open.category !== 'Diensten' || detail.label !== 'Conditie')).map(({ label, value, Icon }) => <div key={label}>
+      ].filter(detail => detail.value && (listingHasCondition(open.category) || detail.label !== 'Conditie')).map(({ label, value, Icon }) => <div key={label}>
         <dt><Icon aria-hidden /> <span>{t(label)}</span></dt>
         <dd>{value}</dd>
       </div>)}</dl>
@@ -972,7 +972,7 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
           const type = next.category === 'Diensten' ? 'services' : 'products';
           setSearchType(type);
           search({ ...params, q: query, category: next.category, subcategory: next.subcategory ?? '',
-            serviceGroup: next.serviceGroup ?? '', condition: type === 'services' ? '' : params.condition ?? '' });
+            serviceGroup: next.serviceGroup ?? '', condition: listingHasCondition(next.category) ? params.condition ?? '' : '' });
         }} />}
         <label><MapPin aria-hidden /><select aria-label={districtLabel} value={params.district}
           onChange={event => search({ ...params, q: query.trim(), district: event.target.value })}>
@@ -993,7 +993,8 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
         </CopySummary>
         <div className="feed-filter-fields">
           {searchType === 'products' && <label><EditableCopy id="search-category" inLabel /><select value={params.category}
-            onChange={event => search({ ...params, q: query.trim(), category: event.target.value, subcategory: '' })}>
+            onChange={event => search({ ...params, q: query.trim(), category: event.target.value, subcategory: '',
+              condition: listingHasCondition(event.target.value) ? params.condition ?? '' : '' })}>
             <Options choices={Object.keys(categories).filter(category => category !== 'Diensten')} empty="Alle categorieën" />
           </select></label>}
           {!!subcategories.length && <label>{t(searchType === 'services' ? 'Soort dienst' : 'Subcategorie')}
@@ -1002,7 +1003,7 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
               <Options choices={subcategories} empty={searchType === 'services' ? 'Alle soorten diensten' : 'Alle subcategorieën'} />
             </select>
           </label>}
-          {searchType === 'products' && <label>{t('Conditie')}<select name="condition" value={params.condition ?? ''}
+          {searchType === 'products' && listingHasCondition(params.category) && <label>{t('Conditie')}<select name="condition" value={params.condition ?? ''}
             onChange={event => search({ ...params, q: query, condition: event.target.value })}>
             <Options choices={conditions} empty="Alle condities" />
           </select></label>}
@@ -1058,7 +1059,7 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
       : <ul className="listing-list results-enter list-view-collection" data-list-view={layout}>{items.map(item => <li key={item.id}>
         <button className="listing" ref={returnCard.current === item.id ? selectedCard : undefined} onClick={() => openListing(item)}>
           <img src={listingPhoto(item)} alt="" loading="lazy" />
-          <span><strong>{item.title}</strong><ListingCategoryBadge item={item} /><b><DisplayPrice item={item} /></b>{item.demo && <small className="fixture-label">Voorbeeld</small>}<span>{item.seller_name || 'Verkoper'} · {item.district} · {item.condition}{mine && ` · ${listingStatusLabels[item.status]}`}</span><ListingViewedCount item={item} /></span>
+          <span><strong>{item.title}</strong><ListingCategoryBadge item={item} /><b><DisplayPrice item={item} /></b>{item.demo && <small className="fixture-label">Voorbeeld</small>}<span>{item.seller_name || 'Verkoper'} · {item.district}{listingHasCondition(item.category) && ` · ${t(item.condition)}`}{mine && ` · ${listingStatusLabels[item.status]}`}</span><ListingViewedCount item={item} /></span>
         </button>
       </li>)}</ul>}
     <div className="discovery-more" ref={loadMore}>

@@ -7,6 +7,8 @@ const categoryTones: Record<string, typeof tones[number]> = {
   Elektronica: 'blue',
   'Voertuigen en onderdelen': 'violet',
   Wonen: 'green',
+  Vastgoed: 'teal',
+  Muziekinstrumenten: 'indigo',
   'Kleding en mode': 'rose',
   'Baby en kind': 'amber',
   'Sport en recreatie': 'teal',

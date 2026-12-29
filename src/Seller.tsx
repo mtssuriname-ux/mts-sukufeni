@@ -12,7 +12,7 @@ import { Capacitor } from '@capacitor/core';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Box, Camera, ChevronRight, ImagePlus, Wrench } from 'lucide-react';
 import type { PhotoOffer } from './photo-market';
-import { categories, conditions, districts, legacyServiceCategories, payments, serviceCategoryGroups, type Listing } from './catalog';
+import { categories, conditions, districts, legacyServiceCategories, listingHasCondition, payments, propertyCategory, serviceCategoryGroups, type Listing } from './catalog';
 import { call, endpoint, errorText, preparePhoto, type Draft } from './client';
 
 import { listingPrice, servicePriceModes, type CatalogKind, type PriceMode, type StorefrontCategory } from './marketplace';
@@ -54,6 +54,8 @@ export function Seller({ userId, signIn, onBack, onPublished, onDrafts, starting
   const currency = isCurrency(fields.currency) ? fields.currency : 'SRD';
   const currencyField = <label><EditableCopy id="field-currency" inLabel /><select className="listing-currency" value={currency} onChange={event => update('currency', event.target.value)}><CurrencyChoices /></select></label>;
   const service = fields.category === 'Diensten';
+  const property = fields.category === propertyCategory;
+  const hasCondition = listingHasCondition(fields.category);
   const subs = categories[fields.category] ?? [];
   const owner = userId ?? 'guest';
   const [storefrontCategories, setStorefrontCategories] = useState<StorefrontCategory[]>([]);
@@ -310,16 +312,16 @@ export function Seller({ userId, signIn, onBack, onPublished, onDrafts, starting
         <label className="checkbox"><input type="checkbox" checked={fields.negotiable === 'on'} onChange={event => update('negotiable', event.target.checked ? 'on' : '')} /> <EditableCopy id="sell-negotiable" inLabel /></label>
       </div>}
       {step === 3 && <fieldset className="seller-extra step-enter">
-        <legend tabIndex={-1} ref={extraHeading}>{service ? 'District en betaling' : 'Conditie, district en betaling'}</legend>
-        {([{ key: 'condition', label: 'Conditie', choices: conditions }, { key: 'district', label: 'District', choices: districts }, { key: 'payment', label: 'Betaalmethode', choices: payments }]).filter(field => !service || field.key !== 'condition').map(field =>
+        <legend tabIndex={-1} ref={extraHeading}>{hasCondition ? 'Conditie, district en betaling' : 'District en betaling'}</legend>
+        {([{ key: 'condition', label: 'Conditie', choices: conditions }, { key: 'district', label: 'District', choices: districts }, { key: 'payment', label: 'Betaalmethode', choices: payments }]).filter(field => hasCondition || field.key !== 'condition').map(field =>
           <label key={field.key}>{field.label}<select required value={fields[field.key] ?? ''} onChange={event => update(field.key, event.target.value)}>
             <Options choices={field.choices} empty={'Kies ' + field.label.toLowerCase()} />
           </select></label>
         )}
       </fieldset>}
-      {(listing || (service && step === 3)) && <label><EditableCopy id={service ? 'sell-service-extra' : 'sell-extra'} inLabel />
+      {(listing || ((service || property) && step === 3)) && <label><EditableCopy id={service ? 'sell-service-extra' : 'sell-extra'} inLabel />
         <textarea rows={4} maxLength={1000} value={fields.description ?? ''}
-          placeholder={service ? 'Beschrijf wat je doet, wat bij de prijs hoort en waar je werkt' : 'Bijvoorbeeld merk, maat, accessoires of beschadigingen'} onChange={event => update('description', event.target.value)} />
+          placeholder={service ? 'Beschrijf wat je doet, wat bij de prijs hoort en waar je werkt' : property ? 'Bijvoorbeeld aantal kamers, voorzieningen en huurperiode' : 'Bijvoorbeeld merk, maat, accessoires of beschadigingen'} onChange={event => update('description', event.target.value)} />
       </label>}
       {step === 3 && <label><EditableCopy id="sell-note" inLabel />
         <textarea rows={3} maxLength={1000} value={fields.seller_note ?? ''}

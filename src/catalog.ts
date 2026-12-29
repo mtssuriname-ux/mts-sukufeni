@@ -1,6 +1,12 @@
 import type { Currency } from './currency';
 import type { PriceMode } from './marketplace';
 
+export const propertyCategory = 'Vastgoed';
+
+export function listingHasCondition(category: string) {
+  return category !== 'Diensten' && category !== propertyCategory;
+}
+
 export const serviceCategoryGroups = [
   { label: 'Computer en digitaal', artwork: 'digital', tone: 'blue', choices: [
     'Computerreparatie en onderhoud', 'Software installeren en opschonen',
@@ -24,6 +30,13 @@ export const serviceCategoryGroups = [
   { label: 'Persoonlijke diensten', artwork: 'other', tone: 'rose', choices: [
     'Haar en verzorging', 'Kleding maken en vermaken', 'Catering en maaltijden',
   ] },
+  { label: 'Muziek en geluid', artwork: 'other', tone: 'indigo', choices: [
+    'Muzieklessen', 'Dj en live muziek', 'Studio-opnames en muziekproductie',
+    'Geluidsverhuur en geluidstechniek', 'Instrumenten stemmen en repareren',
+  ] },
+  { label: 'Vastgoeddiensten', artwork: 'home', tone: 'green', choices: [
+    'Makelaardij en verhuurbemiddeling', 'Vastgoedbeheer', 'Taxatie van vastgoed',
+  ] },
   { label: 'Overige diensten', artwork: 'other', tone: 'neutral', choices: ['Overig'] },
 ] as const;
 
@@ -39,6 +52,15 @@ export const categories: Record<string, readonly string[]> = {
   Elektronica: ['Telefoons', 'Computers', "Tv's", 'Gaming', "Camera's", 'Audio', 'Overig'],
   'Voertuigen en onderdelen': ['Auto’s', 'Motorfietsen', 'Banden', 'Velgen', 'Onderdelen', 'Overig'],
   Wonen: ['Meubels', 'Apparaten', 'Keuken', 'Decoratie', 'Overig'],
+  [propertyCategory]: [
+    'Appartementen te huur', 'Appartementen te koop', 'Huizen te huur', 'Huizen te koop',
+    'Kamers en studio’s', 'Vakantieverblijven', 'Grond en percelen', 'Bedrijfsruimten', 'Overig',
+  ],
+  Muziekinstrumenten: [
+    'Gitaren en basgitaren', 'Piano’s en keyboards', 'Drums en percussie',
+    'Blaasinstrumenten', 'Strijkinstrumenten', 'Studio- en podiumapparatuur',
+    'Muziekaccessoires', 'Overig',
+  ],
   'Kleding en mode': ['Heren', 'Dames', 'Kinderen', 'Schoenen', 'Accessoires', 'Overig'],
   'Baby en kind': ['Babyartikelen', 'Speelgoed', 'Kinderkleding', 'Overig'],
   'Sport en recreatie': ['Sportartikelen', 'Fitness', 'Buiten', 'Overig'],

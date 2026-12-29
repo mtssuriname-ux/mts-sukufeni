@@ -55,7 +55,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 7. Zie je Plaats een zoekvraag bij Producten of Diensten? Vul bij Maximumbudget eventueel in wat je maximaal wilt betalen. Na plaatsing ga je naar Mijn zoekvragen. Laat contactgegevens weg.
 
 ## Filters · Verfijn je zoekopdracht <!-- filters -->
-1. Open Meer filters. Kies bij producten een categorie en eventueel een subcategorie. Bij diensten kies je een soort dienst.
+1. Open Meer filters. Kies bij producten een categorie en eventueel een subcategorie. Bij diensten kies je een soort dienst. Voor appartementen in Coronie kies je Vastgoed, daarna Appartementen te huur of Appartementen te koop, en bij District kies je Coronie.
 2. Kies eventueel een district, conditie of betaalmethode. Vul bij Prijs in SRD een minimum of maximum in en kies Toepassen.
 3. Kies bij de collectie bijvoorbeeld Prijs laag naar hoog of Nieuw binnen. Voor prijsvergelijkingen worden USD en EUR met de beschikbare CME-koers naar SRD omgerekend. Prijzen op aanvraag vallen buiten een ingesteld prijsbereik.
 4. Kies Wis filters om breder te zoeken. Je zoekwoord blijft staan.
@@ -88,13 +88,13 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Wil je later doorgaan? Kies Bewaar als concept. Open je concept weer via Ik wil verkopen.
 
 ## Verkopen · Naam en prijs <!-- details -->
-1. Geef je aanbod een herkenbare titel en kies een categorie.
-2. Kies bij een dienst de Dienstencategorie die past bij wat je aanbiedt. Voor het schoonmaken van een pc kies je bij Computer en digitaal voor Computerreparatie en onderhoud.
+1. Geef je aanbod een herkenbare titel en kies een categorie. Kies bij Een product voor Vastgoed als je een appartement aanbiedt, en kies Appartementen te huur of Appartementen te koop. Voor instrumenten kies je Muziekinstrumenten en daarna bijvoorbeeld Gitaren en basgitaren of Piano’s en keyboards.
+2. Kies bij een dienst de Dienstencategorie die past bij wat je aanbiedt. Voor muziek kies je onder Muziek en geluid bijvoorbeeld Muzieklessen, Dj en live muziek of Studio-opnames en muziekproductie. Voor verhuurbemiddeling, beheer of taxatie kies je onder Vastgoeddiensten.
 3. Kies bij een product of een betaalde dienst bij Valuta voor SRD, USD of EUR en vul het bedrag in die valuta in. Vink Prijs is bespreekbaar aan als je wilt onderhandelen. Kies bij een dienst je district, beschrijf wat je doet en kies Vaste prijs, Vanafprijs of Op aanvraag.
 4. Kies Voorbeeld bekijken om je dienst te controleren voordat je die plaatst.
 
 ## Verkopen · Publiceer je advertentie <!-- publish -->
-1. Kies voor een product de conditie, het district en de betaalmethode. Voeg eventueel een openbare Notitie voor de koper toe, bijvoorbeeld over schade of wat erbij zit.
+1. Kies voor een product de conditie, het district en de betaalmethode. Voor Vastgoed kies je het district en de betaalmethode. Kies Coronie als je appartement daar ligt en vermeld bij verhuur in de beschrijving voor welke periode het bedrag geldt. Voeg eventueel een openbare Notitie voor de koper toe, bijvoorbeeld over schade of wat erbij zit.
 2. Controleer bij een dienst het voorbeeld. Log in als daarom wordt gevraagd.
 3. Kies bij Betaalmethode voor Alle betaalmethoden als je contant, via de bank en via Mope accepteert. Tik op Plaats advertentie.
 4. Beheer de advertentie onder Mijn advertenties. Kies Bewaar als concept om direct naar Mijn concepten te gaan. Seksspeeltjes, vergelijkbare producten voor seksuele stimulatie, pornografisch materiaal en seksueel expliciete advertentiefoto’s zijn verboden. Wapens, munitie, realistische vuurwapenreplica’s en recreatieve drugs, waaronder cannabis, zijn ook verboden. Via Meld advertentie kun je een verboden artikel doorgeven.

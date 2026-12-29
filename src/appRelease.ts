@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Kies uit nieuwe categorieën voor vastgoed, muziekinstrumenten, muziekdiensten en vastgoeddiensten.',
+    'Op Home vind je Alle categorieën via de nieuwe donkergroene knop.',
   ],
 };
 

@@ -42,7 +42,7 @@ import { notifications } from '../server/notifications.js';
 import { searchRequests } from '../server/search-requests.js';
 import { discovery } from '../server/discovery.js';
 import { saved } from '../server/saved.js';
-import { categories, conditions, districts, payments } from '../src/catalog.js';
+import { categories, conditions, districts, listingHasCondition, payments } from '../src/catalog.js';
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
@@ -72,14 +72,15 @@ async function saveListing(request: Request, editing: boolean) {
   const hasCurrency = form.has('currency');
   const currency = hasCurrency ? value('currency') : 'SRD';
   const price = priceMode === 'quote' ? null : value('price').replace(',', '.');
-  const condition = service ? 'Niet van toepassing' : value('condition');
+  const hasCondition = listingHasCondition(category);
+  const condition = hasCondition ? value('condition') : 'Niet van toepassing';
   const district = value('district');
   const payment = value('payment');
   if (!uuid.test(id) || title.length < 2 || title.length > 100 || !Object.hasOwn(categories, category) || !isCurrency(currency) ||
     (categories[category].length ? !categories[category].includes(subcategory) : subcategory !== '') ||
     !(service ? ['fixed', 'from', 'quote'] : ['fixed']).includes(priceMode) ||
     (price !== null && (!/^\d{1,9}(\.\d{1,2})?$/.test(price) || Number(price) <= 0)) ||
-    (!service && !conditions.includes(condition)) || !districts.includes(district) ||
+    (hasCondition && !conditions.includes(condition)) || !districts.includes(district) ||
     ((!service || payment) && !payments.includes(payment))) {
     return fail('Controleer de naam, categorie, prijs en overige gegevens.', 400);
   }

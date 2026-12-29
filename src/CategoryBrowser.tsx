@@ -57,6 +57,7 @@ function CategoryDialog({ close, choose }: { close: () => void; choose: (filters
   const [kind, setKind] = useState<'all' | CategoryKind>('all');
   const [query, setQuery] = useState('');
   const term = nameKey(query.trim());
+  const matches = (label: string) => nameKey(label).includes(term) || nameKey(t(label)).includes(term);
   useEffect(() => { ref.current?.showModal(); }, []);
   function apply(filters: DiscoveryFilters) {
     ref.current?.close();
@@ -68,8 +69,8 @@ function CategoryDialog({ close, choose }: { close: () => void; choose: (filters
   ].filter(block => kind === 'all' || kind === block.type).map(block => ({
     ...block,
     groups: block.groups.flatMap(group => {
-      const wholeGroup = !term || nameKey(group.label).includes(term);
-      const choices = group.choices.filter(choice => wholeGroup || nameKey(choice).includes(term));
+      const wholeGroup = matches(group.label);
+      const choices = group.choices.filter(choice => wholeGroup || matches(choice));
       return wholeGroup || choices.length ? [{ ...group, choices }] : [];
     }),
   })).filter(block => block.groups.length);

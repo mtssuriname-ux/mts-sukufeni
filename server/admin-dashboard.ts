@@ -156,6 +156,7 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
     if (!uuid.test(id)) return fail('Account niet gevonden.', 404);
     const [account] = await sql`
       SELECT u.id, u.name, u.email, u."emailVerified" AS verified,
+      public.market_has_regular_push(u.id::text) AS "hasPushDevice",
       (appearance.avatar_path IS NOT NULL) AS "hasPhoto", coalesce(profile.confirmed_name=u.name,false) AS "nameConfirmed", coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires">now()),false) AS blocked,
         u."createdAt" AS registered, (a.user_id IS NOT NULL OR staff.user_id IS NOT NULL) AS admin,
         (SELECT public_name.username FROM public.market_public_names public_name WHERE public_name.owner_id=u.id::text) AS username,
@@ -192,6 +193,7 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
       (SELECT count(*)::int FROM public.listings WHERE status='sold' AND NOT is_example) AS sold,
       (SELECT coalesce(sum(view_count),0)::float8 FROM public.listings WHERE status<>'removed' AND NOT is_example) AS views`,
     sql`SELECT u.id,u.name,u.email,u."emailVerified" AS verified,
+      public.market_has_regular_push(u.id::text) AS "hasPushDevice",
       (appearance.avatar_path IS NOT NULL) AS "hasPhoto", coalesce(profile.confirmed_name=u.name,false) AS "nameConfirmed",
       coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires">now()),false) AS blocked,
       (a.user_id IS NOT NULL OR staff.user_id IS NOT NULL) AS admin, r.reminder,
@@ -212,7 +214,7 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
           WHEN 'unverified' THEN NOT u."emailVerified"
           WHEN 'no-photo' THEN appearance.avatar_path IS NULL
           WHEN 'incomplete-name' THEN u.name !~ '[[:alpha:]][^[:space:]]*[[:space:]]+[^[:space:]]*[[:alpha:]]'
-          WHEN 'no-push' THEN NOT EXISTS (SELECT FROM public.push_devices d WHERE d.owner_id=u.id::text)
+          WHEN 'no-push' THEN NOT public.market_has_regular_push(u.id::text)
           WHEN 'unconfirmed-name' THEN NOT coalesce(profile.confirmed_name=u.name,false)
           WHEN 'admin' THEN (a.user_id IS NOT NULL OR staff.user_id IS NOT NULL)
           ELSE true END

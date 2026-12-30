@@ -1,4 +1,4 @@
-const notificationView = value => ['admin-modules', 'module-notices', 'registrations', 'chats', 'opportunities', 'orders'].includes(value) ? value : 'notifications';
+const notificationView = value => ['admin-modules', 'module-notices', 'registrations', 'chats', 'opportunities', 'orders', 'listing'].includes(value) ? value : 'notifications';
 
 self.addEventListener('push', event => {
   let data = {};
@@ -17,7 +17,8 @@ self.addEventListener('notificationclick', event => {
   const thread = event.notification.data?.thread;
   const view = notificationView(event.notification.data?.view);
   const url = new URL('/', self.location.origin);
-  url.searchParams.set('view', view);
+  if (view === 'listing' && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(thread ?? '')) url.searchParams.set('listing', thread);
+  else url.searchParams.set('view', view);
   if ((view === 'chats' || view === 'orders') && thread) url.searchParams.set('thread', thread);
   if (view === 'registrations') {
     const registration = /^registration:([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.exec(event.notification.tag)?.[1];

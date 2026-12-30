@@ -32,6 +32,7 @@ export function recoverRegistrations(sql: Sql) {
 export async function registrationPage(sql: Sql, admin: string, page: number) {
   const rows = await sql`
     SELECT e.user_id AS id, u.name, p.username, e.total_users, e.created_at, u."emailVerified" AS verified,
+      public.market_has_regular_push(u.id::text) AS "hasPushDevice",
       (appearance.avatar_path IS NOT NULL) AS "hasPhoto", coalesce(profile.confirmed_name=u.name,false) AS "nameConfirmed",
       coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires" > now()), false) AS blocked, r.admin_id IS NULL AS unread, status.reminder
     FROM public.market_admin_registrations e

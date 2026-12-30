@@ -59,7 +59,8 @@ export async function prepareOpportunityDigests(sql: Sql) {
       JOIN public.search_requests r ON r.created_at >= t.until - interval '1 day'
         AND r.created_at < t.until AND public.market_digest_eligible(r,u.id::text)
       WHERE now() >= t.until AND NOT coalesce(u.banned,false)
-        AND (coalesce(p.app_enabled,true) OR (u."emailVerified" AND coalesce(p.email_enabled,true)))
+        AND (coalesce(p.app_enabled,true) OR (u."emailVerified" AND coalesce(p.email_enabled,true))
+          OR EXISTS (SELECT FROM public.push_devices d WHERE d.owner_id=u.id::text AND d.seller_opportunities))
         AND NOT EXISTS (SELECT FROM public.market_opportunity_digests d WHERE d.user_id=u.id AND d.day=t.day)
       GROUP BY u.id,t.day ON CONFLICT (user_id,day) DO NOTHING
       RETURNING id,user_id
@@ -67,8 +68,6 @@ export async function prepareOpportunityDigests(sql: Sql) {
     INSERT INTO public.push_queue (endpoint,owner_id,kind,source_id)
     SELECT device.endpoint,device.owner_id,'opportunity-digest',r.id
     FROM recorded r JOIN public.push_devices device ON device.owner_id=r.user_id::text AND device.seller_opportunities
-    LEFT JOIN public.market_opportunity_preferences p ON p.user_id=r.user_id
-    WHERE coalesce(p.app_enabled,true)
     ON CONFLICT DO NOTHING`;
 }
 

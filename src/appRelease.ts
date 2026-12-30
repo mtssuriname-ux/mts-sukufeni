@@ -7,8 +7,9 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Bij het openen van de website of geïnstalleerde webapp blijft de sterrenloader minstens twee seconden zichtbaar.',
-    'Trek bovenaan omlaag om te vernieuwen. Het overzicht beweegt mee en veert terug zodra je loslaat.',
+    'Kies in Notificaties per onderwerp voor pushmeldingen, e-mail of beide.',
+    'Je kunt anonieme meldingen krijgen als iemand je advertentie of verkopersprofiel opslaat.',
+    'Beheerders zien aan het bel-icoon wie pushmeldingen nog kan instellen.',
   ],
 };
 

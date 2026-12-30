@@ -67,6 +67,7 @@ import { ProfileQuickMenu, type ProfileNotice } from './ProfileQuickMenu';
 import { profilePhotoUrl } from './ProfileAppearance';
 import { ProfileSettings, type ProfileDetails } from './ProfileSettings';
 import { disableCurrentPush, PushSettings } from './PushSettings';
+import { NotificationEmailSettings } from './NotificationEmailSettings';
 import { registerWebWorker, useOffline } from './offline';
 import './style.css';
 import './marketplace.css';
@@ -1739,7 +1740,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           <Account rafflePromo={showRafflePromo} onUser={next => setUser(next)} /></>}
         {page === 'push' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Notificaties' }]} />
-          {android?<AndroidAlerts owner={user.id}/>:<PushSettings />}
+          {android ? <><AndroidAlerts owner={user.id}/><NotificationEmailSettings /></> : <PushSettings />}
         </>}
         {page === 'admin-users' && loaded && !user && <Account rafflePromo={showRafflePromo} onUser={next => setUser(next)} />}
         {page === 'admin-users' && user && !canManage && (profile

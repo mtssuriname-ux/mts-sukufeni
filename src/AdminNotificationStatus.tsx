@@ -45,7 +45,7 @@ type Push = {
 };
 type Status = { verified: boolean; reminder: ReminderStatus | null; mailEvent: string | null; push: Push[] };
 const pushLabels: Record<string, string> = {
-  match: 'Passende advertentie', opportunity: 'Nieuwe verkoopkans', chat: 'Bericht of activiteit in chat', registration: 'Nieuwe registratie',
+  match: 'Passende advertentie', opportunity: 'Nieuwe verkoopkans', chat: 'Bericht of activiteit in chat', registration: 'Nieuwe registratie', favorite: 'Nieuw favoriet',
 };
 const pushStates = {
   pending: 'In wachtrij', accepted: 'Geaccepteerd door pushdienst', skipped: 'Overgeslagen',

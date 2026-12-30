@@ -339,7 +339,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 2. Bekijk Aan, Onderwerp en het bericht. Alles in één neemt de nog ontbrekende profielstappen en de uitnodiging mee. De actieopties werken bij een open actie voor accounts die mogen meedoen.
 3. Kies Verstuur herinnering. Via Herinnering bekijken zie je de status en wanneer je opnieuw kunt sturen. Er is een wachttijd van 24 uur per gebruiker.
 4. De herinneringen voor profiel en actie vragen de gebruiker om de echte naam voor het account in te vullen om in aanmerking te komen voor groepsprijzen. De winnaar wordt per actie bepaald op basis van de afgesproken criteria, bijvoorbeeld de beste advertentie. De openbare gebruikersnaam blijft apart.
-5. Kies bij Gebruikers de filter Geen pushapparaat geregistreerd om gebruikers voor de pushherinnering te vinden. De mail opent Pushmeldingen. De gebruiker kiest zelf welke meldingen aan mogen.
+5. Het bel-icoon bij Gebruikers en Nieuwe registraties toont of gewone pushmeldingen zijn ingesteld. Gebruik Geen pushapparaat geregistreerd om accounts te vinden die nog geen geschikt toestel hebben. Kies Herinner aan pushmeldingen voor een e-mailvoorbeeld met een link naar Notificaties.
 6. Kies Naam heeft minder dan twee woorden om korte namen op te zoeken. Volledige naam aanvullen opent Profiel bewerken. De mail legt uit dat winst ongeldig is als de naam bij de controle op de dag van de selectie niet klopt.
 
 ## Beheerdersrol <!-- admin-role -->
@@ -387,12 +387,13 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 6. Vink Toon mijn gebruikersnaam aan ingelogde gebruikers aan om je gebruikersnaam bij die zoekvraag te tonen. Vink het uit om je gebruikersnaam daar te verbergen.
 7. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
 
-## Pushmeldingen op dit apparaat <!-- push -->
+## Notificaties · Push en e-mail <!-- push -->
 1. Open de geïnstalleerde SukuFeni-webapp op je telefoon. Tik op je profielicoon en kies Notificaties.
 2. Vink de gewenste meldingen aan. Ben je beheerder? Vink Nieuwe aanmeldingen aan voor registraties op dit toestel.
 3. Tik op Schakel pushmeldingen in of Voorkeuren opslaan. Kies Toestaan als je toestel om toestemming vraagt. Staat toestemming uit? Pas dit aan bij de instellingen van je toestel of browser en open SukuFeni opnieuw.
 4. Kies Test aanmeldingsmelding om een beheerpush te testen, of Stuur testmelding voor een algemene test. Tik op een ontvangen melding om de juiste rubriek te openen. Is de verbinding verlopen? Kies opnieuw Schakel pushmeldingen in.
-5. In de Android-app kun je via Meldingen op je telefoon ook algemene meldingen instellen. Voor push bij nieuwe registraties gebruik je de geïnstalleerde webapp.
+5. Kies bij Meldingen per e-mail welke onderwerpen je via je bevestigde e-mailadres wilt ontvangen. Tik op E-mailvoorkeuren opslaan. Zet hetzelfde onderwerp op beide plekken aan als je push én e-mail wilt.
+6. Zet Favorieten van mijn advertenties en verkopersprofiel aan om een melding te krijgen als iemand je advertentie of verkopersprofiel opslaat. De persoon die iets opslaat blijft anoniem. Gebruik de geïnstalleerde webapp voor favorietenpush en voor beheerpush bij nieuwe registraties.
 
 ## Moderatie · Meldingen beoordelen <!-- moderation -->
 1. Bekijk als moderator de advertentie, reden en toelichting.

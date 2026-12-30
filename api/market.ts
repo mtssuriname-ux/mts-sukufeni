@@ -31,6 +31,7 @@ import { chat } from '../server/chat.js';
 import { profile } from '../server/profile.js';
 import { recordRegistration } from '../server/admin-registrations.js';
 import { flushRegistrationNotifications } from '../server/registration-notifications.js';
+import { flushMarketplaceEmail, marketplaceEmailSettings } from '../server/marketplace-email.js';
 import { referralRequest } from '../server/referrals.js';
 import { flushPush, pushSettings } from '../server/push.js';
 import { neon } from '@neondatabase/serverless';
@@ -301,7 +302,7 @@ export default {
       }
       if (request.method === 'POST' && (action === 'publish' || action === 'edit')) {
         const response = await saveListing(request, action === 'edit');
-        if (response.ok) flushPush(database());
+        if (response.ok) { const sql = database(); flushPush(sql); flushMarketplaceEmail(sql); }
         return response;
       }
       if (request.method === 'POST' && action === 'listing-view') return await recordListingView(request, database());
@@ -338,8 +339,9 @@ export default {
         return await alerts(request, sql, () => flushPush(sql));
       }
       if (action === 'chat') {
-        const response=await chat(request,url,database());
-        if (response.ok && request.method==='POST') flushPush(database());
+        const sql = database();
+        const response=await chat(request,url,sql);
+        if (response.ok && request.method==='POST') { flushPush(sql); flushMarketplaceEmail(sql); }
         return response;
       }
       if (action === 'profile') return await profile(request, database());
@@ -347,13 +349,14 @@ export default {
       if (action === 'pickup-orders' || action === 'seller-pos') {
         const sql = database();
         const response = action === 'pickup-orders' ? await pickupOrders(request, url, sql) : await sellerPos(request, url, sql);
-        if (response.ok && request.method === 'POST') flushPush(sql);
+        if (response.ok && request.method === 'POST') { flushPush(sql); flushMarketplaceEmail(sql); }
         return response;
       }
       if (action === 'seller-modules') return await sellerModuleRequests(request, database());
       if (action === 'storefront-categories') return await storefrontCategories(request, database());
       if (action === 'profile-appearance') return await profileAppearance(request, database());
       if (action === 'push') return await pushSettings(request, database());
+      if (action === 'notification-email') return await marketplaceEmailSettings(request, database());
       if (action === 'opportunity-digest') return await opportunityDigest(request, database());
       if (action === 'opportunities') return await opportunities(request, url, database());
       if (action === 'notifications') {
@@ -362,14 +365,20 @@ export default {
         return response;
       }
       if (action === 'search-requests') {
-        const response = await searchRequests(request, database());
-        if (request.method === 'POST' && response.ok) flushPush(database());
+        const sql = database();
+        const response = await searchRequests(request, sql);
+        if (request.method === 'POST' && response.ok) { flushPush(sql); flushMarketplaceEmail(sql); }
         return response;
       }
-      if (action === 'saved' || action === 'saved-state' || action === 'feed-state' || action === 'saved-seller') return await saved(request, url, action, database());
+      if (action === 'saved' || action === 'saved-state' || action === 'feed-state' || action === 'saved-seller') {
+        const sql = database();
+        const response = await saved(request, url, action, sql);
+        if (request.method === 'POST' && response.ok) { flushPush(sql); flushMarketplaceEmail(sql); }
+        return response;
+      }
       if (request.method === 'POST' && action === 'status') {
         const response = await changeStatus(request);
-        if (response.ok) flushPush(database());
+        if (response.ok) { const sql = database(); flushPush(sql); flushMarketplaceEmail(sql); }
         return response;
       }
       if (request.method !== 'GET') return fail('Ongeldige aanvraag.', 405);

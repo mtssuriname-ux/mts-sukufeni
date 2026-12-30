@@ -431,6 +431,8 @@ textarea {
 
 .profile-edit { padding-inline-start: .2rem; }
 .push-settings { display: grid; gap: .75rem; }
+.notification-email-settings { margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid var(--surface-border); }
+.notification-email-settings h2 { margin: 0; }
 .push-settings .checkbox { align-items: center; }
 
 .chat-notice {

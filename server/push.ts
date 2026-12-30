@@ -30,7 +30,7 @@ function config() {
   return publicKey && privateKey ? { publicKey, privateKey, subject: 'https://mts-baiseri.vercel.app' } : null;
 }
 
-function send(endpoint: string, p256dh: string, auth: string, kind: string, tag: string, thread?: string, extra?: { body: string; target: 'registrations' | 'module-notices' | 'admin-modules' | 'orders' | 'opportunities' }) {
+function send(endpoint: string, p256dh: string, auth: string, kind: string, tag: string, thread?: string, extra?: { body: string; target: 'registrations' | 'module-notices' | 'admin-modules' | 'orders' | 'opportunities' | 'listing' }) {
   const details = config();
   if (!details) throw Error('Push configuration missing');
   const body = extra?.body ?? labels[kind] ?? labels.message;
@@ -72,11 +72,14 @@ export async function drainPushQueue(sql: Sql) {
     const [device] = await sql`
       SELECT d.p256dh, d.auth_key, coalesce(m.alert_type,m.offer_action,'message') AS event_type,m.conversation_id,
         r.total_users, names.username, order_notice.kind AS pickup_kind,
+        favorite.kind AS favorite_kind, favorite.listing_id AS favorite_listing,
         'pickup:'||order_notice.side||':'||order_notice.order_id::text AS pickup_thread
       FROM public.push_devices d
       LEFT JOIN public.listing_messages m ON m.id=${job.source_id} AND ${job.kind}='chat'
       LEFT JOIN public.listing_conversations c ON c.id=m.conversation_id
       LEFT JOIN public.market_pickup_notices order_notice ON ${job.kind}='pickup' AND order_notice.id=${job.source_id}
+      LEFT JOIN public.market_favorite_notices favorite ON ${job.kind}='favorite' AND favorite.id=${job.source_id}
+      LEFT JOIN public.listings favorited ON favorited.id=favorite.listing_id
       LEFT JOIN public.market_admin_registrations r ON ${job.kind}='registration' AND r.user_id=${job.source_id}
       LEFT JOIN public.market_public_names names ON names.owner_id=r.user_id::text
       WHERE d.endpoint = ${job.endpoint} AND d.owner_id = ${job.owner_id} AND (
@@ -88,6 +91,10 @@ export async function drainPushQueue(sql: Sql) {
             WHERE seen.registration_id=r.user_id AND seen.admin_id::text=d.owner_id)) OR
         (${job.kind}='pickup' AND d.chat_alerts AND order_notice.recipient::text=d.owner_id AND order_notice.read_at IS NULL
           AND EXISTS (SELECT FROM neon_auth."user" u WHERE u.id=order_notice.recipient AND NOT coalesce(u.banned,false))) OR
+        (${job.kind}='favorite' AND d.favorite_alerts AND favorite.recipient::text=d.owner_id
+          AND favorited.owner_id=d.owner_id AND favorited.status='active'
+          AND NOT public.market_chat_blocked(favorite.actor::text,d.owner_id)
+          AND EXISTS (SELECT FROM neon_auth."user" u WHERE u.id=favorite.recipient AND NOT coalesce(u.banned,false))) OR
         (${job.kind}='chat' AND d.chat_alerts AND m.read_at IS NULL AND d.owner_id IN(c.buyer_id,c.seller_id)
           AND m.sender_id<>d.owner_id AND NOT public.market_chat_blocked(c.buyer_id,c.seller_id)) OR
         (${job.kind} = 'match' AND d.buyer_matches AND EXISTS (
@@ -97,10 +104,9 @@ export async function drainPushQueue(sql: Sql) {
         )) OR (${job.kind}='opportunity-digest' AND d.seller_opportunities AND EXISTS (
           SELECT FROM public.market_opportunity_digests digest
           JOIN neon_auth."user" u ON u.id=digest.user_id
-          LEFT JOIN public.market_opportunity_preferences prefs ON prefs.user_id=digest.user_id
           JOIN public.search_requests r ON r.id=ANY(digest.request_ids)
           WHERE digest.id=${job.source_id} AND digest.user_id::text=d.owner_id AND digest.read_at IS NULL
-          AND coalesce(prefs.app_enabled,true) AND NOT coalesce(u.banned,false)
+          AND NOT coalesce(u.banned,false)
           AND (cardinality(d.categories)=0 OR r.category=ANY(d.categories))
           AND public.market_digest_eligible(r,d.owner_id)
         )))
@@ -124,6 +130,10 @@ export async function drainPushQueue(sql: Sql) {
           const account = device.username ? 'Nieuw account: @' + device.username : 'Nieuw account';
           await send(job.endpoint, device.p256dh, device.auth_key, job.kind, 'registration:' + job.source_id,
             undefined, { body: account + '. Totaal: ' + count + ' accounts.', target: 'registrations' });
+        } else if (job.kind === 'favorite') {
+          const kind = device.favorite_kind === 'seller' ? 'favorite-seller' : 'favorite-listing';
+          await send(job.endpoint, device.p256dh, device.auth_key, kind, 'favorite:' + job.source_id,
+            device.favorite_listing, { body: labels[kind], target: 'listing' });
         } else if (job.kind === 'opportunity-digest') {
           await send(job.endpoint, device.p256dh, device.auth_key, job.kind, 'opportunity-digest:' + job.source_id,
             undefined, { body: 'Je dagoverzicht met nieuwe verkoopkansen staat klaar.', target: 'opportunities' });
@@ -205,7 +215,7 @@ export async function pushSettings(request: Request, sql: Sql) {
     return json({ enabled: false });
   }
   if (body.operation === 'status' || body.operation === 'test' || body.operation === 'test-registration') {
-    const [device] = await sql`SELECT p256dh, auth_key, chat_alerts, buyer_matches, seller_opportunities, categories, registration_alerts
+    const [device] = await sql`SELECT p256dh, auth_key, chat_alerts, buyer_matches, seller_opportunities, categories, registration_alerts, favorite_alerts
       FROM public.push_devices WHERE endpoint = ${endpoint} AND owner_id = ${user.id}`;
     if (body.operation === 'status') {
       if (device?.registration_alerts && registrationAccess) flushPush(sql);
@@ -213,6 +223,7 @@ export async function pushSettings(request: Request, sql: Sql) {
         enabled: true, chatAlerts: device.chat_alerts, buyerMatches: device.buyer_matches,
         sellerOpportunities: device.seller_opportunities, categories: device.categories,
         registrationAlerts: registrationAccess && device.registration_alerts,
+        favoriteAlerts: device.favorite_alerts,
       } : { enabled: false });
     }
     if (body.operation === 'test-registration' && !registrationAccess) return json({ message: 'Je hebt geen toegang tot deze melding.' }, 403);
@@ -240,23 +251,26 @@ export async function pushSettings(request: Request, sql: Sql) {
     }
   }
 
-  const { keys, chatAlerts=false, buyerMatches, sellerOpportunities, categoryKeys, registrationAlerts } = body;
+  const { keys, chatAlerts=false, buyerMatches, sellerOpportunities, categoryKeys, registrationAlerts, favoriteAlerts } = body;
   const wantsRegistrations = registrationAccess && registrationAlerts !== false;
   if (body.operation !== 'enable' || !details || typeof buyerMatches !== 'boolean' || typeof sellerOpportunities !== 'boolean' ||
       (registrationAlerts !== undefined && typeof registrationAlerts !== 'boolean') ||
-      typeof chatAlerts !== 'boolean' || (!chatAlerts && !buyerMatches && !sellerOpportunities && !wantsRegistrations) || !Array.isArray(categoryKeys) || categoryKeys.length > Object.keys(categories).length ||
+      (favoriteAlerts !== undefined && typeof favoriteAlerts !== 'boolean') ||
+      typeof chatAlerts !== 'boolean' || (!chatAlerts && !buyerMatches && !sellerOpportunities && !wantsRegistrations && !favoriteAlerts) || !Array.isArray(categoryKeys) || categoryKeys.length > Object.keys(categories).length ||
       categoryKeys.some(key => typeof key !== 'string' || !Object.hasOwn(categories, key)) ||
       typeof keys?.p256dh !== 'string' || !/^B[A-Za-z0-9_-]{86}$/.test(keys.p256dh) ||
       typeof keys?.auth !== 'string' || !/^[A-Za-z0-9_-]{22}$/.test(keys.auth)) {
     return json({ message: 'Controleer je meldingsvoorkeuren en probeer opnieuw.' }, 400);
   }
   const [saved] = await sql`
-    INSERT INTO public.push_devices AS d (endpoint, owner_id, p256dh, auth_key, chat_alerts, buyer_matches, seller_opportunities, categories, registration_alerts)
-    VALUES (${endpoint}, ${user.id}, ${keys.p256dh}, ${keys.auth}, ${chatAlerts}, ${buyerMatches}, ${sellerOpportunities}, ${[...new Set(categoryKeys)]}::text[], ${wantsRegistrations})
+    INSERT INTO public.push_devices AS d (endpoint, owner_id, p256dh, auth_key, chat_alerts, buyer_matches, seller_opportunities, categories, registration_alerts,favorite_alerts)
+    VALUES (${endpoint}, ${user.id}, ${keys.p256dh}, ${keys.auth}, ${chatAlerts}, ${buyerMatches}, ${sellerOpportunities}, ${[...new Set(categoryKeys)]}::text[], ${wantsRegistrations}, ${favoriteAlerts ?? false})
     ON CONFLICT (endpoint) DO UPDATE SET owner_id = EXCLUDED.owner_id, p256dh = EXCLUDED.p256dh, auth_key = EXCLUDED.auth_key,
       chat_alerts = EXCLUDED.chat_alerts, buyer_matches = EXCLUDED.buyer_matches, seller_opportunities = EXCLUDED.seller_opportunities, categories = EXCLUDED.categories,
       registration_alerts = CASE WHEN ${registrationAccess && registrationAlerts === undefined} AND d.owner_id=EXCLUDED.owner_id
         THEN d.registration_alerts ELSE EXCLUDED.registration_alerts END,
+      favorite_alerts = CASE WHEN ${favoriteAlerts === undefined} AND d.owner_id=EXCLUDED.owner_id
+        THEN d.favorite_alerts ELSE EXCLUDED.favorite_alerts END,
       updated_at = now()
     RETURNING registration_alerts
   `;

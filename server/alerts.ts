@@ -16,6 +16,8 @@ export const labels:Record<string,string>={
   'deal-request':'De verkoper vraagt je de ontvangst te bevestigen.', 'deal-confirm':'De koper heeft de ontvangst bevestigd.',
   'deal-cancel':'De aanvraag voor deze verkoop is gesloten.', review:'Je hebt een nieuwe beoordeling.',
   match:'Er is een passende advertentie voor je zoekvraag.', 'opportunity-digest':'Je dagoverzicht met nieuwe verkoopkansen staat klaar.',
+  'favorite-listing':'Iemand heeft je advertentie opgeslagen als favoriet.',
+  'favorite-seller':'Iemand heeft je opgeslagen als verkoper.',
   ...orderNoticeLabels, test:'Pushmeldingen werken op dit apparaat.'
 };
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store'}});

@@ -8,18 +8,18 @@ import { notificationDate, ReminderSummary, type ReminderStatus } from './AdminN
 
 type Preview = { email: string; subject: string; text: string; contentKey: string; sentAt: string | null; canSend: boolean; reminder?: ReminderStatus | null };
 
-export function VerificationReminderButton({ id, name, reminder, verified, onUpdate }: {
-  id: string; name: string; verified?: boolean; reminder?: ReminderStatus | null; onUpdate: () => void;
+export function VerificationReminderButton({ id, name, reminder, verified, pushPending, onUpdate }: {
+  id: string; name: string; verified?: boolean; reminder?: ReminderStatus | null; pushPending?: boolean; onUpdate: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const label = reminder && Date.parse(reminder.availableAt) > Date.now()
-    ? 'Herinnering bekijken' : reminder?.sentAt ? 'Opnieuw herinneren' : 'Herinnering sturen';
+    ? 'Herinnering bekijken' : pushPending ? 'Herinner aan pushmeldingen' : reminder?.sentAt ? 'Opnieuw herinneren' : 'Herinnering sturen';
   return <>
     <button type="button" className="secondary admin-reminder-open" aria-haspopup="dialog"
       aria-label={label + ' voor ' + name} onClick={() => setOpen(true)}>
       <Mail size={17} aria-hidden /> {label}
     </button>
-    {open && createPortal(<ReminderDialog id={id} initialKind={verified ? 'photo' : 'verification'} onUpdate={onUpdate} close={() => setOpen(false)} />, document.body)}
+    {open && createPortal(<ReminderDialog id={id} initialKind={pushPending ? 'push' : verified ? 'photo' : 'verification'} onUpdate={onUpdate} close={() => setOpen(false)} />, document.body)}
   </>;
 }
 

@@ -5,8 +5,9 @@ import { registerWebWorker } from './offline';
 import { Capacitor } from '@capacitor/core';
 import { categories } from './catalog';
 import { call, errorText, post } from './client';
+import { NotificationEmailSettings } from './NotificationEmailSettings';
 
-type Preferences = { chatAlerts:boolean; buyerMatches: boolean; sellerOpportunities: boolean; registrationAlerts: boolean; categories: string[] };
+type Preferences = { chatAlerts:boolean; buyerMatches: boolean; sellerOpportunities: boolean; registrationAlerts: boolean; favoriteAlerts: boolean; categories: string[] };
 type DeviceState = ({ enabled: true } & Preferences) | { enabled: false };
 const supported = () => !Capacitor.isNativePlatform() && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const categorized = Object.keys(categories);
@@ -37,7 +38,7 @@ export function PushSettings() {
   const [registrationAccess, setRegistrationAccess] = useState(false);
   const [registrationEmail, setRegistrationEmail] = useState(false);
   const [reload, setReload] = useState(0);
-  const [prefs, setPrefs] = useState<Preferences>({ chatAlerts:true, buyerMatches: true, sellerOpportunities: false, registrationAlerts: true, categories: [] });
+  const [prefs, setPrefs] = useState<Preferences>({ chatAlerts:true, buyerMatches: true, sellerOpportunities: false, registrationAlerts: true, favoriteAlerts: true, categories: [] });
   const [all, setAll] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -64,7 +65,7 @@ export function PushSettings() {
       setPublicKey(settings.publicKey);
       if (state?.enabled) {
         setEnabled(true);
-        setPrefs({ chatAlerts:state.chatAlerts??false, buyerMatches: state.buyerMatches, sellerOpportunities: state.sellerOpportunities, registrationAlerts: state.registrationAlerts ?? settings.registrationAccess, categories: state.categories });
+        setPrefs({ chatAlerts:state.chatAlerts??false, buyerMatches: state.buyerMatches, sellerOpportunities: state.sellerOpportunities, registrationAlerts: state.registrationAlerts ?? settings.registrationAccess, favoriteAlerts: state.favoriteAlerts === true, categories: state.categories });
         setAll(state.categories.length === 0);
       }
     }
@@ -91,7 +92,7 @@ export function PushSettings() {
         say('Pushmeldingen staan uit op dit apparaat.');
         return;
       }
-      if (operation === 'enable' && !prefs.chatAlerts && !prefs.buyerMatches && !prefs.sellerOpportunities && !(registrationAccess && prefs.registrationAlerts)) {
+      if (operation === 'enable' && !prefs.chatAlerts && !prefs.buyerMatches && !prefs.sellerOpportunities && !prefs.favoriteAlerts && !(registrationAccess && prefs.registrationAlerts)) {
         throw new Error('Kies ten minste één soort melding.');
       }
       if (operation === 'enable' && prefs.sellerOpportunities && !all && !prefs.categories.length) {
@@ -131,7 +132,7 @@ export function PushSettings() {
       }
       await call('push', post({
         operation, endpoint: subscription.endpoint, keys: subscription.toJSON().keys,
-        chatAlerts:prefs.chatAlerts, buyerMatches: prefs.buyerMatches, sellerOpportunities: prefs.sellerOpportunities, registrationAlerts: registrationAccess && prefs.registrationAlerts, categoryKeys: all ? [] : prefs.categories,
+        chatAlerts:prefs.chatAlerts, buyerMatches: prefs.buyerMatches, sellerOpportunities: prefs.sellerOpportunities, registrationAlerts: registrationAccess && prefs.registrationAlerts, favoriteAlerts: prefs.favoriteAlerts, categoryKeys: all ? [] : prefs.categories,
       }));
       setEnabled(true);
       say('Pushinstellingen opgeslagen voor dit apparaat.');
@@ -145,6 +146,7 @@ export function PushSettings() {
 
   return <section data-guide="push">
     <h1>Notificaties</h1>
+    <p>Kies per onderwerp pushmeldingen, e-mail of beide.</p>
     {registrationAccess && <p><strong>E-mail bij nieuwe registraties</strong><br />
       {registrationEmail ? 'Actief op je bevestigde beheeradres.' : 'Momenteel niet beschikbaar.'}
     </p>}
@@ -162,7 +164,8 @@ export function PushSettings() {
           <legend>Waarover wil je meldingen?</legend>
           {registrationAccess && <label className="checkbox"><input type="checkbox" checked={prefs.registrationAlerts}
             onChange={event => setPrefs({ ...prefs, registrationAlerts: event.target.checked })} /> Nieuwe aanmeldingen</label>}
-          <label className="checkbox"><input type="checkbox" checked={prefs.chatAlerts} onChange={e => setPrefs({...prefs,chatAlerts:e.target.checked})}/> Berichten, biedingen, deals en beoordelingen</label>
+          <label className="checkbox"><input type="checkbox" checked={prefs.chatAlerts} onChange={e => setPrefs({...prefs,chatAlerts:e.target.checked})}/> Berichten, biedingen, deals, beoordelingen en bestellingen</label>
+          <label className="checkbox"><input type="checkbox" checked={prefs.favoriteAlerts} onChange={e => setPrefs({...prefs,favoriteAlerts:e.target.checked})}/> Favorieten van mijn advertenties en verkopersprofiel</label>
           <label className="checkbox"><input type="checkbox" checked={prefs.buyerMatches} onChange={e => setPrefs({ ...prefs, buyerMatches: e.target.checked })} /> Passende advertenties</label>
           <label className="checkbox"><input type="checkbox" checked={prefs.sellerOpportunities} onChange={e => setPrefs({ ...prefs, sellerOpportunities: e.target.checked })} /> Dagoverzicht verkoopkansen</label>
           {prefs.sellerOpportunities && <>
@@ -184,5 +187,6 @@ export function PushSettings() {
           <button className="text-button centered" disabled={busy} onClick={() => void change('disable')}>Uitschakelen op dit apparaat</button>
         </>}
       </div>}
+    <NotificationEmailSettings />
   </section>;
 }

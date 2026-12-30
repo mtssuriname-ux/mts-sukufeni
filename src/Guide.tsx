@@ -86,7 +86,7 @@ const targets: Record<string, string[]> = {
   requests: ['.request-confirmation, .request-entry', '.request-edit', '.listing-list li .primary', '.request-reopen, .listing-actions .secondary', '.requests-create', '.request-entry input[type=checkbox]'],
   chats: ['.chat-notice, .offer-notice, .alert-tabs + button', '', '.alert-tabs button:nth-child(2)', '.inbox-search input'],
   matches: ['.match-notice, .alert-tabs + button'], opportunities: ['.opportunity-hero', '.opportunity-query input', '.opportunity-have', '.opportunity-skip, .opportunity-tabs'],
-  push: ['[data-guide="push"] h1', '.push-settings input', '.push-settings .primary', '.registration-push-test', '.push-settings .secondary'],
+  push: ['[data-guide="push"] h1', '.push-settings input', '.push-settings .primary', '.registration-push-test', '.notification-email-settings input', '.notification-email-settings button'],
   report: ['.offer-form select','.offer-form textarea','.offer-form .primary'],
   'user-report': ['[data-guide=user-report] select','[data-guide=user-report] textarea','[data-guide=user-report] .primary'],
   deal: ['.deal-note .primary'], review: ['.chat-footer details summary'],

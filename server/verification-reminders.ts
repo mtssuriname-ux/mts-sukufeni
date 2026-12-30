@@ -49,9 +49,9 @@ function reminderMessage(name: string, kind: ReminderKind, verified: boolean, ha
     ],
   });
   if (kind === 'push') steps.push({
-    label: 'Open Pushmeldingen', url: pushUrl, copy: [
-      'Wil je een seintje bij een nieuw bericht, een passende advertentie of een verkoopkans? Zet dan pushmeldingen aan op het toestel waarop je SukuFeni gebruikt.',
-      'Log in, kies welke meldingen je wilt en tik op Schakel pushmeldingen in. Gebruik je de Android-app? Open daar Profiel → Meer → Pushmeldingen en kies Meldingen inschakelen. Geef toestemming wanneer je toestel of browser daarom vraagt.',
+    label: 'Open Notificaties', url: pushUrl, copy: [
+      'Wil je een seintje bij een nieuw bericht, een favoriet of een passende advertentie? Kies in Notificaties of je dit via push, e-mail of beide wilt ontvangen.',
+      'Wil je push ontvangen? Open SukuFeni op het toestel waarop je de meldingen wilt zien. Kies de meldingen die je wilt en geef toestemming als je toestel daarom vraagt.',
     ],
   });
   if ((kind === 'campaign' || kind === 'combined') && closesAt) {
@@ -83,7 +83,7 @@ export async function verificationReminder(sql: Sql, id: string, actor: string, 
   const [account] = await sql`
     SELECT u.email, u.name, u."emailVerified" AS verified,
       (a.avatar_path IS NOT NULL) AS "hasPhoto",
-      EXISTS (SELECT FROM public.push_devices d WHERE d.owner_id=u.id::text) AS "hasPushDevice",
+      public.market_has_regular_push(u.id::text) AS "hasPushDevice",
       coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires" > now()), false) AS blocked,
       r.sent_at::text AS "sentAt", coalesce(r.sent_at > now() - interval '24 hours', false) AS cooldown,
       coalesce(r.locked_until > now(), false) AS locked, v.reminder,
@@ -126,7 +126,7 @@ export async function verificationReminder(sql: Sql, id: string, actor: string, 
     WHERE u.id = ${id}::uuid AND u.email = ${email}
       AND (${kind} NOT IN ('verification','combined') OR u."emailVerified" = ${account.verified})
       AND (${kind} NOT IN ('photo','combined') OR (a.avatar_path IS NOT NULL) = ${account.hasPhoto})
-      AND (${kind} <> 'push' OR NOT EXISTS (SELECT FROM public.push_devices d WHERE d.owner_id=u.id::text))
+      AND (${kind} <> 'push' OR NOT public.market_has_regular_push(u.id::text))
       AND NOT coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires" > now()), false)
       AND public.market_management_role(${actor}::uuid) IS NOT NULL
     ON CONFLICT (user_id) DO UPDATE SET

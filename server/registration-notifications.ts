@@ -2,6 +2,7 @@ import { waitUntil } from '@vercel/functions';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { recoverRegistrations } from './admin-registrations.js';
 import { drainPushQueue, flushPush } from './push.js';
+import { drainMarketplaceEmail } from './marketplace-email.js';
 import { sendSukuFeniMail, sukufeniMailConfigured } from './sukufeni-mail.js';
 
 type Sql = NeonQueryFunction<false, false>;
@@ -50,6 +51,7 @@ export function flushRegistrationNotifications(sql: Sql) {
 
 export async function retryRegistrationNotifications(sql: Sql) {
   await recoverRegistrations(sql);
-  await Promise.all([drainRegistrationEmail(sql), drainPushQueue(sql)]);
+  await Promise.all([drainRegistrationEmail(sql), drainPushQueue(sql), drainMarketplaceEmail(sql)]);
   await sql`DELETE FROM public.market_registration_email_queue WHERE created_at < now() - interval '14 days'`;
+  await sql`DELETE FROM public.market_notification_email_queue WHERE created_at < now() - interval '14 days'`;
 }

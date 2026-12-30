@@ -9,7 +9,7 @@ import { android } from './PhoneAlerts';
 import { DisplayPrice, useExchangeRate, useSaveExchangeRate } from './Pricing';
 import type { ListingAmount } from './marketplace';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeft, BadgeCheck, Ban, BarChart3, Boxes, Check, ChevronRight, Image, ExternalLink, Eye, LayoutDashboard, Mail, MessageCircle, Settings, ShieldCheck, Tag, UserRound, UserRoundPlus, Users, X } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, Ban, BarChart3, Bell, Boxes, Check, ChevronRight, Image, ExternalLink, Eye, LayoutDashboard, Mail, MessageCircle, Settings, ShieldCheck, Tag, UserRound, UserRoundPlus, Users, X } from 'lucide-react';
 import { call, endpoint, errorText, post } from './client';
 import { listingStatusLabels, type ListingStatus } from './catalog';
 import { AdminNotificationStatus, notificationDate, ReminderSummary, type ReminderStatus } from './AdminNotificationStatus';
@@ -20,7 +20,7 @@ import './admin-dashboard.css';
 
 type Metrics = { active: number; sold: number; paused?: number; total: number; views: number };
 type Item = ListingAmount & { id: string; title: string; status: ListingStatus; view_count: number };
-type ProfileProgress = { verified?: boolean; hasPhoto?: boolean };
+type ProfileProgress = { verified?: boolean; hasPhoto?: boolean; hasPushDevice?: boolean };
 
 type Account = ProfileProgress & { id: string; name: string; email: string; verified: boolean; blocked: boolean; admin: boolean; activeListings?: number; totalListings?: number; reminder?: ReminderStatus | null };
 type AdminStats = { users: number; verified: number; blocked: number; active: number; sold: number; views: number };
@@ -178,7 +178,7 @@ function AdminRegistrations({ unreadCount, revision, onUpdate, openAccount, high
           <ReminderSummary reminder={item.reminder} verified={item.verified} />
           {(!item.blocked || item.unread) && <div className="admin-registration-actions">
             {!item.blocked && <VerificationReminderButton id={item.id} name={item.name} verified={item.verified}
-              reminder={item.reminder} onUpdate={onUpdate} />}
+              pushPending={item.hasPushDevice === false} reminder={item.reminder} onUpdate={onUpdate} />}
             {item.unread && <button className="secondary admin-registration-read-one" type="button"
               aria-label={'Markeer als gelezen: ' + item.name} onClick={() => void markRead([item.id])} disabled={busy}>
               <Check size={17} aria-hidden /> Markeer als gelezen
@@ -196,6 +196,7 @@ function ProfileProgressIcons({ progress, expanded = false }: { progress: Profil
   const steps = [
     { Icon: Image, done: progress.hasPhoto, yes: 'Profielfoto toegevoegd', no: 'Profielfoto ontbreekt' },
     { Icon: Mail, done: progress.verified, yes: 'E-mail bevestigd', no: 'E-mail nog niet bevestigd' },
+    { Icon: Bell, done: progress.hasPushDevice, yes: 'Pushmeldingen ingesteld', no: 'Pushmeldingen nog niet ingesteld' },
   ];
   return <span className="admin-profile-status" data-expanded={expanded}>
     {steps.map(({ Icon, done, yes, no }) => {
@@ -479,7 +480,8 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
     {detail && account && metrics ? <>
       <h1>{account.name}</h1>
       <p className="dashboard-account-info">{account.email}<br />Sinds {date.format(new Date(account.registered))} · {account.verified ? 'E-mail geverifieerd' : 'E-mail nog niet geverifieerd'}{account.superAdmin ? ' · Superbeheerder' : account.admin ? ' · Beheerder' : ''}</p>
-      {!account.blocked && <VerificationReminderButton id={account.id} name={account.name} verified={account.verified} reminder={account.reminder} onUpdate={refreshAccounts} />}
+      {!account.blocked && <VerificationReminderButton id={account.id} name={account.name} verified={account.verified}
+        pushPending={account.hasPushDevice === false} reminder={account.reminder} onUpdate={refreshAccounts} />}
       <p className="admin-user-progress"><ProfileProgressIcons progress={account} expanded /></p>
       <AdminNotificationStatus key={account.id} id={account.id} />
       <Figures rows={[[ 'Actieve advertenties',metrics.active ],[ 'Gepauzeerd',metrics.paused ?? 0 ],[ 'Verkocht',metrics.sold ],[ 'Advertenties totaal',metrics.total ],[ 'Advertenties bekeken',metrics.views ]]} />
@@ -643,7 +645,8 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
             <ProfileProgressIcons progress={person} />
             <ChevronRight size={18} aria-hidden />
           </button>
-            {!person.blocked && <VerificationReminderButton id={person.id} name={person.name} verified={person.verified} reminder={person.reminder} onUpdate={refreshAccounts} />}
+            {!person.blocked && <VerificationReminderButton id={person.id} name={person.name} verified={person.verified}
+              pushPending={person.hasPushDevice === false} reminder={person.reminder} onUpdate={refreshAccounts} />}
             <ReminderSummary reminder={person.reminder} verified={person.verified} />
           </li>)}
         </ul> : <p>Geen gebruikers gevonden.</p>) : !error && <p role="status">Gebruikers laden…</p>}

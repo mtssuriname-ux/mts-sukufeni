@@ -20,6 +20,8 @@ import { listingLink } from './listingLink';
 import { profilePublicUrl } from './profileShare';
 import { ProfileShareDialog } from './ProfileShareDialog';
 import { EmailConfirmation } from './Verification';
+import type { RefreshRequest } from './ScreenRefresh';
+import { refreshSignal } from './refreshSignal';
 import { businessWhatsAppNumber, publicProfilePath, type BusinessInfo, type CatalogKind, type ProfileAppearanceData, type SearchType, type StorefrontCategory } from './marketplace';
 
 const tabCopy = { all: 'catalog-all', products: 'catalog-products', services: 'catalog-services', businesses: 'catalog-businesses' } as const;
@@ -97,38 +99,45 @@ type DirectoryEntry = {
 };
 type ResultPage<T> = { items: T[]; next: string | null };
 
-function useMarketPage<T, R extends ResultPage<T>>(action: string, params: Record<string, string>, key: string) {
+function useMarketPage<T, R extends ResultPage<T>>(action: string, params: Record<string, string>, key: string, refresh?: RefreshRequest) {
   const [result, setResult] = useState<{ key: string; data: R }>();
-  const [after, setAfter] = useState<{ key: string; cursor: string }>();
+  const [after, setAfter] = useState<{ key: string; cursor: string; refresh?: RefreshRequest }>();
   const [error, setError] = useState<{ key: string; message: string }>();
   const [attempt, setAttempt] = useState(0);
-  const cursor = after?.key === key ? after.cursor : undefined;
+  const cursor = after?.key === key && after.refresh === refresh ? after.cursor : undefined;
   useEffect(() => { setAfter(previous => previous?.key === key ? previous : undefined); }, [key]);
   useEffect(() => {
     const controller = new AbortController();
+    const pulling = refresh?.pending() ? refresh : undefined;
+    const signal = pulling ? refreshSignal(controller.signal, pulling.signal) : controller.signal;
     setError(undefined);
-    call<R>(action, { signal: controller.signal }, { ...params, ...(cursor && { after: cursor }) })
+    call<R>(action, { signal, cache: pulling ? 'no-store' : undefined }, { ...params, ...(cursor && { after: cursor }) })
       .then(data => {
         if (controller.signal.aborted) return;
         setResult(current => ({ key, data: { ...data, items: cursor && current?.key === key
           ? [...current.data.items, ...data.items] : data.items } }));
+        pulling?.finish(navigator.onLine);
       })
-      .catch(reason => { if (!controller.signal.aborted) setError({ key, message: errorText(reason) }); });
+      .catch(reason => {
+        if (controller.signal.aborted) return;
+        if (!pulling?.signal.aborted) setError({ key, message: errorText(reason) });
+        pulling?.finish(false);
+      });
     return () => controller.abort();
     // The key encodes every search parameter.
-  }, [action, key, cursor, attempt]);
+  }, [action, key, cursor, attempt, refresh]);
   const data = result?.key === key ? result.data : undefined;
   const message = error?.key === key ? error.message : undefined;
   return { data, previous: result?.data, message, retry: () => setAttempt(count => count + 1),
     loadingMore: !!cursor && cursor === data?.next,
-    more: () => { if (data?.next) setAfter({ key, cursor: data.next }); },
+    more: () => { if (data?.next) setAfter({ key, cursor: data.next, refresh }); },
   };
 }
 
-export function BusinessDirectory({ q, district, layout }: { q: string; district: string; layout: ListViewMode }) {
+export function BusinessDirectory({ q, district, layout, refresh }: { q: string; district: string; layout: ListViewMode; refresh?: RefreshRequest }) {
   const t = useT();
   const { data, message, more, loadingMore, retry } = useMarketPage<DirectoryEntry, ResultPage<DirectoryEntry>>(
-    'business-directory', { q, district }, JSON.stringify([q, district]));
+    'business-directory', { q, district }, JSON.stringify([q, district]), refresh);
   return <section aria-label={t("Bedrijven")}>
     {message && <><p className="error" role="alert">{message}</p><button className="secondary" onClick={retry}>{t("Probeer opnieuw")}</button></>}
     {!data && !message && <p role="status">{t("Bedrijven laden…")}</p>}

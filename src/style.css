@@ -994,6 +994,48 @@ textarea {
 .seller-card-stats .seller-sales-badge { background: #e3f3e7; color: #165d42; border-radius: 6px; padding-inline: .45rem; }
 
 :root:has([data-screen-refresh]:not([hidden])) { overscroll-behavior-y: contain; }
+.screen-refresh {
+  position: fixed;
+  z-index: 5;
+  top: var(--site-header-height, 85px);
+  left: 50%;
+  transform: translate(-50%, var(--refresh-offset, 0px));
+  max-width: calc(100% - 24px);
+  pointer-events: none;
+}
+.screen-refresh[hidden], .screen-refresh-badge [data-phase], .screen-refresh-icon svg:last-child { display: none; }
+.screen-refresh[data-phase="pull"] [data-phase="pull"],
+.screen-refresh[data-phase="ready"] [data-phase="ready"],
+.screen-refresh[data-phase="busy"] [data-phase="busy"],
+.screen-refresh[data-phase="done"] [data-phase="done"],
+.screen-refresh[data-phase="failed"] [data-phase="failed"] { display: block; }
+.screen-refresh-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 3px 12px 3px 5px;
+  border: 1px solid #bad4c4;
+  border-radius: 40px;
+  background: #fffef9;
+  color: var(--nav-green);
+  box-shadow: 0 5px 18px #103d3027;
+  font-size: .82rem;
+  font-weight: 700;
+}
+.screen-refresh-icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #e8f2e9; }
+.screen-refresh-icon svg { width: 19px; height: 19px; }
+.screen-refresh[data-phase="pull"] .screen-refresh-icon svg,
+.screen-refresh[data-phase="ready"] .screen-refresh-icon svg { transform: rotate(var(--refresh-turn, 0deg)); }
+.screen-refresh[data-phase="busy"] .screen-refresh-icon svg:first-child { animation: screen-refresh-spin .72s linear infinite; }
+.screen-refresh:is([data-phase="ready"], [data-phase="done"]) .screen-refresh-icon { background: var(--green); color: white; }
+.screen-refresh[data-phase="done"] .screen-refresh-icon svg:first-child { display: none; }
+.screen-refresh[data-phase="done"] .screen-refresh-icon svg:last-child { display: block; }
+.screen-refresh[data-phase="failed"] .screen-refresh-icon { background: #ffebe3; color: #812d23; }
+@keyframes screen-refresh-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .screen-refresh .screen-refresh-icon svg:first-child { animation: none !important; transform: none; }
+}
 .listing-detail { touch-action: pan-y pinch-zoom; overflow-x: clip; }
 .listing-slide {
   position: relative;

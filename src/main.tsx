@@ -40,6 +40,8 @@ import { Guide, FeniIntro } from './Guide';
 import { phone,android,AndroidAlerts } from './PhoneAlerts';
 import { Feni, say } from './Feni';
 import { setCarouselPivot, useScreenGesture } from './useScreenGesture';
+import { ScreenRefresh, useRefreshRequest } from './ScreenRefresh';
+import { refreshSignal } from './refreshSignal';
 import { Moderation } from './Moderation';
 import { ListingReport } from './ListingReport';
 import { StrictMode, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
@@ -601,7 +603,7 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadCursor, setLoadCursor] = useState<string | null>(null);
   const [pageError, setPageError] = useState('');
-  const [revision, setRevision] = useState(0);
+  const listRefresh = useRefreshRequest();
   const listHeading = useRef<HTMLHeadingElement>(null);
   const carouselSlide = useRef<HTMLDivElement>(null);
   const carouselExit = useRef<Animation | undefined>(undefined);
@@ -612,7 +614,6 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
   const loadMore = useRef<HTMLDivElement>(null);
   const [direction, setDirection] = useState<-1 | 1>();
   const [detailRefresh, setDetailRefresh] = useState(0);
-  const [refreshing, setRefreshing] = useState(false);
   const detailRequest = useRef<AbortController | null>(null);
 
   useEffect(() => () => detailRequest.current?.abort(), []);
@@ -637,7 +638,6 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
   function openListing(item: Listing, action?: FeedAction, moveDirection?: -1 | 1) {
     detailRequest.current?.abort();
     detailRequest.current = null;
-    setRefreshing(false);
     setDirection(moveDirection);
     if (item.demo || item.test) action = undefined;
     setSuggestOpen(false);
@@ -655,15 +655,19 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
   useEffect(() => {
     if (preview || (browse && searchType === 'businesses')) return;
     const controller = new AbortController();
-    const options = { signal: controller.signal };
+    const pulling = listRefresh.request?.pending() ? listRefresh.request : undefined;
+    const signal = pulling ? refreshSignal(controller.signal, pulling.signal) : controller.signal;
+    const options: RequestInit = { signal, cache: pulling ? 'no-store' : undefined };
     const source = savedSelection?.kind === 'listing'
       ? call<Listing>('listing', options, { id: savedSelection.id }).then(item => ({ items: [item], next: null }))
       : savedSelection
         ? call<Listing[]>('saved-seller', options, { id: savedSelection.id })
           .then(items => ({ items, next: null }))
         : call<DiscoveryPage>(mine ? 'mine-page' : 'discovery', options, { ...params, ...(browse && { kind: searchType === 'all' ? '' : searchType }) });
-    setItems(null);
-    setCursor(null);
+    if (!pulling) {
+      setItems(null);
+      setCursor(null);
+    }
     setLoadCursor(null);
     const selectedMine = mineSelection ? call<Listing>('mine-listing', options, { id: mineSelection }).catch(error => {
       if (!controller.signal.aborted) setError(errorText(error));
@@ -675,9 +679,14 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
       setCursor(result.next);
       if (savedSelection?.kind === 'listing') setOpen(result.items[0]);
       if (mineSelection) { setOpen(own); setEditing(!!own && mineEdit); }
-    }).catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
+      pulling?.finish(navigator.onLine);
+    }).catch(error => {
+      if (controller.signal.aborted) return;
+      if (!pulling || (!pulling.signal.aborted && !items)) setError(errorText(error));
+      pulling?.finish(false);
+    });
     return () => controller.abort();
-  }, [mine, params, savedSelection, preview, userId, revision, mineSelection, mineEdit, browse, searchType]);
+  }, [mine, params, savedSelection, preview, userId, listRefresh.request, mineSelection, mineEdit, browse, searchType]);
 
   useEffect(() => {
     if (!loadCursor || (browse && searchType === 'businesses')) return;
@@ -823,37 +832,39 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
     },
   } : undefined;
 
-  async function refreshDetail(item: Listing) {
-    if (detailRequest.current || item.status !== 'active') return;
+  async function refreshDetail(item: Listing, gestureSignal: AbortSignal) {
+    if (detailRequest.current || item.status !== 'active') return false;
     const controller = new AbortController();
     detailRequest.current = controller;
-    setRefreshing(true);
     try {
-      const updated = await call<Listing>('listing', { signal: controller.signal }, { id: item.id });
-      if (controller.signal.aborted) return;
+      const signal = refreshSignal(controller.signal, gestureSignal);
+      const updated = await call<Listing>('listing', { signal, cache: 'no-store' }, { id: item.id });
+      if (signal.aborted || !navigator.onLine) return false;
       setOpen(current => current?.id === item.id ? updated : current);
       setItems(current => current?.map(row => row.id === item.id ? updated : row) ?? null);
       setDetailRefresh(value => value + 1);
-      say('Advertentie vernieuwd.');
-    } catch (error) {
-      if (!controller.signal.aborted) say(errorText(error), 'oops');
+      return true;
     } finally {
       if (detailRequest.current === controller) {
         detailRequest.current = null;
-        if (!controller.signal.aborted) setRefreshing(false);
       }
     }
   }
 
-  const listGesture = useScreenGesture({ refresh: () => { search(params); setRevision(value => value + 1); } });
+  const listGesture = useScreenGesture({ refresh: preview ? undefined : signal => {
+    setError('');
+    setPageError('');
+    setSuggestOpen(false);
+    return listRefresh.refresh(signal);
+  } });
   const detailGesture = useScreenGesture({
     swipe: carousel?.move,
-    refresh: open && open.status === 'active' ? () => void refreshDetail(open) : undefined,
+    refresh: open && open.status === 'active' ? signal => refreshDetail(open, signal) : undefined,
   });
 
   const detailTrail = preview || savedSelection?.kind === 'listing' ? trail : [
     ...trail.slice(0, -1),
-    { label: trail[trail.length - 1].label, onClick: () => { detailRequest.current?.abort(); detailRequest.current = null; setRefreshing(false); setOpen(null); } },
+    { label: trail[trail.length - 1].label, onClick: () => { detailRequest.current?.abort(); detailRequest.current = null; setOpen(null); } },
     { label: 'Advertentie' },
   ];
 
@@ -871,13 +882,13 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
     }} />
   </>;
   if (open) return <section data-guide={mine ? 'manage' : open.demo || open.test ? 'example' : 'listing'} className="screen-enter listing-detail" data-screen-refresh
-    {...detailGesture}>
+    {...detailGesture.gesture}>
+    <ScreenRefresh indicator={detailGesture.indicator} />
     <div ref={carouselSlide} key={open.id} className="listing-slide" data-direction={direction}
       onAnimationEnd={event => {
         if (event.target === event.currentTarget && event.animationName === 'listing-swipe') setDirection(undefined);
       }}>
     <Breadcrumb trail={detailTrail} />
-    {refreshing && <p role="status">Advertentie vernieuwen…</p>}
     <ListingMedia key={open.id + (userId ?? 'guest') + detailRefresh} listing={open} userId={userId} onSignIn={onSignIn} carousel={carousel}
       headingRef={detailHeading} mine={mine}>
     {canContact => <>
@@ -941,7 +952,8 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
   const subcategories = serviceCategoryGroups.find(group => group.label === params.serviceGroup)?.choices ??
     categories[searchType === 'services' ? 'Diensten' : params.category] ?? [];
   return <section data-guide={browse ? 'search' : savedSelection?.kind === 'seller' ? 'seller' : undefined}
-    className={browse ? 'market-search' : undefined} data-screen-refresh {...listGesture}>
+    className={browse ? 'market-search' : undefined} data-screen-refresh {...listGesture.gesture}>
+    <ScreenRefresh indicator={listGesture.indicator} />
     {!browse && <Breadcrumb trail={trail} />}
     <div className={browse ? 'market-search-heading' : undefined}>
       <h1 tabIndex={-1} ref={listHeading}>{mine ? <EditableCopy id="profile-listings-title" /> : savedSelection?.kind === 'listing' ? t('Advertentie') :
@@ -1039,8 +1051,8 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
         </div>
       </details>}
     </form>}
-    {browse && searchType === 'businesses' ? <BusinessDirectory key={revision} q={params.q} district={params.district} layout={businessView.mode} /> : <>
-    {error ? <><p className="error" role="alert">{error}</p><button className="secondary" onClick={() => { search(params); setRevision(value => value + 1); }}>{t("Probeer opnieuw")}</button></> :
+    {browse && searchType === 'businesses' ? <BusinessDirectory q={params.q} district={params.district} layout={businessView.mode} refresh={listRefresh.request} /> : <>
+    {error ? <><p className="error" role="alert">{error}</p><button className="secondary" onClick={() => search(params)}>{t("Probeer opnieuw")}</button></> :
       items === null ? <div>
         <p role="status">{t("Advertenties laden…")}</p>
         <div className="listing-list" aria-hidden="true">
@@ -1138,8 +1150,8 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const [searchFilters, setSearchFilters] = useState(initialDiscovery);
   const [homeListing, setHomeListing] = useState<Listing>();
   const [homeCollection, setHomeCollection] = useState<Listing[]>([]);
-  const [homeRefresh, setHomeRefresh] = useState(0);
-  const homeGesture = useScreenGesture({ refresh: () => setHomeRefresh(value => value + 1) });
+  const homeRefresh = useRefreshRequest();
+  const [homeRevision, setHomeRevision] = useState(0);
   const [homeVisit, setHomeVisit] = useState(0);
   const homeScroll = useRef(0);
   const [sharedId, setSharedId] = useState(() => {
@@ -1343,7 +1355,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
 
   function closeHomeListing() {
     setHomeListing(undefined);
-    setHomeRefresh(value => value + 1);
+    setHomeRevision(value => value + 1);
     requestAnimationFrame(() => window.scrollTo(0, homeScroll.current));
   }
 
@@ -1436,6 +1448,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     count: counts.registrations, open: () => go('admin-users', 'registrations'),
   });
   const homeVisible = page === 'home' && !homeListing && !publicUsername && !authDialog;
+  const homeGesture = useScreenGesture({ refresh: homeVisible ? homeRefresh.refresh : undefined });
   const onHome = homeVisible && !pushView;
   useEffect(() => {
     if (!homeVisible || offline) return;
@@ -1457,7 +1470,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
       window.removeEventListener('baiseri-refresh', load);
       window.removeEventListener('focus', load);
     };
-  }, [homeVisible, offline, user?.id, homeRefresh]);
+  }, [homeVisible, offline, user?.id, homeRefresh.request, homeRevision]);
   const guestOnHome = loaded && guestConfirmed && !offline && !user && onHome;
   const showRafflePoster = guestOnHome && raffleStatus === 'open' && offerRafflePoster;
   const showAccountWelcome = guestOnHome && !showRafflePoster && welcomeVisit && !welcomeDismissed;
@@ -1556,7 +1569,8 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
       </>}
       <div hidden={!!publicUsername} className="screen-enter" data-guide={page === 'notifications' ? alertTab : page} key={page}>
         {page === 'home' && <>
-          <section hidden={!!homeListing || authDialog} key={homeVisit} data-screen-refresh {...homeGesture}>
+          <section hidden={!!homeListing || authDialog} key={homeVisit} data-screen-refresh {...homeGesture.gesture}>
+          <ScreenRefresh indicator={homeGesture.indicator} />
           {!['draft','scheduled'].includes(raffleStatus) && <RaffleBanner status={raffleStatus} open={event => {
             if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault();go('kerstloting'); }
           }} />}
@@ -1593,7 +1607,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
             </CopyAction>
           </div>
           </div>
-          <DiscoveryHome key={user?.id ?? 'guest'} userId={user?.id} district={profile?.district} refresh={homeRefresh} browse={browse} open={showHomeListing} />
+          <DiscoveryHome key={user?.id ?? 'guest'} userId={user?.id} district={profile?.district} refresh={homeRefresh.request} revision={homeRevision} browse={browse} open={showHomeListing} />
           </section>
           {homeListing && <div hidden={authDialog}><Listings onSimilar={browse} key={homeListing.id} preview={homeListing} previewCollection={homeCollection} userId={user?.id}
             trail={[{ label: 'Home', onClick: closeHomeListing }, { label: 'Advertentie' }]}
@@ -1796,16 +1810,33 @@ let accountDemo = previewMode === '1' && onRafflePath();
 try { accountDemo ||= sessionStorage.getItem('sukufeni:raffle-preview') === '1'; } catch { /* Storage is optional. */ }
 
 const root = createRoot(document.getElementById('root')!);
+function StartupReady() {
+  useEffect(() => {
+    const screen = document.getElementById('startup');
+    if (!screen) return;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const elapsed = performance.now() - Number(screen.dataset.started);
+    const fade = setTimeout(() => screen.classList.add('is-leaving'), reduced ? 0 : Math.max(0, 520 - elapsed));
+    const remove = setTimeout(() => screen.remove(), reduced ? 0 : Math.max(0, 520 - elapsed) + 220);
+    return () => { clearTimeout(fade); clearTimeout(remove); };
+  }, []);
+  return null;
+}
+
+function renderPage(page: ReactNode) {
+  root.render(<><StartupReady />{page}</>);
+}
+
 function renderApp(preview = false, exampleProfile = false) {
-  root.render(<StrictMode><LocaleProvider><PricingProvider><App preview={preview} exampleProfile={exampleProfile} /></PricingProvider></LocaleProvider></StrictMode>);
+  renderPage(<StrictMode><LocaleProvider><PricingProvider><App preview={preview} exampleProfile={exampleProfile} /></PricingProvider></LocaleProvider></StrictMode>);
 }
 
 if (adminDemo) {
-  root.render(<StrictMode><LocaleProvider>
+  renderPage(<StrictMode><LocaleProvider>
     <Suspense fallback={<main>Preview laden…</main>}><RafflePreview /></Suspense>
   </LocaleProvider></StrictMode>);
 } else if (accountDemo) {
-  root.render(<main>Preview laden…</main>);
+  renderPage(<main>Preview laden…</main>);
   void call<{ allowed: boolean; mediaReady: boolean }>('raffle-preview').then(async result => {
     if (!result.allowed) throw new Error('Dit is geen preview-omgeving.');
     const { startRaffleAppPreview } = await import('./raffle-app-preview');
@@ -1815,7 +1846,7 @@ if (adminDemo) {
     try { sessionStorage.setItem('sukufeni:raffle-preview','1'); } catch { /* Storage is optional. */ }
     if (start === 'home' || exampleProfile) history.replaceState(null,'','/');
     renderApp(true,exampleProfile);
-  }).catch(() => root.render(<main><h1>Preview niet beschikbaar</h1><a href="https://www.sukufeni.com/">Naar SukuFeni</a></main>));
+  }).catch(() => renderPage(<main><h1>Preview niet beschikbaar</h1><a href="https://www.sukufeni.com/">Naar SukuFeni</a></main>));
 } else {
   rememberReferral(new URL(location.href));
   renderApp();

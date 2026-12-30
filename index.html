@@ -23,6 +23,96 @@
 <meta property="og:image:alt" content="SukuFeni-logo">
 <meta name="twitter:card" content="summary">
 <!-- social-preview:end -->
+<style>
+  .startup {
+    position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden;
+    color: white;
+    background:
+      radial-gradient(ellipse at 50% 37%, #327957 0, transparent 55%),
+      linear-gradient(155deg, #174c37, #0a2d23);
+    transition: opacity 200ms ease, transform 200ms ease;
+  }
+  .startup.is-leaving { opacity: 0; transform: scale(1.035); pointer-events: none; }
+  .startup-inner { position: relative; width: 100%; padding: 20px; text-align: center; }
+  .startup-emblem { position: relative; display: grid; place-items: center; width: 160px; height: 160px; margin: 0 auto 13px; }
+  .startup-emblem::before, .startup-emblem::after {
+    content: ""; position: absolute; border-radius: 50%; pointer-events: none;
+  }
+  .startup-emblem::before { inset: 8px; border: 1px solid #eaf7ea33; }
+  .startup-emblem::after { inset: 23px; border: 1px solid #eaf7ea26; }
+  .startup-orbit {
+    position: absolute; inset: 8px; border-radius: 50%;
+    filter: drop-shadow(0 0 6px #ffda7090); animation: orbit 2.35s linear infinite;
+  }
+  .startup-orbit::before, .startup-orbit::after {
+    content: ""; position: absolute; display: block; left: 50%; transform: translateX(-50%);
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 94%, 50% 72%, 21% 94%, 32% 57%, 2% 35%, 39% 35%);
+  }
+  .startup-orbit::before { top: -8px; width: 16px; height: 16px; background: #ffda70; }
+  .startup-orbit::after { bottom: -5px; width: 10px; height: 10px; background: #fff1bb; }
+  .startup-logo {
+    position: relative; z-index: 1; display: grid; place-items: center; overflow: hidden;
+    width: 82px; height: 82px; border-radius: 24px; background: #fffdf6;
+    box-shadow: 0 8px 0 #062d225c, 0 17px 39px #0a2d237a;
+    animation: mark-arrives 560ms cubic-bezier(.2,.85,.25,1.2) both;
+  }
+  .startup-logo img { display: block; width: 70px; height: 70px; }
+  .startup-logo::after {
+    content: ""; position: absolute; top: -25%; bottom: -25%; width: 30%;
+    left: -50%; transform: rotate(24deg);
+    background: linear-gradient(90deg, transparent, #fff9, transparent);
+    animation: logo-shine 950ms 300ms ease-out both;
+  }
+  .startup strong { display: block; font-size: 2rem; line-height: 1.1; letter-spacing: -.045em; }
+  .startup p { margin: 8px 0 20px; color: #e3f0e6; font-size: .88rem; }
+  .startup-track { display: block; width: 88px; height: 4px; overflow: hidden; margin: auto; background: #fff3; border-radius: 99px; }
+  .startup-track::after {
+    content: ""; display: block; width: 42%; height: 100%; border-radius: inherit;
+    background: #ffda70; animation: loading-sweep 950ms ease-in-out infinite alternate;
+  }
+  @keyframes orbit { from { transform: rotate(-42deg); } to { transform: rotate(318deg); } }
+  @keyframes mark-arrives {
+    from { transform: translateY(18px) scale(.78) rotate(-13deg); opacity: 0; }
+    to { transform: translateY(0) scale(1) rotate(0); opacity: 1; }
+  }
+  @keyframes logo-shine { to { left: 125%; } }
+  @keyframes loading-sweep { to { transform: translateX(138%); } }
+
+  .startup { font-family: system-ui,sans-serif; }
+  .startup[hidden], .startup [hidden] { display: none; }
+  .startup a { color: #ffda70; }
+  .startup a:focus-visible { outline: 2px solid #ffda70; outline-offset: 4px; }
+  @media (prefers-reduced-motion: reduce) {
+    .startup, .startup *, .startup *::before, .startup *::after { animation: none !important; transition: none !important; }
+  }
+</style>
 </head>
-<body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+<body>
+<div class="startup" id="startup" hidden>
+  <div class="startup-inner">
+    <div class="startup-emblem" aria-hidden="true">
+      <span class="startup-orbit"></span>
+      <span class="startup-logo"><img src="/icons/baiseri-mark.svg" alt=""></span>
+    </div>
+    <strong>SukuFeni</strong>
+    <p id="startup-status" role="status">SukuFeni wordt geladen…</p>
+    <span class="startup-track" aria-hidden="true"></span>
+    <a id="startup-retry" href="" hidden>Probeer opnieuw</a>
+  </div>
+</div>
+<script>
+  const startupScreen = document.getElementById('startup');
+  startupScreen.dataset.started = String(performance.now());
+  startupScreen.hidden = false;
+  setTimeout(() => {
+    if (!startupScreen.isConnected || startupScreen.classList.contains('is-leaving')) return;
+    startupScreen.querySelector('#startup-status').textContent = 'SukuFeni openen duurt langer dan verwacht.';
+    startupScreen.querySelector('.startup-track').hidden = true;
+    startupScreen.querySelector('#startup-retry').hidden = false;
+  }, 10000);
+</script>
+<noscript><p>Schakel JavaScript in om SukuFeni te openen.</p></noscript>
+<div id="root"></div>
+<script type="module" src="/src/main.tsx"></script>
+</body>
 </html>

@@ -93,6 +93,9 @@ async function publicListing(request, photo) {
   try {
     response = await fetch(request);
   } catch {
+    if (request.cache === 'no-store') {
+      return Response.json({ message: 'Vernieuwen is niet gelukt. Controleer je internetverbinding.' }, { status: 503 });
+    }
     const cached = await caches.open(cacheName).then(cache => cache.match(request)).catch(() => undefined);
     const storedAt = Number(cached?.headers.get('x-baiseri-cached-at') ?? 0);
     if (!cached || Date.now() - storedAt > maxAge) {

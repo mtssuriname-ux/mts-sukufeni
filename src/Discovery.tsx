@@ -9,6 +9,8 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Clock3, Flame, Heart, MapPin, Package, Sparkles, Wallet } from 'lucide-react';
 import { initialDiscovery, type DiscoveryFilters, type DiscoveryPage, type Listing } from './catalog';
 import { call, endpoint } from './client';
+import type { RefreshRequest } from './ScreenRefresh';
+import { refreshSignal } from './refreshSignal';
 
 export function listingPhoto(item: Listing) {
   if (item.category === 'Diensten' && item.has_photo === false) return serviceArtwork(item.subcategory);
@@ -41,8 +43,8 @@ export function rememberListing(item: Listing, userId?: string) {
   } catch { /* Browsing works with storage disabled. */ }
 }
 
-export function DiscoveryHome({ district, userId, refresh, browse, open }: {
-  district?: string; userId?: string; refresh: number; browse: (filters: DiscoveryFilters) => void; open: (item: Listing, collection: Listing[]) => void;
+export function DiscoveryHome({ district, userId, refresh, revision, browse, open }: {
+  district?: string; userId?: string; refresh?: RefreshRequest; revision: number; browse: (filters: DiscoveryFilters) => void; open: (item: Listing, collection: Listing[]) => void;
 }) {
   const t = useT();
   const dealsAmount = useListingPrices().priceText({ price: 500 });
@@ -62,7 +64,9 @@ export function DiscoveryHome({ district, userId, refresh, browse, open }: {
 
   useEffect(() => {
     const controller = new AbortController();
-    const options = { signal: controller.signal };
+    const pulling = refresh?.pending() ? refresh : undefined;
+    const signal = pulling ? refreshSignal(controller.signal, pulling.signal) : controller.signal;
+    const options: RequestInit = { signal, cache: pulling ? 'no-store' : undefined };
     const load = (sort: string, district = '') =>
       call<DiscoveryPage>('discovery', options, { sort, district, limit: '8' }).then(result => result.items);
     const cached = viewed(userId);
@@ -80,12 +84,16 @@ export function DiscoveryHome({ district, userId, refresh, browse, open }: {
     void Promise.allSettled(Object.entries(queries).map(async ([key, items]) => [key, await items] as const))
       .then(results => {
         if (controller.signal.aborted) return;
-        setSections(Object.fromEntries(results.flatMap(result => result.status === 'fulfilled' ? [result.value] : [])));
-        setFailed(results[1].status === 'rejected');
+        if (signal.aborted) { setPending(false); return; }
+        const next = Object.fromEntries(results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []));
+        const success = results[1].status === 'fulfilled' && (!pulling || navigator.onLine);
+        setSections(current => pulling ? { ...current, ...next } : next);
+        setFailed(!success);
         setPending(false);
+        pulling?.finish(success);
       });
     return () => controller.abort();
-  }, [district, userId, retry, refresh]);
+  }, [district, userId, retry, refresh, revision]);
 
   function shelf(group: typeof groups[number]) {
     const items = sections[group.key];

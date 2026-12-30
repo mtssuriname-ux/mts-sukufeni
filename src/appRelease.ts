@@ -7,7 +7,8 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Het bovenmenu heeft weer zijn oorspronkelijke hoogte. Het bovenmenu en de koersbalk blijven zichtbaar tijdens het scrollen.',
+    'Bij het openen draaien twee gouden sterren rond het SukuFeni-logo.',
+    'Trek op je telefoon bovenaan omlaag om Home, zoekresultaten of een actieve advertentie te vernieuwen.',
   ],
 };
 

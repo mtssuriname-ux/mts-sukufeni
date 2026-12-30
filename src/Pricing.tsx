@@ -112,7 +112,10 @@ export function ExchangeRateStrip() {
   const rate = useExchangeRate();
   const t = useT();
   return <div className="exchange-rate-strip" aria-label={t('CME-verkoopkoers')}>
-    <a href="https://www.cme.sr/" target="_blank" rel="noopener noreferrer" title={t('CME-verkoopkoers')}>CME</a>
+    <a href={rate?.retrievedVia === 'explore-suriname' ? 'https://exploresuriname.com/currency.html' : 'https://www.cme.sr/'}
+      target="_blank" rel="noopener noreferrer" title={t('CME-verkoopkoers')}>
+      {rate?.retrievedVia === 'explore-suriname' ? 'CME via Explore Suriname' : 'CME'}
+    </a>
     {rate ? <>
       {rate.labels.map(label => <span key={label}>{label}</span>)}
       <time dateTime={rate.observedAt}>{marketTime.format(new Date(rate.observedAt))}</time>

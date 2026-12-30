@@ -9,6 +9,7 @@ import type { NeonQueryFunction } from '@neondatabase/serverless';
 import webpush from 'web-push';
 import { categories } from '../src/catalog.js';
 import { currentUser } from './auth.js';
+import { sukufeniMailConfigured } from './sukufeni-mail.js';
 
 type Sql = NeonQueryFunction<false, false>;
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
@@ -173,9 +174,11 @@ export async function pushSettings(request: Request, sql: Sql) {
   const user = await currentUser(request);
   if (!user) return json({ message: 'Log in om pushmeldingen in te stellen.' }, 401);
   const details = config();
+  const registrationAccess = await isRegistrationAdmin(sql, user.id);
   if (request.method === 'GET') return json({
     publicKey: details?.publicKey ?? null,
-    registrationAccess: await isRegistrationAdmin(sql, user.id),
+    registrationAccess,
+    registrationEmail: registrationAccess && sukufeniMailConfigured(),
   });
   if (request.method !== 'POST') return json({ message: 'Ongeldige aanvraag.' }, 405);
   const body = await request.json().catch(() => null);
@@ -201,7 +204,6 @@ export async function pushSettings(request: Request, sql: Sql) {
     await sql`DELETE FROM public.push_devices WHERE endpoint = ${endpoint} AND owner_id = ${user.id}`;
     return json({ enabled: false });
   }
-  const registrationAccess = await isRegistrationAdmin(sql, user.id);
   if (body.operation === 'status' || body.operation === 'test' || body.operation === 'test-registration') {
     const [device] = await sql`SELECT p256dh, auth_key, chat_alerts, buyer_matches, seller_opportunities, categories, registration_alerts
       FROM public.push_devices WHERE endpoint = ${endpoint} AND owner_id = ${user.id}`;

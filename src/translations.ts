@@ -14,6 +14,8 @@ export const translations: Record<string, readonly [english: string, sranan: str
   'Zoeken': ['Search', 'Suku'],
   'Berichten': ['Messages', 'Boskopu'],
   'Profiel': ['Profile', 'Mi profiel'],
+  'Notificaties': ['Notifications', 'Meldingen'],
+  'Mijn activiteit': ['My activity', 'Mi aktiviteiten'],
   'Inloggen': ['Sign in', 'Log in'],
   'Uitloggen': ['Sign out', 'Go na doro'],
   'Registreren': ['Sign up', 'Meki wan akawntu'],

@@ -8,6 +8,7 @@ export type ExchangeRate = {
   observedAt: string;
   source: 'CME';
   basis: 'cash-sell';
+  retrievedVia?: 'explore-suriname';
 };
 const rateMaxAge = 72 * 60 * 60 * 1000;
 

@@ -17,10 +17,17 @@
     "cme-cash-rate": {
       "schedule": "*/15 * * * *",
       "function": "api/cme-rate-schedule"
+    },
+    "registration-notifications": {
+      "schedule": "5 * * * *",
+      "function": "api/registration-notifications-schedule"
     }
   },
   "functions": {
     "api/cme-rate-schedule.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    },
+    "api/registration-notifications-schedule.ts": {
       "experimentalTriggers": [{ "type": "schedule/v1beta" }]
     },
     "api/opportunity-digest-cron.ts": { "maxDuration": 60 },

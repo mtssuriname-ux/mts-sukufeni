@@ -203,7 +203,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Kies Ticket sluiten als het verzoek is afgehandeld. Open je een account via Gebruikers, dan toont Bekijk supporttickets alleen de tickets van dat account.
 
 ## Profiel · Mijn overzicht <!-- profile -->
-1. Tik rechtsboven op Profiel en kies Profiel bekijken. Je profielfoto verschijnt op de profielknop zodra je ze opslaat. Tik op het potlood naast je naam om direct Profiel bewerken te openen. In het menu Profiel kun je ook uitloggen.
+1. Tik rechtsboven op je profielicoon. Vouw Profiel open voor Profiel bekijken of Profiel bewerken. Onder Mijn activiteit vind je je aanvragen, concepten en bestellingen. Notificaties opent direct je meldingsinstellingen.
 2. Kies Openbaar profiel om je pagina te zien zoals bezoekers die zien. De openbare link gebruikt je gebruikersnaam op sukufeni.com.
 3. Tik op Delen en kies Kopieer link of Delen via…. Bevestig eerst je e-mailadres als dat gevraagd wordt.
 4. Kies boven het aanbod voor Meer, rechts van de beschikbare modules. Daar staan Profiel bewerken, Advertentie maken, Modules, Upgraden en je overige instellingen.
@@ -318,7 +318,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Tik op een melding over een nieuwe aanmelding of kies in het Beheerdashboard voor Nieuwe registraties.
 2. Bekijk de datum en de statusicoontjes voor profielfoto en e-mail. Groen met een vinkje betekent afgerond. Rood met een kruisje betekent dat de stap nog nodig is. Kies de naam om het account te openen. Kies Herinnering sturen om voor een gebruiker een e-mail klaar te zetten.
 3. Kies Markeer als gelezen bij de registratie die je hebt bekeken. Nieuw verdwijnt bij die registratie en de teller wordt bijgewerkt. Kies Markeer getoonde meldingen als gelezen om alle ongelezen registraties op deze pagina af te vinken.
-4. Voor webpush open je Profiel → Pushmeldingen, vink je Nieuwe aanmeldingen aan en kies je Voorkeuren opslaan.
+4. Open je profielmenu en kies Notificaties. Vink Nieuwe aanmeldingen aan en kies Schakel pushmeldingen in of Voorkeuren opslaan. Nieuwe registraties gaan ook naar je bevestigde beheeradres als e-mailmeldingen actief zijn.
 
 ## Beheerdashboard · Account beheren <!-- admin-user -->
 1. Bekijk de status van de gebruiker, hoe vaak advertenties zijn bekeken en het bezoek aan diens openbare profiel of winkel.
@@ -387,10 +387,11 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 7. Kies bij Weergave tussen Compacte lijst en Raster. SukuFeni onthoudt je keuze op dit apparaat.
 
 ## Pushmeldingen op dit apparaat <!-- push -->
-1. Kies Berichten, biedingen, deals, beoordelingen en bestellingen, Passende advertenties of Dagoverzicht verkoopkansen.
-2. Schakel de meldingen in en geef toestemming als je apparaat daarom vraagt.
-3. Tik op Stuur testmelding. De test controleert alleen de weergave op je telefoon. Android controleert ook periodiek op gemiste meldingen. Tik op een melding om de juiste rubriek te openen. Bij Android-meldingen kun je de afzender, advertentie en een kort berichtfragment zien. Op het vergrendelscherm blijft de melding algemeen.
-4. Beheerders kunnen op de website Nieuwe aanmeldingen inschakelen. Kies Voorkeuren opslaan en Test aanmeldingsmelding. Als je verbinding is verlopen, kies Schakel pushmeldingen in om die te herstellen.
+1. Open de geïnstalleerde SukuFeni-webapp op je telefoon. Tik op je profielicoon en kies Notificaties.
+2. Vink de gewenste meldingen aan. Ben je beheerder? Vink Nieuwe aanmeldingen aan voor registraties op dit toestel.
+3. Tik op Schakel pushmeldingen in of Voorkeuren opslaan. Kies Toestaan als je toestel om toestemming vraagt. Staat toestemming uit? Pas dit aan bij de instellingen van je toestel of browser en open SukuFeni opnieuw.
+4. Kies Test aanmeldingsmelding om een beheerpush te testen, of Stuur testmelding voor een algemene test. Tik op een ontvangen melding om de juiste rubriek te openen. Is de verbinding verlopen? Kies opnieuw Schakel pushmeldingen in.
+5. In de Android-app kun je via Meldingen op je telefoon ook algemene meldingen instellen. Voor push bij nieuwe registraties gebruik je de geïnstalleerde webapp.
 
 ## Moderatie · Meldingen beoordelen <!-- moderation -->
 1. Bekijk als moderator de advertentie, reden en toelichting.

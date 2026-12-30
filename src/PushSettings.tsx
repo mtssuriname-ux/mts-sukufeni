@@ -35,26 +35,33 @@ export function PushSettings() {
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>(() => supported() ? Notification.permission : 'unsupported');
   const [enabled, setEnabled] = useState(false);
   const [registrationAccess, setRegistrationAccess] = useState(false);
+  const [registrationEmail, setRegistrationEmail] = useState(false);
+  const [reload, setReload] = useState(0);
   const [prefs, setPrefs] = useState<Preferences>({ chatAlerts:true, buyerMatches: true, sellerOpportunities: false, registrationAlerts: true, categories: [] });
   const [all, setAll] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!supported()) return;
     const controller = new AbortController();
     async function load() {
-      const settings = await call<{ publicKey: string | null; registrationAccess: boolean }>('push', { signal: controller.signal });
+      const settings = await call<{ publicKey: string | null; registrationAccess: boolean; registrationEmail: boolean }>('push', { signal: controller.signal });
+      if (controller.signal.aborted) return;
+      setRegistrationAccess(settings.registrationAccess === true);
+      setRegistrationEmail(settings.registrationEmail === true);
+      if (!supported()) return;
       if (!settings.publicKey) throw new Error('Pushmeldingen zijn tijdelijk niet beschikbaar.');
       const reg = await registerWebWorker();
-      if (!reg) return;
-      const ready = await navigator.serviceWorker.ready;
-      const subscription = await reg.pushManager.getSubscription();
-      const state = subscription && await call<DeviceState>('push', post({ operation: 'status', endpoint: subscription.endpoint }));
+      if (!reg) throw new Error('Pushmeldingen konden niet worden gestart. Open SukuFeni opnieuw en probeer het nog eens.');
+      const ready = reg.active ? reg : await navigator.serviceWorker.ready;
+      if (controller.signal.aborted) return;
+      const subscription = await ready.pushManager.getSubscription();
+      const state = subscription && await call<DeviceState>('push', {
+        ...post({ operation: 'status', endpoint: subscription.endpoint }), signal: controller.signal,
+      });
       if (controller.signal.aborted) return;
       setRegistration(ready);
       setPublicKey(settings.publicKey);
-      setRegistrationAccess(settings.registrationAccess === true);
       if (state?.enabled) {
         setEnabled(true);
         setPrefs({ chatAlerts:state.chatAlerts??false, buyerMatches: state.buyerMatches, sellerOpportunities: state.sellerOpportunities, registrationAlerts: state.registrationAlerts ?? settings.registrationAccess, categories: state.categories });
@@ -63,6 +70,14 @@ export function PushSettings() {
     }
     load().catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
     return () => controller.abort();
+  }, [reload]);
+
+  useEffect(() => {
+    function updatePermission() {
+      if (supported()) setPermission(Notification.permission);
+    }
+    window.addEventListener('focus', updatePermission);
+    return () => window.removeEventListener('focus', updatePermission);
   }, []);
 
   async function change(operation: 'enable' | 'disable' | 'test' | 'test-registration') {
@@ -128,12 +143,21 @@ export function PushSettings() {
     }
   }
 
-  return <section>
-    <h1>Pushmeldingen</h1>
+  return <section data-guide="push">
+    <h1>Notificaties</h1>
+    {registrationAccess && <p><strong>E-mail bij nieuwe registraties</strong><br />
+      {registrationEmail ? 'Actief op je bevestigde beheeradres.' : 'Momenteel niet beschikbaar.'}
+    </p>}
+    {error && <p className="error" role="alert">{error}</p>}
+    {error && !registration && <button type="button" className="secondary" onClick={() => {
+      setError('');
+      setReload(value => value + 1);
+    }}>Probeer opnieuw</button>}
+    <h2>Pushmeldingen op dit apparaat</h2>
     {permission === 'unsupported' ? <p className="empty">Pushmeldingen zijn hier niet beschikbaar. Open SukuFeni in een ondersteunde browser. Op iPhone open je SukuFeni via het beginscherm.</p> :
       <div className="push-settings">
         <p role="status">Dit apparaat: <strong>{enabled && permission === 'granted' ? 'Ingeschakeld' : 'Uitgeschakeld'}</strong></p>
-        {permission === 'denied' && <p>De browser blokkeert meldingen. Pas dit aan in de instellingen van je browser.</p>}
+        {permission === 'denied' && <p>Sta meldingen voor SukuFeni toe in de instellingen van je toestel of browser. Open SukuFeni daarna opnieuw.</p>}
         <fieldset disabled={busy || !registration}>
           <legend>Waarover wil je meldingen?</legend>
           {registrationAccess && <label className="checkbox"><input type="checkbox" checked={prefs.registrationAlerts}
@@ -150,7 +174,6 @@ export function PushSettings() {
             </label>)}
           </>}
         </fieldset>
-        {error && <p className="error" role="alert">{error}</p>}
         <button className="primary" disabled={busy || !registration || permission === 'denied'} onClick={() => void change('enable')}>
           {enabled ? 'Voorkeuren opslaan' : 'Schakel pushmeldingen in'}
         </button>

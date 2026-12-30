@@ -704,13 +704,17 @@ textarea {
   width: max-content;
   min-width: 12rem;
   max-width: calc(100vw - 24px);
+  max-height: min(31rem, calc(100dvh - 8rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: .3rem;
   background: white;
   border: 1px solid var(--surface-border);
   border-radius: 12px;
   box-shadow: 0 8px 24px #163c3040;
 }
-.brand .profile-quick-options button {
+.brand .profile-quick-options button,
+.brand .profile-quick-group summary {
   width: 100%;
   min-height: 44px;
   padding: .5rem .65rem;
@@ -722,9 +726,17 @@ textarea {
   border-radius: 8px;
 }
 .profile-quick-options button:hover,
+.profile-quick-group summary:hover,
 .profile-quick-options button[aria-current="page"] { background: #edf4ee; }
-.profile-quick-options button:focus-visible { outline-color: var(--green); }
-.profile-quick-options button svg { width: 1em; height: 1em; flex: none; }
+.profile-quick-options button:focus-visible,
+.profile-quick-group summary:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+.profile-quick-options button svg,
+.profile-quick-group summary svg { width: 1em; height: 1em; flex: none; }
+.profile-quick-group summary { display: flex; align-items: center; cursor: pointer; }
+.profile-quick-group summary::-webkit-details-marker { display: none; }
+.profile-quick-group .profile-quick-chevron { margin-inline-start: auto; }
+.profile-quick-group[open] .profile-quick-chevron { transform: rotate(180deg); }
+.brand .profile-quick-group button { padding-inline-start: 2.15rem; }
 .profile-quick-notices {
   padding-bottom: .28rem;
   margin-bottom: .28rem;

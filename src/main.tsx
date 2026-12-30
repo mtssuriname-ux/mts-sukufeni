@@ -1494,6 +1494,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
       <ProfileQuickMenu avatar={user && profile?.username && profile.avatar_revision != null
         ? profilePhotoUrl(profile.username, 'avatar', profile.avatar_revision) : undefined} key={user?.id ?? 'guest'} signedIn={!!user} active={page === 'profile' && !publicUsername}
         notices={profileNotices} signingOut={signingOut} view={() => go('profile')} edit={() => go('profile-edit')} manage={canManage ? () => go('admin-users') : undefined}
+        notifications={() => go('push')} notificationsActive={page === 'push'}
         requests={() => go('requests')} requestsActive={page === 'requests' && !publicUsername} drafts={() => go('drafts')} support={() => go('support')} orders={() => go('orders')} logout={() => void logout()} />
       </div>
     </div></header>
@@ -1698,11 +1699,11 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
             onAppearanceBack={raffleReturn.current==='profile-edit' ? ()=>go('kerstloting') : undefined} profile={profile ?? { name: user.name, username: '', district: '' }} email={user.email}
             onSave={details => { setProfile(details); setUser(current => current ? { ...current, name: details.name } : current); setProfileError(''); }} />
         </>}
-        {page === 'push' && loaded && !user && <><Breadcrumb trail={[homeCrumb, { label: 'Pushmeldingen' }]} />
+        {page === 'push' && loaded && !user && <><Breadcrumb trail={[homeCrumb, { label: 'Notificaties' }]} />
           <p>Log in om pushmeldingen op dit apparaat in te schakelen.</p>
           <Account rafflePromo={showRafflePromo} onUser={next => setUser(next)} /></>}
         {page === 'push' && user && <>
-          <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Pushmeldingen' }]} />
+          <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Notificaties' }]} />
           {android?<AndroidAlerts owner={user.id}/>:<PushSettings />}
         </>}
         {page === 'admin-users' && loaded && !user && <Account rafflePromo={showRafflePromo} onUser={next => setUser(next)} />}

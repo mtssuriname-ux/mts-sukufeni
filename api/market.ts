@@ -30,6 +30,7 @@ import { alerts } from '../server/alerts.js';
 import { chat } from '../server/chat.js';
 import { profile } from '../server/profile.js';
 import { recordRegistration } from '../server/admin-registrations.js';
+import { flushRegistrationNotifications } from '../server/registration-notifications.js';
 import { referralRequest } from '../server/referrals.js';
 import { flushPush, pushSettings } from '../server/push.js';
 import { neon } from '@neondatabase/serverless';
@@ -292,7 +293,7 @@ export default {
             if (typeof user?.id === 'string' && uuid.test(user.id)) {
               const sql = database();
               const event = await recordRegistration(sql, user.id);
-              if (event) flushPush(sql);
+              if (event) flushRegistrationNotifications(sql);
             }
           } catch { console.error('Admin registration notification could not be recorded'); }
         }

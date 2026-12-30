@@ -6,7 +6,7 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#fffdf7",
+  "background_color": "#123e2e",
   "theme_color": "#165d42",
   "icons": [
     { "src": "/icons/baiseri-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

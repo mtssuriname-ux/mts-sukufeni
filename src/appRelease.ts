@@ -7,8 +7,8 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Bij het openen draaien twee gouden sterren rond het SukuFeni-logo.',
-    'Trek op je telefoon bovenaan omlaag om Home, zoekresultaten of een actieve advertentie te vernieuwen.',
+    'Bij het openen van de website of geïnstalleerde webapp blijft de sterrenloader minstens twee seconden zichtbaar.',
+    'Trek bovenaan omlaag om te vernieuwen. Het overzicht beweegt mee en veert terug zodra je loslaat.',
   ],
 };
 

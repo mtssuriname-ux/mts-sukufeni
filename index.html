@@ -101,15 +101,46 @@
   </div>
 </div>
 <script>
+{
   const startupScreen = document.getElementById('startup');
-  startupScreen.dataset.started = String(performance.now());
   startupScreen.hidden = false;
+  let remaining = 2000;
+  let foregroundStart;
+  let timer;
+  let frame;
+
+  function countVisibleTime() {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    if (foregroundStart !== undefined) {
+      remaining = Math.max(0, remaining - (performance.now() - foregroundStart));
+      foregroundStart = undefined;
+    }
+    if (document.hidden) return;
+    // Start counting after the loader can be painted in the foreground.
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        if (document.hidden) return;
+        foregroundStart = performance.now();
+        timer = setTimeout(() => {
+          document.removeEventListener('visibilitychange', countVisibleTime);
+          startupScreen.dataset.ready = 'true';
+          startupScreen.dispatchEvent(new Event('startup-ready'));
+        }, remaining);
+      });
+    });
+  }
+
+  document.addEventListener('visibilitychange', countVisibleTime);
+  countVisibleTime();
+
   setTimeout(() => {
     if (!startupScreen.isConnected || startupScreen.classList.contains('is-leaving')) return;
     startupScreen.querySelector('#startup-status').textContent = 'SukuFeni openen duurt langer dan verwacht.';
     startupScreen.querySelector('.startup-track').hidden = true;
     startupScreen.querySelector('#startup-retry').hidden = false;
   }, 10000);
+}
 </script>
 <noscript><p>Schakel JavaScript in om SukuFeni te openen.</p></noscript>
 <div id="root"></div>

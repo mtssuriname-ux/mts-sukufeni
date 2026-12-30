@@ -25,6 +25,31 @@ export function useScreenGesture({ refresh, swipe }: {
   const canRefresh = useRef(false);
   const activeRefresh = useRef<AbortController | null>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const pullOffset = useRef(0);
+  const spring = useRef<Animation | null>(null);
+
+  function shiftPull(distance: number) {
+    pullOffset.current = distance;
+    const element = surface.current;
+    if (!element) return;
+    if (distance) element.style.translate = `0 ${distance}px`;
+    else element.style.removeProperty('translate');
+  }
+
+  function settlePull(fullPull = false) {
+    const distance = pullOffset.current;
+    shiftPull(0);
+    const element = surface.current;
+    if (!distance || !element || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const rebound = Math.min(9, distance / 4);
+    spring.current = element.animate([
+      { translate: `0 ${distance}px`, offset: 0, easing: 'ease-out' },
+      { translate: `0 ${distance + (fullPull ? 6 : 0)}px`, offset: .14, easing: 'cubic-bezier(.35,.08,.36,1)' },
+      { translate: `0 ${-rebound}px`, offset: .56, easing: 'ease-out' },
+      { translate: `0 ${rebound / 3}px`, offset: .77, easing: 'ease-out' },
+      { translate: '0 0' },
+    ], { duration: 570 });
+  }
 
   function show(phase?: 'pull' | 'ready' | 'busy' | 'done' | 'failed', distance = 0) {
     const element = indicator.current;
@@ -65,6 +90,9 @@ export function useScreenGesture({ refresh, swipe }: {
   const cleanup = useRef<(() => void) | undefined>(undefined);
   const attach = useRef((element: HTMLElement | null) => {
     cleanup.current?.();
+    spring.current?.cancel();
+    spring.current = null;
+    shiftPull(0);
     surface.current = element;
     if (!element) {
       activeRefresh.current?.abort();
@@ -80,6 +108,7 @@ export function useScreenGesture({ refresh, swipe }: {
       if (!origin || event.touches.length !== 1) {
         if (origin) {
           start.current = null;
+          settlePull();
           resetDrag();
           if (!activeRefresh.current) show();
         }
@@ -87,7 +116,7 @@ export function useScreenGesture({ refresh, swipe }: {
       }
       const x = touch.clientX - origin.x;
       const y = touch.clientY - origin.y;
-      if (canSwipe.current && (swipeLever.current !== null || (Math.abs(x) >= 8 && Math.abs(x) > Math.abs(y) * 1.3))) {
+      if (canSwipe.current && !pullOffset.current && (swipeLever.current !== null || (Math.abs(x) >= 8 && Math.abs(x) > Math.abs(y) * 1.3))) {
         if (!activeRefresh.current) show();
         if (swipeLever.current === null) {
           const slide = element!.querySelector<HTMLElement>('.listing-slide');
@@ -104,10 +133,18 @@ export function useScreenGesture({ refresh, swipe }: {
         if (event.cancelable) event.preventDefault();
         return;
       }
-      if (canRefresh.current && origin.atTop && window.scrollY <= 1 && y >= 8 && y > Math.abs(x) * 1.5) {
+      if (canRefresh.current && origin.atTop && window.scrollY <= 1 && y >= 8 &&
+          (pullOffset.current > 0 || y > Math.abs(x) * 1.5)) {
         if (event.cancelable) event.preventDefault();
-        if (!activeRefresh.current) show(y >= 80 ? 'ready' : 'pull', Math.min(42, y / 3));
-      } else if (!activeRefresh.current) show();
+        if (!activeRefresh.current) {
+          const travel = 88 * (1 - Math.exp(-y / 95));
+          shiftPull(travel);
+          show(y >= 80 ? 'ready' : 'pull', Math.min(42, travel * .65));
+        }
+      } else {
+        shiftPull(0);
+        if (!activeRefresh.current) show();
+      }
     }
     element.addEventListener('touchmove', handleMove, { passive: false });
     cleanup.current = () => element.removeEventListener('touchmove', handleMove);
@@ -120,28 +157,35 @@ export function useScreenGesture({ refresh, swipe }: {
       ignoreClickUntil.current = 0;
       canSwipe.current = !!swipe && !matchMedia('(prefers-reduced-motion: reduce)').matches;
       canRefresh.current = !!refresh;
+      spring.current?.cancel();
+      spring.current = null;
+      shiftPull(0);
       if (!activeRefresh.current) { clearTimeout(hideTimer.current); show(); }
       resetDrag();
       start.current = event.touches.length === 1 &&
         !(event.target instanceof Element && event.target.closest('dialog, input, select, textarea, [contenteditable="true"]'))
         ? { x: touch.clientX, y: touch.clientY, atTop: window.scrollY <= 1 } : null;
     },
-    onTouchCancel() { start.current = null; resetDrag(); if (!activeRefresh.current) show(); },
+    onTouchCancel() { start.current = null; settlePull(); resetDrag(); if (!activeRefresh.current) show(); },
     onTouchEnd(event: TouchEvent<HTMLElement>) {
       const origin = start.current;
       start.current = null;
       const touch = event.changedTouches[0];
       if (!origin || !touch || event.touches.length || event.changedTouches.length !== 1) {
+        settlePull();
         resetDrag();
         if (!activeRefresh.current) show();
         return;
       }
       const x = touch.clientX - origin.x;
       const y = touch.clientY - origin.y;
-      if (refresh && swipeLever.current === null && origin.atTop && window.scrollY <= 1 && y >= 80 && y > Math.abs(x) * 1.5) {
+      const pulled = pullOffset.current > 0;
+      const fullPull = pulled && y >= 80 && y > Math.abs(x) * 1.5;
+      settlePull(fullPull);
+      if (refresh && fullPull && origin.atTop && window.scrollY <= 1) {
         ignoreClickUntil.current = Date.now() + 350;
         if (!activeRefresh.current) void runRefresh(refresh);
-      } else if (swipe && Math.abs(x) >= 55 && Math.abs(x) > Math.abs(y) * 1.5) {
+      } else if (swipe && !pulled && Math.abs(x) >= 55 && Math.abs(x) > Math.abs(y) * 1.5) {
         ignoreClickUntil.current = Date.now() + 350;
         swipe(x < 0 ? 1 : -1);
       }

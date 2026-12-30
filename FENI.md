@@ -12,7 +12,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 7. Kies bovenaan bij Valuta voor prijzen tussen SRD, USD en EUR. Het bovenmenu en de gele koersbalk blijven zichtbaar tijdens het scrollen. De koersbalk toont de CME-verkoopkoersen en het tijdstip van de bron. Bij ≈ zie je een omgerekend bedrag. Als de koers ontbreekt, zie je het originele bedrag.
 8. Open Feni en kies Bekijk introductie voor de uitlegvideo.
 9. Kies naast Valuta voor prijzen bij Taal uit NED, ENG en SRT. Nederlands is standaard. De belangrijkste knoppen en schermteksten veranderen meteen; je keuze blijft op dit apparaat bewaard.
-10. Trek bovenaan het scherm omlaag om nieuwe advertenties op te halen. Laat los bij Laat los om te vernieuwen. Een vinkje toont dat het laden is gelukt. Dit werkt ook bij zoekresultaten en actieve advertenties. Controleer je verbinding als je Vernieuwen is niet gelukt ziet.
+10. Trek bovenaan het scherm omlaag om nieuwe advertenties op te halen. Het overzicht beweegt mee. Laat los bij Laat los om te vernieuwen. Het overzicht veert terug en een vinkje toont dat het laden is gelukt. Dit werkt ook bij zoekresultaten en actieve advertenties. Controleer je verbinding als je Vernieuwen is niet gelukt ziet.
 
 ## Eerste keer openen · Maak een account <!-- account-welcome -->
 1. Open je de geïnstalleerde app voor het eerst als gast? Kies Maak een account om je gratis te registreren.

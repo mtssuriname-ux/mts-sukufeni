@@ -1810,21 +1810,28 @@ let accountDemo = previewMode === '1' && onRafflePath();
 try { accountDemo ||= sessionStorage.getItem('sukufeni:raffle-preview') === '1'; } catch { /* Storage is optional. */ }
 
 const root = createRoot(document.getElementById('root')!);
+let renderRevision = 0;
+
 function StartupReady() {
   useEffect(() => {
     const screen = document.getElementById('startup');
     if (!screen) return;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const elapsed = performance.now() - Number(screen.dataset.started);
-    const fade = setTimeout(() => screen.classList.add('is-leaving'), reduced ? 0 : Math.max(0, 520 - elapsed));
-    const remove = setTimeout(() => screen.remove(), reduced ? 0 : Math.max(0, 520 - elapsed) + 220);
-    return () => { clearTimeout(fade); clearTimeout(remove); };
+    screen.classList.add('is-leaving');
+    const remove = setTimeout(() => screen.remove(), reduced ? 0 : 220);
+    return () => clearTimeout(remove);
   }, []);
   return null;
 }
 
 function renderPage(page: ReactNode) {
-  root.render(<><StartupReady />{page}</>);
+  const revision = ++renderRevision;
+  const screen = document.getElementById('startup');
+  const render = () => {
+    if (revision === renderRevision) root.render(<><StartupReady />{page}</>);
+  };
+  if (screen && screen.dataset.ready !== 'true') screen.addEventListener('startup-ready', render, { once: true });
+  else render();
 }
 
 function renderApp(preview = false, exampleProfile = false) {

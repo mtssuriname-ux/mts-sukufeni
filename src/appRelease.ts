@@ -7,9 +7,8 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Open je profielmenu om direct naar Notificaties te gaan. Profiel bekijken en Profiel bewerken staan bij elkaar.',
-    'Beheerders krijgen bij nieuwe registraties een e-mail en kunnen op hun telefoon een aanmeldingsmelding inschakelen.',
-    'De koersbalk gebruikt de CME-tabel van Explore Suriname als de directe CME-verbinding uitvalt.',
+    'Het compacte bovenmenu en de koersbalk blijven zichtbaar tijdens het scrollen.',
+    'Tik bij een advertentie op Extra details om de beschrijving te openen of in te klappen.',
   ],
 };
 

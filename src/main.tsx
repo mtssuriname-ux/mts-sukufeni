@@ -918,7 +918,12 @@ function Listings({ mine = false, mineEdit = false, onDrafts, userId, onSignIn, 
         <dd>{value}</dd>
       </div>)}</dl>
     </section>
-    {open.description && <section className="listing-copy"><h2><EditableCopy id="listing-extra-details" /></h2><p className="listing-description">{open.description}</p></section>}
+    {open.description && <details className="listing-copy listing-extra-details">
+      <CopySummary copyId="listing-extra-details">
+        <EditableCopy id="listing-extra-details" insideAction /><ChevronDown aria-hidden />
+      </CopySummary>
+      <p className="listing-description">{open.description}</p>
+    </details>}
     {open.seller_note && <section className="listing-copy seller-note"><h2><EditableCopy id="listing-note-title" /></h2>
       <p className="listing-description">{open.seller_note}</p></section>}
     </>}
@@ -1201,6 +1206,20 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     return () => window.removeEventListener('sukufeni:email-confirmed',refresh);
   },[]);
   const main = useRef<HTMLElement>(null);
+  const siteHeader = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const header = siteHeader.current;
+    if (!header) return;
+    const root = document.documentElement;
+    const measure = () => root.style.setProperty('--site-header-height', header.offsetHeight + 'px');
+    const observer = new ResizeObserver(measure);
+    measure();
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--site-header-height');
+    };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1482,7 +1501,8 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   </>;
   return <SiteCopyProvider userId={user?.id}>
     <a className="skip" href="#inhoud">{t("Direct naar inhoud")}</a>
-    <header className={publicUsername ? "top public-storefront-top" : compactMarketplace ? "top market-compact" : "top"}><div className="brand">
+    <header className="site-header" ref={siteHeader}>
+    <div className="top"><div className="brand">
       <button type="button" onClick={() => go('home')} aria-label="SukuFeni home"><span className="mark" aria-hidden><img src="/icons/baiseri-mark.svg" alt="" /></span> SukuFeni</button>
       <MarketplaceLayout />
       <div className="top-actions">
@@ -1497,9 +1517,10 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         notifications={() => go('push')} notificationsActive={page === 'push'}
         requests={() => go('requests')} requestsActive={page === 'requests' && !publicUsername} drafts={() => go('drafts')} support={() => go('support')} orders={() => go('orders')} logout={() => void logout()} />
       </div>
-    </div></header>
+    </div></div>
+    <ExchangeRateStrip />
+    </header>
     {import.meta.env.VITE_SUKUFENI_REVIEW === '1' && <p className="market-review-banner" role="status">Testomgeving · Voorbeeldgegevens</p>}
-    {!publicUsername && <ExchangeRateStrip />}
     {!compactMarketplace && <MarketplaceStats />}
     <main className={page === 'admin-users' && canManage ? 'admin-workspace' : undefined} onClick={showPublicProfile} ref={main} id="inhoud" tabIndex={-1}>
       {sessionError && <p role="alert" className="error">{sessionError}</p>}

@@ -35,7 +35,7 @@ const targets: Record<string, string[]> = {
   search: ['.market-query input', '.market-tabs button', '.list-view-options button[aria-pressed]', '.market-search-tools select', '.market-scan', '.market-search-requests', '.request-offer button[type=submit]'],
   'photo-scan': ['.scan-actions label', '.scan-form input', '.scan-form .primary', '.scan-requests button'],
   filters: ['.market-more-filters summary', '.market-price-filter', '.feed-filter-fields select[name=sort], .feed-filter-fields select', '.search-filter-actions .secondary'],
-  listing: ['.listing-image', '.listing-favorite', '.listing-contact button', '.listing-report button', '.listing-facts', '.listing-similar', '.listing-share button'],
+  listing: ['.listing-image', '.listing-favorite', '.listing-contact button', '.listing-report button', '.listing-extra-details summary', '.listing-similar', '.listing-share button'],
   example: ['.listing-image'], photo: ['[aria-label="Inzoomen"]','[aria-label="Foto sluiten"]'],
   sell: ['.market-choices button', '.photo-actions label', 'form .centered'],
   details: ['.seller-fields input, .market-service-title', '.market-service-category select', '.price-input input', 'form .primary'],

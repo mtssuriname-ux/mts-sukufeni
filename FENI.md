@@ -9,7 +9,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 4. Tik op Verkoopkansen om te zien wat mensen zoeken.
 5. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
 6. Bovenaan zie je hoe vaak de website is bekeken en hoeveel bezoekers er naar schatting waren in de afgelopen 30 dagen. In de statistiekbalk tellen alle geregistreerde accounts mee, ook met een onbevestigd e-mailadres. Het cijfer wordt na registratie op dit scherm ververst en op andere geopende schermen binnen ongeveer 30 seconden.
-7. Kies bovenaan bij Valuta voor prijzen tussen SRD, USD en EUR. De balk onder de kop toont de contante verkoopkoers van CME voor USD en EUR, met het tijdstip van de bron. Bij ≈ zie je een omgerekend bedrag. Als de koers ontbreekt, zie je het originele bedrag.
+7. Kies bovenaan bij Valuta voor prijzen tussen SRD, USD en EUR. Het bovenmenu en de gele koersbalk blijven zichtbaar tijdens het scrollen. De koersbalk toont de CME-verkoopkoersen en het tijdstip van de bron. Bij ≈ zie je een omgerekend bedrag. Als de koers ontbreekt, zie je het originele bedrag.
 8. Open Feni en kies Bekijk introductie voor de uitlegvideo.
 9. Kies naast Valuta voor prijzen bij Taal uit NED, ENG en SRT. Nederlands is standaard. De belangrijkste knoppen en schermteksten veranderen meteen; je keuze blijft op dit apparaat bewaard.
 
@@ -65,7 +65,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 2. Tik op het hartje om een artikel te bewaren. Log in als daarom wordt gevraagd.
 3. Kies Stuur bericht voor een vraag of Doe een bod om te onderhandelen. Bij je eigen artikel of een inactieve advertentie ontbreken deze knoppen.
 4. Klopt er iets niet? Kies Meld advertentie als die optie zichtbaar is.
-5. Kijk onder Productdetails en Extra details voor Notitie van de verkoper, bijvoorbeeld over schade of wanneer je het beste kunt bellen.
+5. Tik op Extra details om de uitgebreide beschrijving te lezen. Tik opnieuw om de tekst in te klappen. Een aparte Notitie van de verkoper, bijvoorbeeld over schade of wanneer je het beste kunt bellen, blijft zichtbaar.
 6. Kies Vergelijkbare producten of Vergelijkbare diensten om verder te zoeken binnen dezelfde (sub)categorie. Verfijn de resultaten via Meer filters.
 7. Kies Deel advertentie om de openbare link te versturen. WhatsApp en andere apps die linkvoorbeelden tonen, kunnen de foto met het SukuFeni-logo, de titel, prijs en een korte omschrijving laten zien. Ontvangers kunnen de advertentie bekijken en een gratis account maken om te reageren.
 

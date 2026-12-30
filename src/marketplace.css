@@ -70,6 +70,9 @@
 .market-confirm input { flex: none; }
 .market-crumb { margin: 0 0 8px; color: var(--green); font-size: .82rem; }
 .market-role { display: inline-block; color: var(--green); background: #eef4eb; border-radius: 5px; padding: 2px 5px; font-weight: 700; font-size: .72rem; }
+.market-compact.top .brand { padding-block: 3px; }
+.market-compact.top .brand > button { font-size: 1.48rem; }
+.market-compact.top .brand > button .mark { width: 34px; height: 34px; }
 
 .profile-cover {
   position: relative; isolation: isolate; height: clamp(168px, 51vw, 232.5px);

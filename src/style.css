@@ -26,13 +26,11 @@ main { padding: 12px 18px 22px; flex: 1; }
   top: 0;
   z-index: 5;
   background: var(--green);
-  padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
 }
 .top { border-bottom: 2px solid var(--yellow); }
-.brand { padding: 0 18px; }
+.brand { padding: 10px 18px; }
 .brand button { border: 0; background: none; color: var(--cream); font-size: clamp(1.85rem, 6vw, 2.3rem); letter-spacing: -.035em; font-weight: 700; display: inline-flex; align-items: center; padding: 0; gap: 10px; }
-.brand > button:first-child { min-height: 44px; font-size: 1.48rem; }
-.mark { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: #fff; }
+.mark { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border-radius: 50%; background: #fff; }
 .mark img { display: block; width: 75%; }
 h1, h2, p { overflow-wrap: anywhere; }
 h1 { font-size: clamp(1.7rem, 5.4vw, 2.35rem); line-height: 1.11; margin: 12px 0 20px; }
@@ -272,6 +270,7 @@ legend { font-weight: 700; }
 
 .photo-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
 .photo-actions .upload { margin-inline: 0; }
+.brand { padding-top: calc(10px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))); }
 .bottom { padding-bottom: max(4px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
 
 .listing-actions {

@@ -7,8 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Het compacte bovenmenu en de koersbalk blijven zichtbaar tijdens het scrollen.',
-    'Tik bij een advertentie op Extra details om de beschrijving te openen of in te klappen.',
+    'Het bovenmenu heeft weer zijn oorspronkelijke hoogte. Het bovenmenu en de koersbalk blijven zichtbaar tijdens het scrollen.',
   ],
 };
 

@@ -1,7 +1,7 @@
 import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 import { isCurrentRate, isRateAmount, type ExchangeRate } from '../src/currency.js';
 
-// Use the same public request that CME's home page uses to fill its cash-rate table.
+// CME's homepage uses this URL to request the current cash rates.
 const cmeOrigins = ['https://www.cme.sr', 'https://cme.sr'];
 const cmePath = '/Home/GetTodaysExchangeRates/?BusinessDate=2016-07-25';
 const refreshInterval = 15 * 60 * 1000;
@@ -33,13 +33,13 @@ function readObservation(value: unknown): ExchangeRate | null {
 async function fetchCme(origin: string) {
   const response = await fetch(origin + cmePath, {
     method: 'POST', body: '{}', redirect: 'error',
-    headers: {
-      Accept: 'application/json', 'Content-Type': 'application/json; charset=utf-8',
-      'X-Requested-With': 'XMLHttpRequest', Referer: origin + '/',
-    },
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json; charset=utf-8' },
     signal: AbortSignal.timeout(6500),
   });
   if (!response.ok) throw new Error('HTTP ' + response.status);
+  if (!response.headers.get('content-type')?.toLowerCase().includes('application/json')) {
+    throw new Error('expected JSON');
+  }
   const payload: unknown = await response.json().catch(() => { throw new Error('expected JSON'); });
   const latest = (Array.isArray(payload) ? payload : [payload]).reduce<ExchangeRate | null>((best, row) => {
     const rate = readObservation(row);
@@ -69,6 +69,17 @@ export async function saveCmeRate(sql: NeonQueryFunction<false, false>, rate: Ex
   if (!saved) return false;
   if (!cached || cached.observedAt <= rate.observedAt) cached = rate;
   return true;
+}
+
+export async function refreshCmeRate() {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error('CME refresh requires DATABASE_URL');
+
+  const rate = await fetchSaleRates();
+  if (!rate) throw new Error('CME did not return a current cash sale rate');
+
+  const saved = await saveCmeRate(neon(url), rate);
+  return { observedAt: rate.observedAt, saved };
 }
 
 export function manualCmeRate(usd: unknown, eur: unknown, observed: unknown): ExchangeRate | null {

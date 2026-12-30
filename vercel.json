@@ -13,7 +13,16 @@
     { "path": "/api/opportunity-digest-cron", "schedule": "0 12 * * *" },
     { "path": "/api/opportunity-digest-cron?retry=1", "schedule": "0 13 * * *" }
   ],
+  "schedules": {
+    "cme-cash-rate": {
+      "schedule": "*/15 * * * *",
+      "function": "api/cme-rate-schedule"
+    }
+  },
   "functions": {
+    "api/cme-rate-schedule.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    },
     "api/opportunity-digest-cron.ts": { "maxDuration": 60 },
     "api/share.ts": {
       "includeFiles": "{dist/index.html,public/icons/baiseri-512.png,public/test-photos/*.webp}"

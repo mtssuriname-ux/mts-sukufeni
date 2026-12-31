@@ -49,7 +49,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 ## Zoeken · Vind een artikel <!-- search -->
 1. Vul een zoekwoord in, bijvoorbeeld laptop. Tik op het vergrootglas.
 2. Kies Producten, Diensten of Bedrijven. Bij advertenties geeft een gekleurde badge de categorie aan. Bij Bedrijven zie je het logo of de profielfoto naast de naam. Als de afbeelding ontbreekt of niet laadt, zie je een gebouwicoon. Je zoekwoord blijft staan. Scrol om meer resultaten te bekijken.
-3. De zoekresultaten openen standaard in Raster. Bij Weergave kun je ook Compacte lijst of Uitgebreide lijst kiezen. Bij Bedrijven kun je wisselen tussen Raster en Compacte lijst. SukuFeni onthoudt je keuze op dit apparaat. Je zoekopdracht en filters blijven actief.
+3. Zoekresultaten openen op je telefoon standaard in Uitgebreide lijst. Op tablets en computers openen ze in Raster. Bij Weergave kies je ook Compacte lijst. Bij Bedrijven wissel je tussen Raster en Compacte lijst. SukuFeni onthoudt je keuze op dit apparaat. Je zoekopdracht en filters blijven actief.
 4. Open Categorieën om te zoeken in product- en dienstcategorieën. Kies eventueel een district of open Meer filters.
 5. Tik bij Producten op Foto scannen om een artikel te herkennen en vraagprijzen te vergelijken.
 6. Tik bovenaan op Mijn zoekvragen om je eigen zoekvragen te bekijken of er een te plaatsen.

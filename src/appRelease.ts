@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Overzichten met een weergavekeuze openen standaard in Raster. Compacte lijst staat er direct naast.',
+    'Zoeken opent op telefoons in Uitgebreide lijst en op tablets en computers in Raster.',
   ],
 };
 

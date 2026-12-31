@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'SukuFeni kan een verlopen pushverbinding herstellen met behoud van je opgeslagen voorkeuren.',
+    'Overzichten met een weergavekeuze openen standaard in Raster. Compacte lijst staat er direct naast.',
   ],
 };
 

@@ -4,21 +4,21 @@ import { useT } from './Locale';
 import './list-views.css';
 
 const options = [
-  { mode: 'compact', label: 'Compacte lijst', Icon: List },
   { mode: 'grid', label: 'Raster', Icon: Grid2X2 },
+  { mode: 'compact', label: 'Compacte lijst', Icon: List },
   { mode: 'feed', label: 'Uitgebreide lijst', Icon: LayoutList },
 ] as const;
 
 export type ListViewMode = typeof options[number]['mode'];
 
-export function useListView(scope: string, defaultMode: ListViewMode = 'compact') {
+export function useListView(scope: string) {
   const key = 'sukufeni:list-view:' + scope;
   const [mode, setMode] = useState<ListViewMode>(() => {
     try {
       const saved = localStorage.getItem(key);
-      return saved === 'compact' || saved === 'grid' || (saved === 'feed' && scope === 'search') ? saved : defaultMode;
+      return saved === 'compact' || saved === 'grid' || (saved === 'feed' && scope === 'search') ? saved : 'grid';
     } catch {
-      return defaultMode;
+      return 'grid';
     }
   });
   return {

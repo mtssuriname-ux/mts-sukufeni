@@ -224,7 +224,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
   const header = result ?? previous;
   const preferServices = !selection && result?.counts?.products === 0 && result.counts.services > 0;
   const selectKind = ownerCatalog?.select ?? setLocalKind;
-  const catalogView = useListView('storefront', 'grid');
+  const catalogView = useListView('storefront');
   useLayoutEffect(() => {
     if (preferServices) selectKind('services');
   }, [preferServices, selectKind]);

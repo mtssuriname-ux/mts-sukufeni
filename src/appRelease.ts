@@ -7,9 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Kies in Notificaties per onderwerp voor pushmeldingen, e-mail of beide.',
-    'Je kunt anonieme meldingen krijgen als iemand je advertentie of verkopersprofiel opslaat.',
-    'Beheerders zien aan het bel-icoon wie pushmeldingen nog kan instellen.',
+    'SukuFeni kan een verlopen pushverbinding herstellen met behoud van je opgeslagen voorkeuren.',
   ],
 };
 

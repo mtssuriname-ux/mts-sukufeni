@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { registerWebWorker } from './offline';
 import { Capacitor } from '@capacitor/core';
 import { categories } from './catalog';
-import { call, errorText, post } from './client';
+import { ApiError, call, errorText, post } from './client';
 import { NotificationEmailSettings } from './NotificationEmailSettings';
 
 type Preferences = { chatAlerts:boolean; buyerMatches: boolean; sellerOpportunities: boolean; registrationAlerts: boolean; favoriteAlerts: boolean; categories: string[] };
@@ -15,6 +15,12 @@ const categorized = Object.keys(categories);
 function publicKeyBytes(key: string) {
   const base64 = key.replace(/-/g, '+').replace(/_/g, '/');
   return Uint8Array.from(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')), char => char.charCodeAt(0));
+}
+
+function needsNewSubscription(subscription: PushSubscription, key: Uint8Array) {
+  const storedKey = subscription.options.applicationServerKey;
+  return (subscription.expirationTime !== null && subscription.expirationTime <= Date.now())
+    || (storedKey !== null && (storedKey.byteLength !== key.length || new Uint8Array(storedKey).some((value, index) => value !== key[index])));
 }
 
 export async function disableCurrentPush() {
@@ -34,7 +40,9 @@ export function PushSettings() {
   const [registration, setRegistration] = useState<ServiceWorkerRegistration>();
   const [publicKey, setPublicKey] = useState<string>();
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>(() => supported() ? Notification.permission : 'unsupported');
-  const [enabled, setEnabled] = useState(false);
+  const [saved, setSaved] = useState<Preferences>();
+  const [reconnect, setReconnect] = useState(false);
+  const enabled = !!saved && !reconnect;
   const [registrationAccess, setRegistrationAccess] = useState(false);
   const [registrationEmail, setRegistrationEmail] = useState(false);
   const [reload, setReload] = useState(0);
@@ -63,10 +71,15 @@ export function PushSettings() {
       if (controller.signal.aborted) return;
       setRegistration(ready);
       setPublicKey(settings.publicKey);
+      setReconnect(!!subscription && (!state?.enabled || needsNewSubscription(subscription, publicKeyBytes(settings.publicKey))));
       if (state?.enabled) {
-        setEnabled(true);
-        setPrefs({ chatAlerts:state.chatAlerts??false, buyerMatches: state.buyerMatches, sellerOpportunities: state.sellerOpportunities, registrationAlerts: state.registrationAlerts ?? settings.registrationAccess, favoriteAlerts: state.favoriteAlerts === true, categories: state.categories });
-        setAll(state.categories.length === 0);
+        const preferences: Preferences = {
+          chatAlerts: state.chatAlerts ?? false, buyerMatches: state.buyerMatches, sellerOpportunities: state.sellerOpportunities,
+          registrationAlerts: state.registrationAlerts === true, favoriteAlerts: state.favoriteAlerts === true, categories: state.categories,
+        };
+        setSaved(preferences);
+        setPrefs(preferences);
+        setAll(preferences.categories.length === 0);
       }
     }
     load().catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
@@ -81,6 +94,17 @@ export function PushSettings() {
     return () => window.removeEventListener('focus', updatePermission);
   }, []);
 
+  async function saveSubscription(subscription: PushSubscription, preferences: Preferences) {
+    await call('push', post({
+      operation: 'enable', endpoint: subscription.endpoint, keys: subscription.toJSON().keys,
+      chatAlerts: preferences.chatAlerts, buyerMatches: preferences.buyerMatches, sellerOpportunities: preferences.sellerOpportunities,
+      registrationAlerts: registrationAccess && preferences.registrationAlerts, favoriteAlerts: preferences.favoriteAlerts,
+      categoryKeys: preferences.categories,
+    }));
+    setSaved(preferences);
+    setReconnect(false);
+  }
+
   async function change(operation: 'enable' | 'disable' | 'test' | 'test-registration') {
     if (!registration || !publicKey) return;
     setBusy(true);
@@ -88,7 +112,8 @@ export function PushSettings() {
     try {
       if (operation === 'disable') {
         await disableCurrentPush();
-        setEnabled(false);
+        setSaved(undefined);
+        setReconnect(false);
         say('Pushmeldingen staan uit op dit apparaat.');
         return;
       }
@@ -102,40 +127,45 @@ export function PushSettings() {
         ? await Notification.requestPermission() : Notification.permission;
       setPermission(granted);
       if (granted !== 'granted') throw new Error('Geef SukuFeni toestemming voor meldingen in je browserinstellingen.');
+      const key = publicKeyBytes(publicKey);
       let subscription = await registration.pushManager.getSubscription();
+      const subscribe = () => registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
       if (operation === 'enable') {
-        const key = publicKeyBytes(publicKey);
-        const storedKey = subscription?.options?.applicationServerKey;
-        const existingKey = storedKey && new Uint8Array(storedKey);
-        const changedKey = existingKey && (existingKey.length !== key.length || existingKey.some((value, index) => value !== key[index]));
-        if (subscription && changedKey) {
-          await disableCurrentPush();
+        if (subscription && (reconnect || needsNewSubscription(subscription, key))) {
+          const previous = subscription;
+          await previous.unsubscribe();
+          await call('push', { ...post({ operation: 'disable', endpoint: previous.endpoint }), signal: AbortSignal.timeout(4_000) }).catch(() => {});
           subscription = null;
         }
-        if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-      }
-      if (!subscription) throw new Error('Schakel pushmeldingen opnieuw in.');
-      if (operation === 'test' || operation === 'test-registration') {
-        try {
-          await call('push', post({ operation, endpoint: subscription.endpoint }));
-        } catch (error) {
-          // The server removes expired subscriptions. Clear the browser copy so Enable renews it.
-          const state = await call<DeviceState>('push', post({ operation: 'status', endpoint: subscription.endpoint })).catch(() => undefined);
-          if (state && !state.enabled) {
-            await subscription.unsubscribe().catch(() => {});
-            setEnabled(false);
-          }
-          throw error;
-        }
-        say('Testmelding aangeboden aan de pushdienst.');
+        await saveSubscription(subscription ?? await subscribe(), { ...prefs, categories: all ? [] : prefs.categories });
+        say('Pushinstellingen opgeslagen voor dit apparaat.');
         return;
       }
-      await call('push', post({
-        operation, endpoint: subscription.endpoint, keys: subscription.toJSON().keys,
-        chatAlerts:prefs.chatAlerts, buyerMatches: prefs.buyerMatches, sellerOpportunities: prefs.sellerOpportunities, registrationAlerts: registrationAccess && prefs.registrationAlerts, favoriteAlerts: prefs.favoriteAlerts, categoryKeys: all ? [] : prefs.categories,
-      }));
-      setEnabled(true);
-      say('Pushinstellingen opgeslagen voor dit apparaat.');
+
+      if (!saved) throw new Error('Schakel pushmeldingen eerst in.');
+      const test = (device: PushSubscription) => call('push', post({ operation, endpoint: device.endpoint }));
+      if (subscription) {
+        try {
+          await test(subscription);
+          say('Testmelding aangeboden aan de pushdienst.');
+          return;
+        } catch (error) {
+          if (!(error instanceof ApiError && error.status === 409
+            && (error.code === 'PUSH_DEVICE_MISSING' || error.code === 'PUSH_DEVICE_EXPIRED'))) throw error;
+        }
+      }
+
+      setReconnect(true);
+      let renewed: PushSubscription;
+      try {
+        if (subscription) await subscription.unsubscribe();
+        renewed = await subscribe();
+        await saveSubscription(renewed, saved);
+      } catch {
+        throw new Error('Je pushverbinding kon niet automatisch worden hersteld. Kies Pushmeldingen opnieuw verbinden.');
+      }
+      await test(renewed);
+      say('Pushverbinding hersteld. Testmelding aangeboden aan de pushdienst.');
     } catch (error) {
       say("Dat is niet gelukt. Bekijk de melding op deze pagina.", "oops");
       setError(errorText(error));
@@ -158,7 +188,7 @@ export function PushSettings() {
     <h2>Pushmeldingen op dit apparaat</h2>
     {permission === 'unsupported' ? <p className="empty">Pushmeldingen zijn hier niet beschikbaar. Open SukuFeni in een ondersteunde browser. Op iPhone open je SukuFeni via het beginscherm.</p> :
       <div className="push-settings">
-        <p role="status">Dit apparaat: <strong>{enabled && permission === 'granted' ? 'Ingeschakeld' : 'Uitgeschakeld'}</strong></p>
+        <p role="status">Dit apparaat: <strong>{reconnect ? 'Opnieuw verbinden' : enabled && permission === 'granted' ? 'Ingeschakeld' : 'Uitgeschakeld'}</strong></p>
         {permission === 'denied' && <p>Sta meldingen voor SukuFeni toe in de instellingen van je toestel of browser. Open SukuFeni daarna opnieuw.</p>}
         <fieldset disabled={busy || !registration}>
           <legend>Waarover wil je meldingen?</legend>
@@ -178,7 +208,7 @@ export function PushSettings() {
           </>}
         </fieldset>
         <button className="primary" disabled={busy || !registration || permission === 'denied'} onClick={() => void change('enable')}>
-          {enabled ? 'Voorkeuren opslaan' : 'Schakel pushmeldingen in'}
+          {reconnect ? 'Pushmeldingen opnieuw verbinden' : enabled ? 'Voorkeuren opslaan' : 'Schakel pushmeldingen in'}
         </button>
         {enabled && <>
           <button className="secondary" disabled={busy || permission !== 'granted'} onClick={() => void change('test')}>Stuur testmelding</button>

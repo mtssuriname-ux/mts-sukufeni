@@ -229,7 +229,8 @@ export async function pushSettings(request: Request, sql: Sql) {
     if (body.operation === 'test-registration' && !registrationAccess) return json({ message: 'Je hebt geen toegang tot deze melding.' }, 403);
     if (body.operation === 'test-registration' && device && !device.registration_alerts)
       return json({ message: 'Vink Nieuwe aanmeldingen aan en sla je voorkeuren op.' }, 409);
-    if (!device || !details) return json({ message: 'Schakel pushmeldingen eerst in.' }, 409);
+    if (!details) return json({ message: 'Pushmeldingen zijn tijdelijk niet beschikbaar.' }, 503);
+    if (!device) return json({ code: 'PUSH_DEVICE_MISSING', message: 'Schakel pushmeldingen eerst in.' }, 409);
     const [allowed] = await sql`
       UPDATE public.push_devices SET last_test_at = now()
       WHERE endpoint = ${endpoint} AND owner_id = ${user.id}
@@ -245,8 +246,9 @@ export async function pushSettings(request: Request, sql: Sql) {
     } catch (error) {
       if (error instanceof webpush.WebPushError && [404, 410].includes(error.statusCode)) {
         await sql`DELETE FROM public.push_devices WHERE endpoint = ${endpoint} AND owner_id = ${user.id}`;
-        return json({ message: 'Verbinding verlopen. Schakel pushmeldingen opnieuw in.' }, 409);
+        return json({ code: 'PUSH_DEVICE_EXPIRED', message: 'Je pushverbinding is verlopen.' }, 409);
       }
+      console.warn('Web push test rejected', error instanceof webpush.WebPushError ? error.statusCode : 'connection');
       return json({ message: 'De pushdienst accepteerde de testmelding niet. Probeer opnieuw.' }, 502);
     }
   }

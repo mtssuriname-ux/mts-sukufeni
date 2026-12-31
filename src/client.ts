@@ -18,6 +18,12 @@ export function showAdultConfirmation(status: number, code: unknown) {
   if (status === 403 && code === adultRequiredCode) window.dispatchEvent(new Event(adultRequiredEvent));
 }
 
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number, readonly code?: string) {
+    super(message);
+  }
+}
+
 export async function call<T>(action: string, options?: RequestInit & { confirmAdult?: string }, params?: Record<string, string>): Promise<T> {
   if (previewResponder) {
     options?.signal?.throwIfAborted();
@@ -44,7 +50,7 @@ export async function call<T>(action: string, options?: RequestInit & { confirmA
   }
   if (!response.ok) {
     if (!confirmAdult) showAdultConfirmation(response.status, result.code);
-    throw new Error(result.message || 'Probeer opnieuw.');
+    throw new ApiError(result.message || 'Probeer opnieuw.', response.status, typeof result.code === 'string' ? result.code : undefined);
   }
   return result;
 }

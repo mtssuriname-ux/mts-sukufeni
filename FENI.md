@@ -391,7 +391,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Open de geïnstalleerde SukuFeni-webapp op je telefoon. Tik op je profielicoon en kies Notificaties.
 2. Vink de gewenste meldingen aan. Ben je beheerder? Vink Nieuwe aanmeldingen aan voor registraties op dit toestel.
 3. Tik op Schakel pushmeldingen in of Voorkeuren opslaan. Kies Toestaan als je toestel om toestemming vraagt. Staat toestemming uit? Pas dit aan bij de instellingen van je toestel of browser en open SukuFeni opnieuw.
-4. Kies Test aanmeldingsmelding om een beheerpush te testen, of Stuur testmelding voor een algemene test. Tik op een ontvangen melding om de juiste rubriek te openen. Is de verbinding verlopen? Kies opnieuw Schakel pushmeldingen in.
+4. Kies Test aanmeldingsmelding om een beheerpush te testen, of Stuur testmelding voor een algemene test. Tik op een ontvangen melding om de juiste rubriek te openen. Een verlopen verbinding wordt bij een test automatisch hersteld met je opgeslagen voorkeuren. Zie je Pushmeldingen opnieuw verbinden? Kies die knop en stuur daarna een testmelding.
 5. Kies bij Meldingen per e-mail welke onderwerpen je via je bevestigde e-mailadres wilt ontvangen. Tik op E-mailvoorkeuren opslaan. Zet hetzelfde onderwerp op beide plekken aan als je push én e-mail wilt.
 6. Zet Favorieten van mijn advertenties en verkopersprofiel aan om een melding te krijgen als iemand je advertentie of verkopersprofiel opslaat. De persoon die iets opslaat blijft anoniem. Gebruik de geïnstalleerde webapp voor favorietenpush en voor beheerpush bij nieuwe registraties.
 

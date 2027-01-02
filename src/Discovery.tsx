@@ -107,8 +107,8 @@ export function DiscoveryHome({ district, userId, refresh, revision, browse, ope
       <ul className="discovery-rail">
         {items.map(item => <li key={item.id}>
           <button type="button" className="discovery-card" onClick={() => open(item, items)}>
-            <img src={listingPhoto(item)} alt="" loading="lazy" decoding="async" />
-            <span><strong>{item.title}</strong><ListingCategoryBadge item={item} /><b><DisplayPrice item={item} /></b><small>{item.seller_name || t('Verkoper')} · {item.district}</small><ListingViewedCount item={item} />{item.demo && <small className="fixture-label">Voorbeeld</small>}</span>
+            <span className="discovery-card-media"><img src={listingPhoto(item)} alt="" loading="lazy" decoding="async" /></span>
+            <span className="discovery-card-copy"><strong>{item.title}</strong><ListingCategoryBadge item={item} /><b><DisplayPrice item={item} /></b><small>{item.seller_name || t('Verkoper')} · {item.district}</small><ListingViewedCount item={item} />{item.demo && <small className="fixture-label">Voorbeeld</small>}</span>
           </button>
         </li>)}
       </ul>

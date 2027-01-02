@@ -7,7 +7,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 2. Tik op Ik zoek iets op mobiel of gebruik de zoekbalk op desktop om producten, diensten en bedrijven te zoeken. Vind je niets? Kies Plaats een zoekvraag als die knop bij je zoekresultaten verschijnt.
 3. Kies Ik wil verkopen om een product of dienst aan te bieden.
 4. Tik op Verkoopkansen om te zien wat mensen zoeken.
-5. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
+5. Veeg door de kaarten in een rij of tik op Bekijk alles. De kaart toont de hele foto. Tik op een kaart om alle foto’s en de advertentiedetails te bekijken. Bij Onder SRD 500 vind je artikelen onder die prijs.
 6. Bovenaan zie je hoe vaak de website is bekeken en hoeveel bezoekers er naar schatting waren in de afgelopen 30 dagen. In de statistiekbalk tellen alle geregistreerde accounts mee, ook met een onbevestigd e-mailadres. Het cijfer wordt na registratie op dit scherm ververst en op andere geopende schermen binnen ongeveer 30 seconden.
 7. Kies bovenaan bij Valuta voor prijzen tussen SRD, USD en EUR. Het bovenmenu en de gele koersbalk blijven zichtbaar tijdens het scrollen. De koersbalk toont de CME-verkoopkoersen en het tijdstip van de bron. Bij ≈ zie je een omgerekend bedrag. Als de koers ontbreekt, zie je het originele bedrag.
 8. Open Feni en kies Bekijk introductie voor de uitlegvideo.

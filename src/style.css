@@ -920,7 +920,7 @@ textarea {
 .discovery-rail li { scroll-snap-align: start; min-width: 0; }
 .discovery-card {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: 1fr auto;
   width: 100%;
   height: 100%;
   padding: 0;
@@ -931,8 +931,10 @@ textarea {
   overflow: hidden;
   text-align: left;
 }
-.discovery-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #e9f1e8; }
-.discovery-card span { display: grid; grid-template-rows: 1fr auto auto; gap: .22rem; line-height: 1.3; padding: .6rem .65rem; overflow-wrap: anywhere; }
+.discovery-card-media { display: block; position: relative; background: #e9f1e8; }
+.discovery-card-media::before { content: ''; display: block; aspect-ratio: 4 / 3; }
+.discovery-card-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.discovery-card-copy, .discovery-card-copy span { display: grid; gap: .22rem; line-height: 1.3; padding: .6rem .65rem; overflow-wrap: anywhere; }
 .discovery-card b { color: var(--green); margin-top: .25rem; }
 .discovery-card small { color: #496052; }
 .discovery-categories > div:last-child { display: grid; grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); gap: .45rem; }

@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Zoeken opent op telefoons in Uitgebreide lijst en op tablets en computers in Raster.',
+    'Advertentiekaarten op Home geven de hele foto meer ruimte.',
   ],
 };
 

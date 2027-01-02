@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Advertentiekaarten op Home geven de hele foto meer ruimte.',
+    'Bij korte titels op Home is meer van de foto zichtbaar, met behoud van de witte ruimte en kaarthoogte.',
   ],
 };
 

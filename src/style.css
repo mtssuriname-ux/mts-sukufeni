@@ -920,7 +920,9 @@ textarea {
 .discovery-rail li { scroll-snap-align: start; min-width: 0; }
 .discovery-card {
   display: grid;
-  grid-template-rows: 1fr auto;
+  /* Split only the spare height between a taller photo and the white space below the title. */
+  grid-template-rows: auto minmax(0, .4fr) auto minmax(0, .6fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   width: 100%;
   height: 100%;
   padding: 0;
@@ -931,10 +933,27 @@ textarea {
   overflow: hidden;
   text-align: left;
 }
-.discovery-card-media { display: block; position: relative; background: #e9f1e8; }
-.discovery-card-media::before { content: ''; display: block; aspect-ratio: 4 / 3; }
-.discovery-card-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.discovery-card-copy, .discovery-card-copy span { display: grid; gap: .22rem; line-height: 1.3; padding: .6rem .65rem; overflow-wrap: anywhere; }
+.discovery-card::before { content: ''; grid-area: 1 / 1; aspect-ratio: 4 / 3; }
+.discovery-card-media {
+  grid-area: 1 / 1 / 3 / 2;
+  position: relative;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.discovery-card-media img {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: auto;
+  /* Keep the original minimum image size and reveal more below at the same scale. */
+  min-height: 75cqi;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+.discovery-card-title, .discovery-card-copy { line-height: 1.3; overflow-wrap: anywhere; }
+.discovery-card-title { grid-area: 3 / 1; padding: .6rem .65rem 0; }
+.discovery-card-copy { grid-area: 5 / 1; display: grid; gap: .22rem; padding: .22rem .65rem .6rem; }
+.discovery-card-copy span { display: grid; gap: .22rem; line-height: 1.3; padding: .6rem .65rem; overflow-wrap: anywhere; }
 .discovery-card b { color: var(--green); margin-top: .25rem; }
 .discovery-card small { color: #496052; }
 .discovery-categories > div:last-child { display: grid; grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); gap: .45rem; }
